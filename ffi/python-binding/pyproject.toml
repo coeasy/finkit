@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "qx-finkit"
-version = "0.6.0"
+version = "0.7.0"
 description = "Rust-powered quantitative finance engine for indicators, formulas, factors, streaming analytics, and research workflows"
 authors = [
     {name = "Finkit Contributors"}
@@ -74,7 +74,7 @@ python-source = "."
 python-packages = ["finkit"]
 strip = true
 sdist-include = ["Cargo.lock"]
-include = ["finkit/py.typed"]
+include = ["finkit/py.typed", "finkit/NOTICE-WQ101.md", "finkit/NOTICE-GTJA-ALPHA191.md"]
 
 # No `[tool.maturin.target.<triple>]` blocks: every platform previously
 # repeated the global `features` list verbatim (6 copies — a DRY violation

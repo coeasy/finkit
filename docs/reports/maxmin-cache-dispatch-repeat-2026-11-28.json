@@ -1,0 +1,512 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "MAX/MIN cached-index dispatch candidate, five alternating independent public API processes per path and size",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "baseline": "Van Herk block extrema",
+  "candidate": "cached-index extrema for window=30 and 65,536<=len<500,000",
+  "runs_per_path": 5,
+  "observation_count": 40,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "decision": "rejected: cached-index rescans are very costly on benchmark data; candidate results at 100K are far slower; 1M remains on baseline path",
+  "summary": [
+    {
+      "path": "baseline",
+      "name": " MAX",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.9379235682340991,
+      "min_speedup_x": 0.9224258189733602,
+      "max_speedup_x": 0.9711877152016465,
+      "passing_runs": 0,
+      "median_finkit_us": 74.25225,
+      "median_talib_us": 68.99225
+    },
+    {
+      "path": "baseline",
+      "name": " MAX",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 1.0257082968838214,
+      "min_speedup_x": 1.0071763467610755,
+      "max_speedup_x": 1.0480582582319249,
+      "passing_runs": 5,
+      "median_finkit_us": 1519.4826388888887,
+      "median_talib_us": 1545.3279411764706
+    },
+    {
+      "path": "baseline",
+      "name": " MIN",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.946506024148599,
+      "min_speedup_x": 0.9340434221700714,
+      "max_speedup_x": 1.129155782880431,
+      "passing_runs": 1,
+      "median_finkit_us": 72.9465,
+      "median_talib_us": 70.536
+    },
+    {
+      "path": "baseline",
+      "name": " MIN",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 1.0620164364585012,
+      "min_speedup_x": 0.9862193540297712,
+      "max_speedup_x": 1.085409891115844,
+      "passing_runs": 4,
+      "median_finkit_us": 1489.7277573529414,
+      "median_talib_us": 1569.501568627451
+    },
+    {
+      "path": "candidate",
+      "name": " MAX",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.13410836999199438,
+      "min_speedup_x": 0.12123504898405615,
+      "max_speedup_x": 0.134983477275267,
+      "passing_runs": 0,
+      "median_finkit_us": 564.4212121212122,
+      "median_talib_us": 75.33113636363636
+    },
+    {
+      "path": "candidate",
+      "name": " MAX",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 1.0745214780083305,
+      "min_speedup_x": 1.0438741376102547,
+      "max_speedup_x": 1.361302919899154,
+      "passing_runs": 5,
+      "median_finkit_us": 1475.5970588235293,
+      "median_talib_us": 1573.0099264705882
+    },
+    {
+      "path": "candidate",
+      "name": " MIN",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.09798685254089758,
+      "min_speedup_x": 0.09545822166542443,
+      "max_speedup_x": 0.09838640812676726,
+      "passing_runs": 0,
+      "median_finkit_us": 697.7833333333333,
+      "median_talib_us": 68.3722222222222
+    },
+    {
+      "path": "candidate",
+      "name": " MIN",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 1.0870240634572927,
+      "min_speedup_x": 1.0252192784701306,
+      "max_speedup_x": 1.3994509538681892,
+      "passing_runs": 5,
+      "median_finkit_us": 1488.175,
+      "median_talib_us": 1604.0066666666667
+    }
+  ],
+  "observations": [
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 554.2466666666667,
+      "talib_us": 68.10888888888888,
+      "speedup_x": 0.1228855182810702,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 686.6361111111112,
+      "talib_us": 66.85833333333333,
+      "speedup_x": 0.09737083769908854,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1485.211111111111,
+      "talib_us": 2021.8222222222223,
+      "speedup_x": 1.361302919899154,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1422.4705882352941,
+      "talib_us": 1523.8705882352942,
+      "speedup_x": 1.071284426432884,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 72.605,
+      "talib_us": 68.246,
+      "speedup_x": 0.9399628124784793,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.239,
+      "talib_us": 67.9505,
+      "speedup_x": 0.9406345602790737,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1567.65,
+      "talib_us": 1578.9,
+      "speedup_x": 1.0071763467610755,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1472.04375,
+      "talib_us": 1553.65625,
+      "speedup_x": 1.055441626650023,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 74.1935,
+      "talib_us": 68.438,
+      "speedup_x": 0.9224258189733602,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.772,
+      "talib_us": 69.0325,
+      "speedup_x": 0.9486134777112075,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1475.7823529411764,
+      "talib_us": 1546.7058823529412,
+      "speedup_x": 1.0480582582319249,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1465.4588235294118,
+      "talib_us": 1565.976470588235,
+      "speedup_x": 1.068591246266979,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 562.6333333333333,
+      "talib_us": 75.88222222222223,
+      "speedup_x": 0.1348697592669392,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 692.3777777777777,
+      "talib_us": 68.01944444444443,
+      "speedup_x": 0.09824036332124401,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1482.1,
+      "talib_us": 1583.2823529411764,
+      "speedup_x": 1.0682695856832713,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1452.8166666666668,
+      "talib_us": 1560.9333333333332,
+      "speedup_x": 1.0744186580091544,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 566.8511111111111,
+      "talib_us": 68.72222222222221,
+      "speedup_x": 0.12123504898405615,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 703.1888888888889,
+      "talib_us": 68.725,
+      "speedup_x": 0.09773334176055114,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1469.0941176470587,
+      "talib_us": 1556.3058823529411,
+      "speedup_x": 1.0593643141431694,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1512.1909090909091,
+      "talib_us": 1550.3272727272727,
+      "speedup_x": 1.0252192784701306,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 74.311,
+      "talib_us": 69.5465,
+      "speedup_x": 0.9358843239897188,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.0575,
+      "talib_us": 68.051,
+      "speedup_x": 0.9443985705859903,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1468.9588235294118,
+      "talib_us": 1526.9529411764706,
+      "speedup_x": 1.0394797435558598,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1595.08125,
+      "talib_us": 1573.1,
+      "speedup_x": 0.9862193540297712,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.345,
+      "talib_us": 67.9495,
+      "speedup_x": 0.9264367032517554,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 73.121,
+      "talib_us": 82.565,
+      "speedup_x": 1.129155782880431,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1513.2277777777776,
+      "talib_us": 1530.9666666666667,
+      "speedup_x": 1.0117225503981557,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1449.2466666666667,
+      "talib_us": 1573.0266666666666,
+      "speedup_x": 1.085409891115844,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 556.8088888888889,
+      "talib_us": 75.16,
+      "speedup_x": 0.134983477275267,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 689.6277777777777,
+      "talib_us": 67.85,
+      "speedup_x": 0.09838640812676726,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1463.15,
+      "talib_us": 1527.3444444444444,
+      "speedup_x": 1.0438741376102547,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1478.5,
+      "talib_us": 2069.0882352941176,
+      "speedup_x": 1.3994509538681892,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 566.209090909091,
+      "talib_us": 75.50227272727273,
+      "speedup_x": 0.1333469807170496,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 720.6742857142857,
+      "talib_us": 68.7942857142857,
+      "speedup_x": 0.09545822166542443,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1445.94375,
+      "talib_us": 1562.7375,
+      "speedup_x": 1.0807733703333895,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1497.85,
+      "talib_us": 1647.08,
+      "speedup_x": 1.0996294689054311,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 75.801,
+      "talib_us": 73.617,
+      "speedup_x": 0.9711877152016465,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 77.1265,
+      "talib_us": 72.0395,
+      "speedup_x": 0.9340434221700714,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1525.7375,
+      "talib_us": 1543.95,
+      "speedup_x": 1.011936850211783,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1507.4117647058824,
+      "talib_us": 1537.2588235294118,
+      "speedup_x": 1.0198002029189104,
+      "parity": true
+    }
+  ]
+}

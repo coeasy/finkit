@@ -790,6 +790,31 @@ fn test_simd_ad_line() {
 }
 
 #[test]
+fn test_simd_ad_line_matches_scalar_prefix_order() {
+    let high = [
+        12.0, 13.0, 14.0, 14.0, 11.0, 15.0, 18.0, 17.0, 18.0, 16.0, 16.0, 21.0, 20.0,
+    ];
+    let low = [
+        10.0, 11.0, 12.0, 14.0, 9.0, 12.0, 16.0, 15.0, 18.0, 13.0, 16.0, 19.0, 17.0,
+    ];
+    let close = [
+        11.0, 12.5, 12.5, 14.0, 10.0, 14.0, 17.0, 16.0, 18.0, 14.0, 16.0, 20.0, 19.0,
+    ];
+    let volume = [
+        100.0, 200.0, 150.0, 80.0, 300.0, 170.0, 260.0, 130.0, 90.0, 240.0, 70.0, 190.0, 110.0,
+    ];
+    let mut expected = [0.0; 13];
+    let mut actual = [0.0; 13];
+
+    ad_line_scalar(&high, &low, &close, &volume, &mut expected);
+    simd_ad_line(&high, &low, &close, &volume, &mut actual);
+
+    for (scalar, vectorized) in expected.iter().zip(actual) {
+        assert_eq!(scalar.to_bits(), vectorized.to_bits());
+    }
+}
+
+#[test]
 fn test_simd_roc() {
     let data = [100.0, 105.0, 110.0, 115.0, 120.0];
     let mut result = [0.0; 5];

@@ -1,0 +1,504 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "STOCHRSI monotonic ring candidate vs cached-index baseline; five alternating independent public API processes",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "runs_per_path": 5,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "environment": {
+    "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "numpy": "2.5.3",
+    "finkit": "0.6.0",
+    "finkit_module": "D:\\finkit-python-inneck-ring-all-candidate-20261128\\stage\\finkit\\__init__.py",
+    "finkit_source_git_sha": "00c4b68b6771d649284610693645d9d9e8e7bad7",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:26)"
+  },
+  "summary": [
+    {
+      "path": "baseline",
+      "name": "STOCHRSI",
+      "n": 1000,
+      "median_speedup_x": 1.0531071362714366,
+      "min_speedup_x": 1.0454268663987334,
+      "max_speedup_x": 1.0568826794735857,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 8.1345,
+      "median_talib_us": 8.569
+    },
+    {
+      "path": "candidate",
+      "name": "STOCHRSI",
+      "n": 1000,
+      "median_speedup_x": 1.1360647112981717,
+      "min_speedup_x": 1.133245556287031,
+      "max_speedup_x": 1.1499272197962154,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 7.557,
+      "median_talib_us": 8.607
+    },
+    {
+      "path": "baseline",
+      "name": "STOCHRSI",
+      "n": 100000,
+      "median_speedup_x": 1.5551793027669565,
+      "min_speedup_x": 1.4414838604322031,
+      "max_speedup_x": 1.5851332549877752,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 918.55,
+      "median_talib_us": 1415.3545454545454
+    },
+    {
+      "path": "candidate",
+      "name": "STOCHRSI",
+      "n": 100000,
+      "median_speedup_x": 1.769178740720866,
+      "min_speedup_x": 1.7091627728349228,
+      "max_speedup_x": 1.8858906539233078,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 688.0615384615385,
+      "median_talib_us": 1281.542105263158
+    },
+    {
+      "path": "baseline",
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "median_speedup_x": 0.9987428577900348,
+      "min_speedup_x": 0.9700325804123936,
+      "max_speedup_x": 1.0016433626408894,
+      "passing_runs": 2,
+      "total_runs": 5,
+      "median_finkit_us": 9013.75,
+      "median_talib_us": 8872.5
+    },
+    {
+      "path": "candidate",
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "median_speedup_x": 1.144821324763715,
+      "min_speedup_x": 1.1143696628224316,
+      "max_speedup_x": 1.1646592418245652,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 7707.3,
+      "median_talib_us": 8892.15
+    }
+  ],
+  "paired_latency": [
+    {
+      "n": 1000,
+      "run": 1,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8.1155,
+      "candidate_finkit_us": 7.603
+    },
+    {
+      "n": 1000,
+      "run": 2,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8.211,
+      "candidate_finkit_us": 7.5525
+    },
+    {
+      "n": 1000,
+      "run": 3,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8.156,
+      "candidate_finkit_us": 7.557
+    },
+    {
+      "n": 1000,
+      "run": 4,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8.1345,
+      "candidate_finkit_us": 7.595
+    },
+    {
+      "n": 1000,
+      "run": 5,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8.0165,
+      "candidate_finkit_us": 7.436
+    },
+    {
+      "n": 100000,
+      "run": 1,
+      "candidate_faster": true,
+      "baseline_finkit_us": 918.55,
+      "candidate_finkit_us": 687.48
+    },
+    {
+      "n": 100000,
+      "run": 2,
+      "candidate_faster": true,
+      "baseline_finkit_us": 777.5916666666666,
+      "candidate_finkit_us": 679.5421052631579
+    },
+    {
+      "n": 100000,
+      "run": 3,
+      "candidate_faster": true,
+      "baseline_finkit_us": 940.885,
+      "candidate_finkit_us": 852.1636363636363
+    },
+    {
+      "n": 100000,
+      "run": 4,
+      "candidate_faster": true,
+      "baseline_finkit_us": 925.3875,
+      "candidate_finkit_us": 689.365
+    },
+    {
+      "n": 100000,
+      "run": 5,
+      "candidate_faster": true,
+      "baseline_finkit_us": 910.090909090909,
+      "candidate_finkit_us": 688.0615384615385
+    },
+    {
+      "n": 1000000,
+      "run": 1,
+      "candidate_faster": true,
+      "baseline_finkit_us": 9146.6,
+      "candidate_finkit_us": 7654.95
+    },
+    {
+      "n": 1000000,
+      "run": 2,
+      "candidate_faster": true,
+      "baseline_finkit_us": 9013.75,
+      "candidate_finkit_us": 7605.1
+    },
+    {
+      "n": 1000000,
+      "run": 3,
+      "candidate_faster": true,
+      "baseline_finkit_us": 9036.35,
+      "candidate_finkit_us": 7817.15
+    },
+    {
+      "n": 1000000,
+      "run": 4,
+      "candidate_faster": true,
+      "baseline_finkit_us": 8872.15,
+      "candidate_finkit_us": 7707.3
+    },
+    {
+      "n": 1000000,
+      "run": 5,
+      "candidate_faster": false,
+      "baseline_finkit_us": 8829.55,
+      "candidate_finkit_us": 9087.2
+    }
+  ],
+  "observations": [
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 8.1155,
+      "talib_us": 8.569,
+      "speedup_x": 1.0558807220750417,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 918.55,
+      "talib_us": 1324.075,
+      "speedup_x": 1.4414838604322031,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 9146.6,
+      "talib_us": 8872.5,
+      "speedup_x": 0.9700325804123936,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 7.603,
+      "talib_us": 8.6375,
+      "speedup_x": 1.1360647112981717,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 687.48,
+      "talib_us": 1197.78,
+      "speedup_x": 1.7422761389422237,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 7654.95,
+      "talib_us": 8763.55,
+      "speedup_x": 1.144821324763715,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 8.211,
+      "talib_us": 8.584,
+      "speedup_x": 1.0454268663987334,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 777.5916666666666,
+      "talib_us": 1229.5458333333333,
+      "speedup_x": 1.5812230069338022,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 9013.75,
+      "talib_us": 9019.4,
+      "speedup_x": 1.0006268201359034,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 7.5525,
+      "talib_us": 8.5615,
+      "speedup_x": 1.133598146309169,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 679.5421052631579,
+      "talib_us": 1281.542105263158,
+      "speedup_x": 1.8858906539233078,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 7605.1,
+      "talib_us": 8857.35,
+      "speedup_x": 1.1646592418245652,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 8.156,
+      "talib_us": 8.58,
+      "speedup_x": 1.0519862677783227,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 940.885,
+      "talib_us": 1450.125,
+      "speedup_x": 1.5412351137492892,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 9036.35,
+      "talib_us": 9051.2,
+      "speedup_x": 1.0016433626408894,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 7.557,
+      "talib_us": 8.69,
+      "speedup_x": 1.1499272197962154,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 852.1636363636363,
+      "talib_us": 1456.4863636363634,
+      "speedup_x": 1.7091627728349228,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 7817.15,
+      "talib_us": 8921.55,
+      "speedup_x": 1.141279110673327,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 8.1345,
+      "talib_us": 8.5665,
+      "speedup_x": 1.0531071362714366,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 925.3875,
+      "talib_us": 1466.8625,
+      "speedup_x": 1.5851332549877752,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 8872.15,
+      "talib_us": 8773.6,
+      "speedup_x": 0.9888922076385094,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 7.595,
+      "talib_us": 8.607,
+      "speedup_x": 1.133245556287031,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 689.365,
+      "talib_us": 1294.675,
+      "speedup_x": 1.8780689475096646,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 7707.3,
+      "talib_us": 8892.15,
+      "speedup_x": 1.153730878517769,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 8.0165,
+      "talib_us": 8.4725,
+      "speedup_x": 1.0568826794735857,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 910.090909090909,
+      "talib_us": 1415.3545454545454,
+      "speedup_x": 1.5551793027669565,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 8829.55,
+      "talib_us": 8818.45,
+      "speedup_x": 0.9987428577900348,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 1000,
+      "finkit_us": 7.436,
+      "talib_us": 8.5325,
+      "speedup_x": 1.1474583109198495,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 100000,
+      "finkit_us": 688.0615384615385,
+      "talib_us": 1217.3038461538463,
+      "speedup_x": 1.769178740720866,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "finkit_us": 9087.2,
+      "talib_us": 10126.5,
+      "speedup_x": 1.1143696628224316,
+      "parity": true
+    }
+  ]
+}

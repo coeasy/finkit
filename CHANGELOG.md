@@ -1,5 +1,55 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added Alpha360 feature-matrix execution and the GTJA Alpha191 formula-library
+  entry point for Rust and Python. WorldQuant 101 formula content is withheld
+  until redistribution rights are confirmed.
+- Added portfolio factor-model schemas and exposure fitting for Fama–French,
+  Carhart, q-factor, Stambaugh–Yuan, and Fung–Hsieh families, plus OpenAP and
+  French/AQR data readers.
+- Added a local JKP table reader that records dataset kind, revision, source,
+  and license metadata without fetching or bundling upstream data.
+- Added an Amihud illiquidity panel library with 21- and 252-session rolling
+  averages of absolute returns divided by dollar volume. Missing returns and
+  non-positive dollar volume are excluded from the rolling average.
+- Added the Amihud source, input-unit, missing-data, and horizon definitions to
+  the factor-library documentation.
+
+### Changed
+
+- Optimized the steady-state paths for `CDLINNECK` and `CDLMATCHINGLOW`; five
+  independent release-wheel measurements now exceed TA-Lib at 100K and 1M.
+- Optimized WAD's ordered AVX2 hot loop and the long-series 14-period CMOU
+  rolling window. Five-round parity and performance measurements pass for both.
+- Rejected two large-input OBV AVX2 candidates after benchmarks showed no
+  stable improvement; the fused scalar path remains enabled.
+- Rejected a const-specialized ULTOSC ring candidate after a 20-round focus
+  benchmark showed no stable gain; the general-period ring implementation is
+  retained.
+- Added an ULTOSC ordinary-input hot path that skips per-bar empty-window
+  reseeding work and recomputes through the canonical path when a flat window
+  appears.
+- Added an AVX2+FMA ATR/NATR path using TA-Lib's two-coefficient Wilder update;
+  NATR batches four output normalizations and uses TA-Lib's exact-zero divisor
+  contract.
+
+### Release status
+
+- This work remains unreleased. Twenty full TA-Lib gate rounds had no API
+  errors or parity failures, but the strict speed requirement is not met: the
+  160-case formula/core workload has 66 slow medians (median observation
+  geometric mean 1.09761x), and the 603-case public overlap has 252 slow
+  medians (1.22385x). ATR/NATR, RMA, TRIX, MACD, and several composite
+  indicators are repeated hot spots. These counts are the last completed CI
+  result on commit `8d23cea`; the AVX2+FMA ATR/NATR candidate added afterward
+  still needs a full Linux release-gate run. The formula/core result does not
+  cover every WQ101/GTJA191 expression. No v0.7.0 tag or public release was created;
+  see the [20-round reports](docs/reports/talib-multiround-20-2026-11-30/)
+  and [full slow-case analysis](docs/reports/talib-release-gate-slow-cases-2026-11-30.md).
+
 ## [0.6.0] - 2026-11-26
 
 ### Added

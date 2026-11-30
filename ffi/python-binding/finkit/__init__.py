@@ -29,6 +29,14 @@ from finkit.exceptions import (  # noqa: E402,F401
 )
 
 from finkit.accessor import TaAccessor  # noqa: E402,F401
+from .factor_data import (  # noqa: E402,F401
+    OpenAPSource,
+    load_aqr_dataset,
+    load_french_factor_data,
+    load_jkp_dataset,
+    openap_source,
+    read_factor_dataset,
+)
 
 
 def _translate_native_errors(name, function):
@@ -75,7 +83,7 @@ def _as_numpy_result(name, function):
     Only *numeric* series are converted. The predicate used to be "this list
     contains no containers", which also matches a list of strings -- so
     `available_factor_libraries()` returned
-    `array(['alpha158', 'worldquant101'])` instead of the documented list of
+    `array(['alpha158', 'gtja_alpha191'])` instead of the documented list of
     names, and `x == [...]` on it raised "truth value of an array is ambiguous".
     """
 
@@ -318,7 +326,19 @@ if hasattr(_native, "_fast_unary_period"):
     def cmo(close, timeperiod=14):
         return _unary_period(7, close, timeperiod)
 
-    for _fast_name in ("dema", "tema", "midpoint", "rsi", "mom", "roc", "cmo"):
+    def rma(close, timeperiod=30):
+        return _unary_period(8, close, timeperiod)
+
+    for _fast_name in (
+        "dema",
+        "tema",
+        "midpoint",
+        "rsi",
+        "mom",
+        "roc",
+        "cmo",
+        "rma",
+    ):
         globals()[_fast_name] = _translate_native_errors(
             _fast_name, globals()[_fast_name]
         )
@@ -391,14 +411,14 @@ if hasattr(_native, "_fast_unary_period_scale"):
 
     def stddev(close, timeperiod=20, nbdev=1.0):
         try:
-            return _unary_period_scale_native("stddev", close, timeperiod, nbdev)
+            return _unary_period_scale_native(1, close, timeperiod, nbdev)
         except (TypeError, ValueError, OverflowError):
             close = _as_contiguous_float64(close)
             return _native._fast_unary_period_scale(1, close, timeperiod, nbdev)
 
     def var(close, timeperiod=5, nbdev=1.0):
         try:
-            return _unary_period_scale_native("var", close, timeperiod, nbdev)
+            return _unary_period_scale_native(2, close, timeperiod, nbdev)
         except (TypeError, ValueError, OverflowError):
             close = _as_contiguous_float64(close)
             return _native._fast_unary_period_scale(2, close, timeperiod, nbdev)
@@ -422,7 +442,7 @@ if hasattr(_native, "_fast_binary_period"):
 
     def midprice(high, low, timeperiod=14):
         try:
-            return _binary_period_native("midprice", high, low, timeperiod)
+            return _binary_period_native(1, high, low, timeperiod)
         except (TypeError, ValueError, OverflowError):
             high = _as_contiguous_float64(high)
             low = _as_contiguous_float64(low)
@@ -430,7 +450,7 @@ if hasattr(_native, "_fast_binary_period"):
 
     def correlation(input_a, input_b, timeperiod=14):
         try:
-            return _binary_period_native("correl", input_a, input_b, timeperiod)
+            return _binary_period_native(2, input_a, input_b, timeperiod)
         except (TypeError, ValueError, OverflowError):
             input_a = _as_contiguous_float64(input_a)
             input_b = _as_contiguous_float64(input_b)
@@ -913,6 +933,12 @@ __all__ = list(dict.fromkeys(list(_native_all) + [
     "InvalidParameterError",
     "IndicatorNotFoundError",
     "TaAccessor",
+    "OpenAPSource",
+    "openap_source",
+    "read_factor_dataset",
+    "load_aqr_dataset",
+    "load_french_factor_data",
+    "load_jkp_dataset",
     "register_accessor",
     "reduce_sum",
     "reduce_mean",

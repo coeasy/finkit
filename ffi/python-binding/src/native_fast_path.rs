@@ -423,9 +423,18 @@ fn fast_obv<'py>(
 ) -> PyResult<Bound<'py, PyArray1<f64>>> {
     let close = close.as_slice().map_err(value_error)?;
     let volume = volume.as_slice().map_err(value_error)?;
-    let output = run_native_kernel(py, close.len(), || volume_kernels::obv_vec(close, volume))
-        .map_err(value_error)?;
-    Ok(PyArray1::from_vec(py, output))
+    let len = close.len();
+    let output = unsafe { PyArray1::new(py, [len], false) };
+    let output_addr = output.data() as usize;
+    run_native_kernel(py, len, || unsafe {
+        volume_kernels::obv_into(
+            close,
+            volume,
+            slice::from_raw_parts_mut(output_addr as *mut f64, len),
+        )
+    })
+    .map_err(value_error)?;
+    Ok(output)
 }
 
 #[pyfunction(name = "_fast_obv_into")]
@@ -529,8 +538,8 @@ fn fast_mom10<'py>(
     let close = unsafe { slice::from_raw_parts(close.data(), len) };
     let output = unsafe { PyArray1::new(py, [len], false) };
     // MOM10 is a very small, bandwidth-bound kernel.  For medium arrays the
-    // GIL hand-off costs more than the subtraction loop, so keep the GIL for
-    // the release-gate's 100K path and detach only for genuinely large work.
+    // GIL hand-off costs more than the subtraction loop for medium arrays.
+    // Keep the GIL through 256K inputs and detach only for larger work.
     if len <= 262_144 {
         // This is the release-gate short-input path. Calling the kernel
         // directly avoids constructing and invoking a closure, and lets the
@@ -693,21 +702,32 @@ fn fast_unary_period<'py>(
             .map_err(value_error)?;
             return Ok(output);
         }
+        8 => {
+            let output = unsafe { PyArray1::new(py, [len], false) };
+            let output_addr = output.data() as usize;
+            run_native_kernel(py, len, || unsafe {
+                indicators::talib_ext::rma_profile_into(
+                    close,
+                    timeperiod,
+                    std::slice::from_raw_parts_mut(output_addr as *mut f64, len),
+                )
+            })
+            .map_err(value_error)?;
+            return Ok(output);
+        }
         _ => {}
     }
 
-    let output = match operation {
+    match operation {
         2 => {
             validate_period(close.len(), timeperiod)?;
-            run_native_kernel(py, len, || mom_vec(close, timeperiod))
+            let output = run_native_kernel(py, len, || mom_vec(close, timeperiod));
+            Ok(PyArray1::from_vec(py, output))
         }
-        _ => {
-            return Err(value_error(format!(
-                "invalid parameter: unsupported fast operation id {operation}"
-            )));
-        }
-    };
-    Ok(PyArray1::from_vec(py, output))
+        _ => Err(value_error(format!(
+            "invalid parameter: unsupported fast operation id {operation}"
+        ))),
+    }
 }
 
 #[pyfunction(name = "_fast_unary_period_scale")]
@@ -824,7 +844,7 @@ fn fast_binary_period<'py>(
     let input_a = input_a.as_slice().map_err(value_error)?;
     let input_b = input_b.as_slice().map_err(value_error)?;
     validate_same_len(input_a.len(), input_b.len())?;
-    let output = match operation {
+    match operation {
         1 => {
             let len = input_a.len();
             let output = unsafe { PyArray1::new(py, [len], false) };
@@ -855,16 +875,27 @@ fn fast_binary_period<'py>(
             }
             return Ok(output);
         }
-        2 => py
-            .detach(|| rolling_stats::correlation(input_a, input_b, timeperiod))
-            .map_err(value_error)?,
+        2 => {
+            let len = input_a.len();
+            let output = unsafe { PyArray1::new(py, [len], false) };
+            let output_addr = output.data() as usize;
+            run_native_kernel(py, len, || unsafe {
+                rolling_stats::correlation_into(
+                    input_a,
+                    input_b,
+                    timeperiod,
+                    slice::from_raw_parts_mut(output_addr as *mut f64, len),
+                )
+            })
+            .map_err(value_error)?;
+            return Ok(output);
+        }
         _ => {
             return Err(value_error(format!(
                 "invalid parameter: unsupported fast operation id {operation}"
             )));
         }
-    };
-    Ok(PyArray1::from_vec(py, output))
+    }
 }
 
 #[pyfunction(name = "_fast_hlc_period")]
@@ -969,12 +1000,36 @@ fn fast_hlc_period<'py>(
             Ok::<Vec<f64>, crate::PyErr>(unsafe { Vec::from_raw_parts(ptr, high.len(), capacity) })
         })
         .map_err(value_error)?,
-        6 => run_native_kernel(py, len, || indicators::atr(high, low, close, timeperiod))
-            .map_err(value_error)?
-            .into_raw_vec(),
-        7 => run_native_kernel(py, len, || indicators::natr(high, low, close, timeperiod))
-            .map_err(value_error)?
-            .into_raw_vec(),
+        6 => {
+            let output = unsafe { PyArray1::new(py, [len], false) };
+            let output_addr = output.data() as usize;
+            run_native_kernel(py, len, || unsafe {
+                indicators::atr_into(
+                    high,
+                    low,
+                    close,
+                    timeperiod,
+                    std::slice::from_raw_parts_mut(output_addr as *mut f64, len),
+                )
+            })
+            .map_err(value_error)?;
+            return Ok(output);
+        }
+        7 => {
+            let output = unsafe { PyArray1::new(py, [len], false) };
+            let output_addr = output.data() as usize;
+            run_native_kernel(py, len, || unsafe {
+                indicators::natr_into(
+                    high,
+                    low,
+                    close,
+                    timeperiod,
+                    std::slice::from_raw_parts_mut(output_addr as *mut f64, len),
+                )
+            })
+            .map_err(value_error)?;
+            return Ok(output);
+        }
         _ => {
             return Err(value_error(format!(
                 "invalid parameter: unsupported fast operation id {operation}"
@@ -1056,20 +1111,19 @@ fn fast_ad<'py>(
     let close = close.as_slice().map_err(value_error)?;
     let volume = volume.as_slice().map_err(value_error)?;
     let len = high.len();
-    let mut raw_output = Vec::<MaybeUninit<f64>>::with_capacity(len);
-    unsafe { raw_output.set_len(len) };
-    let output =
-        unsafe { std::slice::from_raw_parts_mut(raw_output.as_mut_ptr().cast::<f64>(), len) };
-    run_native_kernel(py, len, || {
-        volume_kernels::ad_into(high, low, close, volume, output)
+    let output = unsafe { PyArray1::new(py, [len], false) };
+    let output_addr = output.data() as usize;
+    run_native_kernel(py, len, || unsafe {
+        volume_kernels::ad_into(
+            high,
+            low,
+            close,
+            volume,
+            slice::from_raw_parts_mut(output_addr as *mut f64, len),
+        )
     })
     .map_err(value_error)?;
-    let ptr = raw_output.as_mut_ptr().cast::<f64>();
-    let capacity = raw_output.capacity();
-    std::mem::forget(raw_output);
-    Ok(PyArray1::from_vec(py, unsafe {
-        Vec::from_raw_parts(ptr, len, capacity)
-    }))
+    Ok(output)
 }
 
 #[pyfunction(name = "_fast_adosc")]

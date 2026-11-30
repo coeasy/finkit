@@ -27,30 +27,40 @@ pub fn true_range(high: f64, low: f64, prev_close: f64) -> f64 {
         .max((low - prev_close).abs())
 }
 
-/// The one zero-comparison policy point **for the TA-Lib indicator surface**.
+/// The zero-comparison policy points for the TA-Lib indicator surface.
 ///
-/// TA-Lib defines `TA_IS_ZERO(v) = ((v) > -1e-8) && ((v) < 1e-8)` in
-/// `ta_utility.h` — a **band width of 1e-8**, not an exact-zero test. Any
-/// kernel that guards a division against a zero denominator must use this
-/// predicate (or the `is_zero` helper below) instead of inventing its own
-/// bandwidth: Finkit historically used `1e-15`, so a denominator in
-/// `(1e-15, 1e-8)` was divided here but judged zero by TA-Lib, and the two
-/// outputs diverged on inputs no golden corpus covered (V5 R1-2).
+/// Many TA-Lib kernels use `TA_IS_ZERO(v)`, the epsilon comparison around
+/// zero represented by [`TA_IS_ZERO_BANDWIDTH`] and [`is_zero`]. A few
+/// indicators have a narrower function-specific contract: NATR is scale-free
+/// and TA-Lib v0.8.1 checks its close divisor for exact zero only, so it uses
+/// [`is_exact_zero`]. Use the predicate documented by the corresponding
+/// reference implementation instead of inventing a tolerance: Finkit
+/// historically used `1e-15` where TA-Lib used the wider band, causing parity
+/// failures on values no golden corpus covered (V5 R1-2).
 ///
 /// **Scope: `core/src/indicators/**`, `core/src/streaming/**` and
 /// `core/src/math/kernels/**` only** — the code whose output is contractually
-/// "the same number TA-Lib prints". Every kernel on that surface uses this
-/// band, and inherits TA-Lib's fallback contract, which must be recorded next
-/// to the division site (e.g. ADX family: DI and DX fall back to `0.0`, STOCH
-/// falls back to `50.0`).
+/// "the same number TA-Lib prints". Each kernel follows its own TA-Lib zero
+/// contract; most use this band, while NATR uses exact zero. The fallback
+/// value must also match the reference (e.g. ADX family: DI and DX fall back
+/// to `0.0`, STOCH falls back to `50.0`).
 ///
 /// The formula language runtime and the finkit-specific analytics deliberately
 /// do **not** use this band; see [`NUMERIC_EPSILON`] for why, and
-/// `scripts/check_zero_guard_policy.py` for the gate that keeps both bands
+/// `scripts/check_zero_guard_policy.py` for the gate that keeps the tolerances
 /// from being spelled out inline again.
 #[inline]
 pub fn is_zero(value: f64) -> bool {
     value > -crate::utils::TA_IS_ZERO_BANDWIDTH && value < crate::utils::TA_IS_ZERO_BANDWIDTH
+}
+
+/// Exact zero test for TA-Lib functions whose divisor is scale-free.
+///
+/// NATR uses this contract so instruments quoted below the general
+/// `TA_IS_ZERO_BANDWIDTH` are still normalized by their non-zero close.
+#[inline]
+pub fn is_exact_zero(value: f64) -> bool {
+    value == 0.0
 }
 
 /// The band width behind [`is_zero`], kept as a named constant so the policy
@@ -73,7 +83,7 @@ pub const TA_IS_ZERO_BANDWIDTH: f64 = 1e-8;
 ///
 /// | surface | band | whose number is it |
 /// | --- | --- | --- |
-/// | indicators / streaming / math kernels | [`TA_IS_ZERO_BANDWIDTH`] (1e-8) | TA-Lib's |
+/// | indicators / streaming / math kernels | per-function TA-Lib contract; generally [`TA_IS_ZERO_BANDWIDTH`] (1e-8), exact zero for NATR | TA-Lib's |
 /// | formula runtime / features / transforms / risk | [`NUMERIC_EPSILON`] (1e-15) | finkit's own |
 ///
 /// Both are named, both are gated; neither is written inline.

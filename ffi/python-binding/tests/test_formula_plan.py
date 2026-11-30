@@ -45,6 +45,26 @@ def test_compiled_formula_kama_uses_canonical_numeric_kernel():
 @pytest.mark.parametrize(
     ("source", "reference"),
     [
+        ("STD(CLOSE, 20)", lambda close: finkit.stddev(close, timeperiod=20, nbdev=1.0)),
+        (
+            "BOLL(CLOSE, 20, 2)",
+            lambda close: finkit.bollinger_bands(
+                close, timeperiod=20, nbdevup=2.0, nbdevdn=2.0, matype=0
+            )[0],
+        ),
+    ],
+)
+def test_compiled_formula_rolling_projections_match_public_api(source, reference):
+    open_, high, low, close, volume = _ohlcv(1_024)
+    result = finkit.CompiledFormula(source).eval_zero_copy(
+        open_, high, low, close, volume
+    )["__result__"]
+    np.testing.assert_allclose(result, reference(close), equal_nan=True, rtol=1e-12, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("source", "reference"),
+    [
         ("MA(CLOSE, 5)", lambda close: finkit.sma(close, 5)),
         ("EMA(CLOSE, 5)", lambda close: finkit.ema(close, 5)),
         ("WMA(CLOSE, 5)", lambda close: finkit.wma(close, 5)),

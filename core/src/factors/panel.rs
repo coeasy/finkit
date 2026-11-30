@@ -7,7 +7,7 @@
 //! function used by the single-series formula API.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use ndarray::Array1;
 
@@ -27,6 +27,8 @@ pub struct FactorPanel<'a> {
     timestamps: &'a [i64],
     symbols: &'a [&'a str],
     fields: BTreeMap<String, CrossSectionView<'a>>,
+    /// Derived returns and ADV series are shared across a whole panel sweep.
+    derived_cache: Arc<Mutex<HashMap<String, Vec<f64>>>>,
 }
 
 impl<'a> FactorPanel<'a> {
@@ -86,6 +88,7 @@ impl<'a> FactorPanel<'a> {
             timestamps,
             symbols,
             fields: mapped,
+            derived_cache: Arc::new(Mutex::new(HashMap::new())),
         })
     }
 
@@ -108,8 +111,14 @@ impl<'a> FactorPanel<'a> {
     pub fn evaluate(&self, expression: &str) -> FactorResult<FactorPanelResult> {
         let ast = parse_formula(expression)
             .map_err(|error| FactorError::Compute(format!("formula parse failed: {error}")))?;
+        self.evaluate_ast(&ast)
+    }
+
+    /// Evaluate an already-parsed expression. Libraries use this entry point
+    /// to amortize parsing across repeated factor evaluations.
+    pub(crate) fn evaluate_ast(&self, ast: &AstNode) -> FactorResult<FactorPanelResult> {
         let functions = BUILTIN_FUNCTIONS.get_or_init(get_builtin_functions);
-        let values = evaluate_node(&ast, self, &functions)?;
+        let values = evaluate_node(ast, self, &functions)?;
         Ok(FactorPanelResult {
             timestamps: self.timestamps.to_vec(),
             symbols: self
@@ -280,14 +289,32 @@ fn evaluate_node(
 }
 
 fn resolve_variable(name: &str, panel: &FactorPanel<'_>) -> FactorResult<PanelValues> {
-    let canonical = name.to_ascii_uppercase();
+    let requested = name.to_ascii_uppercase();
     let rows = panel.timestamps.len();
     let cols = panel.symbols.len();
-    if let Some(field) = panel.fields.get(&canonical) {
+    if let Some(field) = panel.fields.get(&requested) {
         return PanelValues::new(rows, cols, field.values.to_vec());
+    }
+    let canonical = match requested.as_str() {
+        "RET" => "RETURNS",
+        "BANCHMARKINDEXCLOSE" | "INDEXCLOSE" => "INDEX_CLOSE",
+        "BANCHMARKINDEXOPEN" | "INDEXOPEN" => "INDEX_OPEN",
+        "COVIANCE" => "COVARIANCE",
+        _ => requested.as_str(),
+    };
+    if let Some(field) = panel.fields.get(canonical) {
+        return PanelValues::new(rows, cols, field.values.to_vec());
+    }
+    if let Some(level) = canonical.strip_prefix("INDCLASS.") {
+        if let Some(field) = panel.fields.get(level) {
+            return PanelValues::new(rows, cols, field.values.to_vec());
+        }
     }
 
     if canonical == "RETURNS" {
+        if let Some(values) = cached_derived(panel, &canonical) {
+            return PanelValues::new(rows, cols, values);
+        }
         let close = panel.fields.get("CLOSE").ok_or_else(|| {
             FactorError::MissingInput("close (required to derive returns)".to_string())
         })?;
@@ -301,6 +328,99 @@ fn resolve_variable(name: &str, panel: &FactorPanel<'_>) -> FactorResult<PanelVa
                 }
             }
         }
+        cache_derived(panel, canonical.to_string(), &output);
+        return PanelValues::new(rows, cols, output);
+    }
+
+    if matches!(canonical, "AMOUNT" | "DOLLAR_VOLUME" | "VWAP") {
+        if canonical == "AMOUNT" {
+            if let Some(field) = panel.fields.get("DOLLAR_VOLUME") {
+                return PanelValues::new(rows, cols, field.values.to_vec());
+            }
+        } else if canonical == "DOLLAR_VOLUME" {
+            if let Some(field) = panel.fields.get("AMOUNT") {
+                return PanelValues::new(rows, cols, field.values.to_vec());
+            }
+        }
+        let price_or_amount = match canonical {
+            "AMOUNT" | "DOLLAR_VOLUME" => panel
+                .fields
+                .get("VWAP")
+                .or_else(|| panel.fields.get("CLOSE")),
+            _ => panel
+                .fields
+                .get("AMOUNT")
+                .or_else(|| panel.fields.get("DOLLAR_VOLUME")),
+        };
+        if let (Some(price), Some(volume)) = (price_or_amount, panel.fields.get("VOLUME")) {
+            let output = price
+                .values
+                .iter()
+                .zip(volume.values)
+                .map(|(a, b)| {
+                    if a.is_finite() && b.is_finite() && *b != 0.0 {
+                        if matches!(canonical, "AMOUNT" | "DOLLAR_VOLUME") {
+                            a * b
+                        } else {
+                            a / b
+                        }
+                    } else {
+                        f64::NAN
+                    }
+                })
+                .collect::<Vec<_>>();
+            cache_derived(panel, canonical.to_string(), &output);
+            return PanelValues::new(rows, cols, output);
+        }
+    }
+
+    if matches!(canonical, "SEQUENCE" | "HD" | "LD" | "TR" | "DTM" | "DBM") {
+        if let Some(values) = cached_derived(panel, canonical) {
+            return PanelValues::new(rows, cols, values);
+        }
+        let close = panel.fields.get("CLOSE");
+        let high = panel.fields.get("HIGH");
+        let low = panel.fields.get("LOW");
+        let open = panel.fields.get("OPEN");
+        let mut output = vec![f64::NAN; rows * cols];
+        if canonical == "SEQUENCE" {
+            for row in 0..rows {
+                output[row * cols..(row + 1) * cols].fill((row + 1) as f64);
+            }
+        } else {
+            for row in 0..rows {
+                for col in 0..cols {
+                    let index = row * cols + col;
+                    let previous = if row > 0 { index - cols } else { index };
+                    let high_now = high.map(|field| field.values[index]).unwrap_or(f64::NAN);
+                    let low_now = low.map(|field| field.values[index]).unwrap_or(f64::NAN);
+                    let open_now = open.map(|field| field.values[index]).unwrap_or(f64::NAN);
+                    let high_prev = high.map(|field| field.values[previous]).unwrap_or(f64::NAN);
+                    let low_prev = low.map(|field| field.values[previous]).unwrap_or(f64::NAN);
+                    let close_prev = close
+                        .map(|field| field.values[previous])
+                        .unwrap_or(f64::NAN);
+                    let open_prev = open.map(|field| field.values[previous]).unwrap_or(f64::NAN);
+                    output[index] = match canonical {
+                        "HD" if row > 0 => high_now - high_prev,
+                        "LD" if row > 0 => low_prev - low_now,
+                        "TR" if row > 0 => (high_now - low_now)
+                            .max((high_now - close_prev).abs())
+                            .max((low_now - close_prev).abs()),
+                        "DTM" if row > 0 && open_now > open_prev => {
+                            (high_now - open_now).max(open_now - open_prev)
+                        }
+                        "DTM" if row > 0 => 0.0,
+                        "DBM" if row > 0 && open_now < open_prev => {
+                            (open_now - low_now).max(open_prev - open_now)
+                        }
+                        "DBM" if row > 0 => 0.0,
+                        _ => f64::NAN,
+                    };
+                }
+            }
+        }
+        cache_derived(panel, canonical.to_string(), &output);
         return PanelValues::new(rows, cols, output);
     }
 
@@ -313,6 +433,9 @@ fn resolve_variable(name: &str, panel: &FactorPanel<'_>) -> FactorResult<PanelVa
             return Err(FactorError::InvalidParameter(
                 "ADV period must be positive".to_string(),
             ));
+        }
+        if let Some(values) = cached_derived(panel, &canonical) {
+            return PanelValues::new(rows, cols, values);
         }
         let dollar_volume = if let Some(field) = panel
             .fields
@@ -346,27 +469,48 @@ fn resolve_variable(name: &str, panel: &FactorPanel<'_>) -> FactorResult<PanelVa
         };
         let mut output = vec![f64::NAN; rows * cols];
         for col in 0..cols {
-            for row in period.saturating_sub(1)..rows {
-                let start = row + 1 - period;
-                let mut sum = 0.0;
-                let mut valid = true;
-                for index in start..=row {
-                    let value = dollar_volume[index * cols + col];
-                    if !value.is_finite() {
-                        valid = false;
-                        break;
-                    }
-                    sum += value;
+            let (mut rolling_sum, mut finite_count) = (0.0, 0usize);
+            for row in 0..rows {
+                let value = dollar_volume[row * cols + col];
+                if value.is_finite() {
+                    rolling_sum += value;
+                    finite_count += 1;
                 }
-                if valid {
-                    output[row * cols + col] = sum / period as f64;
+                if row >= period {
+                    let expired = dollar_volume[(row - period) * cols + col];
+                    if expired.is_finite() {
+                        rolling_sum -= expired;
+                        finite_count -= 1;
+                    }
+                }
+                if row + 1 >= period && finite_count == period {
+                    output[row * cols + col] = rolling_sum / period as f64;
                 }
             }
         }
+        cache_derived(panel, canonical.to_string(), &output);
         return PanelValues::new(rows, cols, output);
     }
 
     Err(FactorError::MissingInput(name.to_string()))
+}
+
+fn cached_derived(panel: &FactorPanel<'_>, name: &str) -> Option<Vec<f64>> {
+    panel.derived_cache.lock().ok()?.get(name).cloned()
+}
+
+fn cache_derived(panel: &FactorPanel<'_>, name: String, values: &[f64]) {
+    if let Ok(mut cache) = panel.derived_cache.lock() {
+        cache.entry(name).or_insert_with(|| values.to_vec());
+    }
+}
+
+fn amihud_daily_value(daily_return: f64, dollar_volume: f64) -> Option<f64> {
+    if !daily_return.is_finite() || !dollar_volume.is_finite() || dollar_volume <= 0.0 {
+        return None;
+    }
+    let value = daily_return.abs() / dollar_volume;
+    value.is_finite().then_some(value)
 }
 
 fn evaluate_call(
@@ -378,6 +522,132 @@ fn evaluate_call(
     let canonical = name.to_ascii_uppercase();
     let rows = panel.timestamps.len();
     let cols = panel.symbols.len();
+
+    if canonical == "SEQUENCE" && args.len() <= 1 {
+        let mut output = vec![f64::NAN; rows * cols];
+        for row in 0..rows {
+            output[row * cols..(row + 1) * cols].fill((row + 1) as f64);
+        }
+        return PanelValues::new(rows, cols, output);
+    }
+    if canonical == "GTJA_ALPHA143" && args.len() == 1 {
+        let mut output = vec![f64::NAN; rows * cols];
+        for col in 0..cols {
+            let mut previous_close = None;
+            let mut previous_alpha = 1.0;
+            for row in 0..rows {
+                let index = row * cols + col;
+                let close = args[0].data[index];
+                if let Some(previous) = previous_close {
+                    if close > previous && previous != 0.0 {
+                        previous_alpha *= (close - previous) / previous;
+                    }
+                }
+                output[index] = previous_alpha;
+                previous_close = Some(close);
+            }
+        }
+        return PanelValues::new(rows, cols, output);
+    }
+    if canonical == "FILTER" && args.len() == 2 {
+        let values = args[0]
+            .data
+            .iter()
+            .zip(&args[1].data)
+            .map(|(value, condition)| {
+                if *condition != 0.0 && condition.is_finite() {
+                    *value
+                } else {
+                    f64::NAN
+                }
+            })
+            .collect();
+        return PanelValues::new(rows, cols, values);
+    }
+    if canonical == "SUMIF" && args.len() == 3 {
+        let period = positive_period(args[1].data[0], name)?;
+        let mut output = vec![f64::NAN; rows * cols];
+        for col in 0..cols {
+            let mut rolling_sum = 0.0;
+            for row in 0..rows {
+                let index = row * cols + col;
+                if args[2].data[index] != 0.0 && args[2].data[index].is_finite() {
+                    rolling_sum += args[0].data[index];
+                }
+                if row >= period {
+                    let expired = (row - period) * cols + col;
+                    if args[2].data[expired] != 0.0 && args[2].data[expired].is_finite() {
+                        rolling_sum -= args[0].data[expired];
+                    }
+                }
+                if row + 1 >= period {
+                    output[index] = rolling_sum;
+                }
+            }
+        }
+        return PanelValues::new(rows, cols, output);
+    }
+    if canonical == "AMIHUD" {
+        if args.len() != 3 {
+            return Err(FactorError::Compute(
+                "AMIHUD requires returns, dollar volume and a rolling period".to_string(),
+            ));
+        }
+        let period = positive_period(args[2].data[0], "AMIHUD")?;
+        let mut output = vec![f64::NAN; rows * cols];
+        for col in 0..cols {
+            let (mut rolling_sum, mut valid_count) = (0.0, 0usize);
+            for row in 0..rows {
+                let index = row * cols + col;
+                if let Some(value) = amihud_daily_value(args[0].data[index], args[1].data[index]) {
+                    rolling_sum += value;
+                    valid_count += 1;
+                }
+                if row >= period {
+                    let expired = (row - period) * cols + col;
+                    if let Some(value) =
+                        amihud_daily_value(args[0].data[expired], args[1].data[expired])
+                    {
+                        rolling_sum -= value;
+                        valid_count -= 1;
+                    }
+                }
+                if row + 1 >= period && valid_count > 0 {
+                    output[index] = rolling_sum / valid_count as f64;
+                }
+            }
+        }
+        return PanelValues::new(rows, cols, output);
+    }
+    if canonical == "COVARIANCE" && args.len() == 3 {
+        let period = positive_period(args[2].data[0], name)?;
+        let output = (0..cols)
+            .map(|col| {
+                crate::formula::ops::covariance(
+                    args[0].column(col).view(),
+                    args[1].column(col).view(),
+                    period,
+                )
+            })
+            .collect();
+        return PanelValues::from_columns(rows, cols, output);
+    }
+    if canonical == "REGBETA" && (args.len() == 2 || args.len() == 3) {
+        let period = if args.len() == 3 {
+            positive_period(args[2].data[0], name)?
+        } else {
+            return Err(FactorError::Compute(
+                "REGBETA requires a response, predictor and rolling period".to_string(),
+            ));
+        };
+        let output = panel_rolling_regression(args, period, false)?;
+        return PanelValues::from_columns(rows, cols, output);
+    }
+    if canonical == "REGRESI" && args.len() >= 3 {
+        let period = positive_period(args.last().expect("period argument").data[0], name)?;
+        let output = panel_rolling_regression(args, period, true)?;
+        return PanelValues::from_columns(rows, cols, output);
+    }
 
     if matches!(canonical.as_str(), "RANK" | "CS_RANK") && args.len() == 1 {
         return cross_sectional_unary(&args[0], |row| crate::formula::ops::percentile_rank(row));
@@ -450,7 +720,7 @@ fn evaluate_call(
             .collect();
         return PanelValues::from_columns(rows, cols, output);
     }
-    if matches!(canonical.as_str(), "PRODUCT" | "TS_PRODUCT") && args.len() == 2 {
+    if matches!(canonical.as_str(), "PRODUCT" | "PROD" | "TS_PRODUCT") && args.len() == 2 {
         let period = positive_period(args[1].data[0], name)?;
         let mut output = vec![f64::NAN; rows * cols];
         for col in 0..cols {
@@ -473,7 +743,11 @@ fn evaluate_call(
         }
         return PanelValues::new(rows, cols, output);
     }
-    if matches!(canonical.as_str(), "TS_COVARIANCE" | "COVARIANCE") && args.len() == 3 {
+    if matches!(
+        canonical.as_str(),
+        "TS_COVARIANCE" | "COVARIANCE" | "COVIANCE" | "COV"
+    ) && args.len() == 3
+    {
         let period = positive_period(args[2].data[0], name)?;
         let output = (0..cols)
             .map(|col| {
@@ -487,9 +761,26 @@ fn evaluate_call(
         return PanelValues::from_columns(rows, cols, output);
     }
 
+    // DECAYLINEAR is the formulaic-alpha weighted decay operator. The regular
+    // WMA indicator rejects any non-finite value in the whole input slice,
+    // which turns the normal leading warm-up NaNs from nested expressions into
+    // an all-NaN result. Evaluate complete rolling windows instead, retaining
+    // valid outputs after the warm-up has passed.
+    if matches!(canonical.as_str(), "DECAY_LINEAR" | "DECAYLINEAR") && args.len() == 2 {
+        let period = positive_period(args[1].data[0], name)?;
+        let columns = (0..cols)
+            .map(|col| panel_decay_linear(&args[0].column(col), period))
+            .collect();
+        return PanelValues::from_columns(rows, cols, columns);
+    }
+
     let constant_window = |arg: &PanelValues| {
         let first = *arg.data.first()?;
-        (first.is_finite() && arg.data.iter().all(|value| *value == first)).then_some(first)
+        (first.is_finite()
+            && first >= 1.0
+            && first.fract() == 0.0
+            && arg.data.iter().all(|value| *value == first))
+        .then_some(first)
     };
     let function_name = match canonical.as_str() {
         // The paper defines min(x, d) and max(x, d) as rolling time-series
@@ -501,15 +792,23 @@ fn evaluate_call(
         // transcription; the paper leaves the estimator convention unstated.
         "STDDEV" => "STDDEV_SAMPLE",
         "TS_RANK" => "RANK_PCT",
+        "TSRANK" => "RANK_PCT",
         "TS_MEAN" => "MA",
+        "MEAN" => "MA",
         "TS_MIN" => "LLV",
+        "TSMIN" => "LLV",
         "TS_MAX" => "HHV",
+        "TSMAX" => "HHV",
         "TS_STDDEV" => "STDDEV_SAMPLE",
-        "CORRELATION" | "TS_CORRELATION" => "CORREL",
+        "CORRELATION" | "TS_CORRELATION" | "CORR" => "CORREL",
         "TS_SUM" => "SUM",
         "LOG" => "LN",
         "DELAY" => "REF",
-        "DECAY_LINEAR" => "WMA",
+        "DECAY_LINEAR" | "DECAYLINEAR" => "WMA",
+        "HIGHDAY" => "HHVBARS",
+        "LOWDAY" => "LLVBARS",
+        "COVIANCE" | "COV" => "COVARIANCE",
+        "PROD" => "PRODUCT",
         other => other,
     };
     let function = functions.get(function_name).ok_or_else(|| {
@@ -526,6 +825,156 @@ fn evaluate_call(
         result_columns.push(output);
     }
     PanelValues::from_columns(rows, cols, result_columns)
+}
+
+/// Rolling OLS for GTJA's regression operators. A rolling sufficient-statistics
+/// path is used for the one-predictor case; the small multivariate case solves
+/// its normal equations over each window.
+fn panel_rolling_regression(
+    args: &[PanelValues],
+    period: usize,
+    return_residual: bool,
+) -> FactorResult<Vec<Array1<f64>>> {
+    let rows = args[0].rows;
+    let cols = args[0].cols;
+    if args.len() < 3 {
+        return Err(FactorError::Compute(
+            "rolling regression requires at least one predictor and a period".to_string(),
+        ));
+    }
+    let series_count = args.len() - 1;
+    let predictors = series_count - 1;
+    if predictors == 1 && !return_residual {
+        let mut output_columns = Vec::with_capacity(cols);
+        for col in 0..cols {
+            let mut output = vec![f64::NAN; rows];
+            let (mut sx, mut sy, mut sxx, mut sxy, mut valid) = (0.0, 0.0, 0.0, 0.0, 0usize);
+            for row in 0..rows {
+                let index = row * cols + col;
+                let y = args[0].data[index];
+                let x = args[1].data[index];
+                if x.is_finite() && y.is_finite() {
+                    sx += x;
+                    sy += y;
+                    sxx += x * x;
+                    sxy += x * y;
+                    valid += 1;
+                }
+                if row >= period {
+                    let expired = (row - period) * cols + col;
+                    let old_y = args[0].data[expired];
+                    let old_x = args[1].data[expired];
+                    if old_x.is_finite() && old_y.is_finite() {
+                        sx -= old_x;
+                        sy -= old_y;
+                        sxx -= old_x * old_x;
+                        sxy -= old_x * old_y;
+                        valid -= 1;
+                    }
+                }
+                if row + 1 >= period && valid >= 2 {
+                    let n = valid as f64;
+                    let centered_xx = sxx - sx * sx / n;
+                    let centered_xy = sxy - sx * sy / n;
+                    if centered_xx.abs() > crate::utils::NUMERIC_EPSILON {
+                        output[row] = centered_xy / centered_xx;
+                    }
+                }
+            }
+            output_columns.push(Array1::from_vec(output));
+        }
+        return Ok(output_columns);
+    }
+    let mut output_columns = Vec::with_capacity(cols);
+    for col in 0..cols {
+        let mut output = vec![f64::NAN; rows];
+        for row in period.saturating_sub(1)..rows {
+            let start = row + 1 - period;
+            let mut matrix = vec![vec![0.0; predictors + 2]; predictors + 1];
+            let mut observations = 0usize;
+            for sample in start..=row {
+                let y = args[0].data[sample * cols + col];
+                if !y.is_finite() {
+                    continue;
+                }
+                let mut x = Vec::with_capacity(predictors + 1);
+                x.push(1.0);
+                for predictor in &args[1..series_count] {
+                    let value = predictor.data[sample * cols + col];
+                    if !value.is_finite() {
+                        x.clear();
+                        break;
+                    }
+                    x.push(value);
+                }
+                if x.len() != predictors + 1 {
+                    continue;
+                }
+                observations += 1;
+                for i in 0..=predictors {
+                    for j in 0..=predictors {
+                        matrix[i][j] += x[i] * x[j];
+                    }
+                    matrix[i][predictors + 1] += x[i] * y;
+                }
+            }
+            if observations < predictors + 1 {
+                continue;
+            }
+            let Some(coefficients) = solve_normal_equations(matrix, predictors + 1) else {
+                continue;
+            };
+            if return_residual {
+                let index = row * cols + col;
+                let y = args[0].data[index];
+                let mut predicted = coefficients[0];
+                let mut valid = y.is_finite();
+                for (predictor_index, predictor) in args[1..series_count].iter().enumerate() {
+                    let value = predictor.data[index];
+                    if !value.is_finite() {
+                        valid = false;
+                        break;
+                    }
+                    predicted += coefficients[predictor_index + 1] * value;
+                }
+                if valid {
+                    output[row] = y - predicted;
+                }
+            } else {
+                output[row] = coefficients[1];
+            }
+        }
+        output_columns.push(Array1::from_vec(output));
+    }
+    Ok(output_columns)
+}
+
+fn solve_normal_equations(mut matrix: Vec<Vec<f64>>, size: usize) -> Option<Vec<f64>> {
+    for pivot in 0..size {
+        let best = (pivot..size).max_by(|left, right| {
+            matrix[*left][pivot]
+                .abs()
+                .total_cmp(&matrix[*right][pivot].abs())
+        })?;
+        if matrix[best][pivot].abs() <= crate::utils::NUMERIC_EPSILON {
+            return None;
+        }
+        matrix.swap(pivot, best);
+        let scale = matrix[pivot][pivot];
+        for column in pivot..=size {
+            matrix[pivot][column] /= scale;
+        }
+        for row in 0..size {
+            if row == pivot {
+                continue;
+            }
+            let scale = matrix[row][pivot];
+            for column in pivot..=size {
+                matrix[row][column] -= scale * matrix[pivot][column];
+            }
+        }
+    }
+    Some((0..size).map(|row| matrix[row][size]).collect())
 }
 
 fn context_for_symbol(panel: &FactorPanel<'_>, symbol: usize) -> FormulaContext {
@@ -584,6 +1033,48 @@ fn positive_period(value: f64, name: &str) -> FactorResult<usize> {
         )));
     }
     Ok(value.floor() as usize)
+}
+
+fn panel_decay_linear(input: &Array1<f64>, period: usize) -> Array1<f64> {
+    let mut output = Array1::from_elem(input.len(), f64::NAN);
+    if period == 0 || input.len() < period {
+        return output;
+    }
+
+    let mut rolling_sum = 0.0;
+    let mut weighted_sum = 0.0;
+    let mut invalid_count = 0usize;
+    for (index, value) in input.iter().take(period).enumerate() {
+        if value.is_finite() {
+            rolling_sum += value;
+            weighted_sum += (index + 1) as f64 * value;
+        } else {
+            invalid_count += 1;
+        }
+    }
+    let weight_sum = (period * (period + 1) / 2) as f64;
+    if invalid_count == 0 {
+        output[period - 1] = weighted_sum / weight_sum;
+    }
+
+    for index in period..input.len() {
+        let expired = input[index - period];
+        let current = input[index];
+        let expired_value = if expired.is_finite() { expired } else { 0.0 };
+        let current_value = if current.is_finite() { current } else { 0.0 };
+
+        // Existing samples shift one position toward weight 1; the new sample
+        // enters at weight `period`.
+        weighted_sum += period as f64 * current_value - (rolling_sum - expired_value);
+        rolling_sum += current_value - expired_value;
+        invalid_count += usize::from(!current.is_finite());
+        invalid_count -= usize::from(!expired.is_finite());
+
+        if invalid_count == 0 {
+            output[index] = weighted_sum / weight_sum;
+        }
+    }
+    output
 }
 
 fn binary_value(op: &BinaryOperator, left: f64, right: f64) -> f64 {
@@ -650,6 +1141,42 @@ mod tests {
     }
 
     #[test]
+    fn amihud_rolling_mean_uses_absolute_return_and_skips_invalid_dollar_volume() {
+        let dates = [1, 2, 3, 4];
+        let symbols = ["A"];
+        let returns = [f64::NAN, 0.1, -0.1, 0.2];
+        let dollar_volume = [100.0, 100.0, 0.0, 200.0];
+        let data = panel(
+            &dates,
+            &symbols,
+            &[("returns", &returns), ("dollar_volume", &dollar_volume)],
+        );
+
+        let result = data.evaluate("AMIHUD(RETURNS, DOLLAR_VOLUME, 2)").unwrap();
+
+        assert!(result.get(0, 0).unwrap().is_nan());
+        assert!((result.get(1, 0).unwrap() - 0.001).abs() < 1e-12);
+        assert!((result.get(2, 0).unwrap() - 0.001).abs() < 1e-12);
+        assert!((result.get(3, 0).unwrap() - 0.001).abs() < 1e-12);
+    }
+
+    #[test]
+    fn amihud_derives_dollar_volume_from_close_and_share_volume() {
+        let dates = [1, 2, 3];
+        let symbols = ["A"];
+        let close = [100.0, 110.0, 99.0];
+        let volume = [10.0, 10.0, 10.0];
+        let data = panel(&dates, &symbols, &[("close", &close), ("volume", &volume)]);
+
+        let result = data.evaluate("AMIHUD(RETURNS, DOLLAR_VOLUME, 2)").unwrap();
+
+        assert!(result.get(0, 0).unwrap().is_nan());
+        assert!((result.get(1, 0).unwrap() - (0.1 / 1_100.0)).abs() < 1e-12);
+        let expected = ((0.1 / 1_100.0) + (0.1 / 990.0)) / 2.0;
+        assert!((result.get(2, 0).unwrap() - expected).abs() < 1e-12);
+    }
+
+    #[test]
     fn group_neutralization_uses_each_date_and_group_independently() {
         let dates = [1, 2];
         let symbols = ["A", "B", "C", "D"];
@@ -703,8 +1230,8 @@ mod tests {
                 ("volume", &volume),
             ],
         );
-        let library = crate::factors::builtin::factor_library("worldquant101").unwrap();
-        let result = library.evaluate_panel("Alpha6", &data).unwrap();
+        let library = crate::factors::builtin::factor_library("gtja_alpha191").unwrap();
+        let result = library.evaluate_panel("Alpha1", &data).unwrap();
         assert_eq!(result.rows(), 3);
         assert_eq!(result.cols(), 2);
         assert!(result.get(0, 0).unwrap().is_nan());

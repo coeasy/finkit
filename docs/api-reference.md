@@ -813,27 +813,52 @@ and `cross_down`, plus the threshold operators `threshold` / `between` / `clip`.
 
 ```python
 alpha158 = ta.factor_library("alpha158")        # 158 factors
-wq101    = ta.factor_library("worldquant101")   # 17 factors
+gtja191  = ta.factor_library("gtja_alpha191")    # 185 currently available panel factors
 ```
 
 `factor_library(name)` takes **one required argument**. The available names are
-`alpha158` (158 factors) and `worldquant101` (17 factors); any other value
-raises `unknown factor library ...; available: ["alpha158", "worldquant101"]`.
+`alpha158` (158 factors), `amihud` (21/252-session illiquidity panel signals),
+`gtja_alpha191` (185 currently available panel factors); any other value raises
+`unknown factor library ...; available: ["alpha158", "amihud", "gtja_alpha191"]`.
+The WorldQuant 101 formula catalog is withheld until redistribution rights are
+confirmed; caller-owned formula libraries remain supported.
 
 It returns a `FactorLibrary`, which supports `len()` and `in` but is **not
 iterable and not subscriptable** — enumerate it with `names()`:
 
 ```python
-lib = ta.factor_library("worldquant101")
-len(lib)                      # 17
-lib.names()                   # ['Alpha101', 'Alpha12', 'Alpha21', ...]
-lib.describe("Alpha101")      # metadata, without evaluating
-lib.expression("Alpha101")    # the verbatim compiled expression
-lib.direction("Alpha101")     # preferred ranking direction
-lib.dependencies("Alpha101")  # external series, in the spelling evaluate() accepts
-lib.evaluate("Alpha101", ...) # one factor
-lib.evaluate_all(...)         # {name: ndarray}
+lib = ta.factor_library("gtja_alpha191")
+len(lib)                      # 185
+lib.names()                   # all names, ascending
+lib.describe("Alpha1")        # metadata, without evaluating
+lib.evaluate_panel("Alpha1", timestamps, symbols, fields)
 ```
+
+### Portfolio factor-return models
+
+`factor_model(name)` selects a canonical return model independently of the
+single-security formula libraries. Pass aligned asset excess returns and the
+factor-return columns from the chosen source dataset:
+
+```python
+model = ta.factor_model("carhart4")
+fit = model.fit(asset_excess_returns, {
+    "mkt_rf": market_excess, "smb": size, "hml": value, "umd": momentum,
+})
+fit["exposures"]
+```
+
+Available presets are listed by `available_factor_models()` and
+`factor_model_catalog()`. The catalog includes Fama–French 3/5/6, Carhart 4,
+Hou–Xue–Zhang q/q⁵, and Stambaugh–Yuan 4-factor models. It estimates OLS
+exposures; it does not fetch factor datasets or build long-short portfolios.
+
+`single_series_names()` returns the 12 formulas with faithful one-series
+semantics; `panel_only_names()` returns the 89 that need a panel. `evaluate_all`
+evaluates only the one-series subset. Use `evaluate_panel_all` for the full
+catalog, supplying fields required by each formula (`dollar_volume` or
+`amount`, `cap`, and numeric `sector`/`industry`/`subindustry` codes where
+needed).
 
 For aligned panel input, `evaluate_panel(name, timestamps, symbols, fields)`
 accepts a dictionary of C-contiguous NumPy matrices, each shaped
@@ -841,8 +866,8 @@ accepts a dictionary of C-contiguous NumPy matrices, each shaped
 `FactorPanel::evaluate` and Python `evaluate_panel_formula` entry points also
 accept a custom expression. In that panel context, `RANK(x)` is cross-sectional
 for each date, while `TS_RANK(x,n)` is a rolling rank down each symbol column.
-The current WorldQuant catalog still contains only its checked-in partial
-transcription; the panel engine alone does not fill missing catalog entries.
+The WorldQuant 101 formula catalog is withheld until redistribution rights are
+confirmed; see [the WQ101 notice](NOTICE-WQ101.md).
 For caller-supplied panel expressions, `condition ? yes : no` and paper-style `SIGNEDPOWER`, `MIN`,
 `MAX`, and `STDDEV` spellings are supported. A scalar window in `MIN` / `MAX`
 selects a rolling time-series reducer; a panel-valued second argument remains

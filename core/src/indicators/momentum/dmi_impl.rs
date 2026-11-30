@@ -1024,6 +1024,14 @@ pub fn adx_into(
         });
     }
 
+    // Try the division-free Wilder recurrence first. It validates values as
+    // they enter the loop, so ordinary OHLC pays no extra input scan. If an
+    // exceptional value appears, this returns false and the canonical path
+    // below recomputes the whole output with its exact NaN/overflow semantics.
+    if adx_finite_into(high, low, close, period, output) {
+        return Ok(());
+    }
+
     // `AdxState` emits no ADX before its lookback and writes one on every
     // subsequent bar, including bars whose OHLC contain NaN (the canonical
     // true-range helper follows TA-Lib's NaN-absorbing `fmax` semantics).
@@ -1098,4 +1106,102 @@ pub fn adx_into(
         output[index] = adx;
     }
     Ok(())
+}
+
+/// Fast finite-input ADX path using the multiplication form of Wilder's
+/// recurrence. Inputs that could overflow or contain non-finite values stay on
+/// `adx_into`'s canonical fallback. Floating-point operation order differs by
+/// a few ULP from the older division form, within the public TA-Lib tolerance.
+fn adx_finite_into(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    period: usize,
+    output: &mut [f64],
+) -> bool {
+    #[inline(always)]
+    fn safe(value: f64) -> bool {
+        value.abs() <= 1.0e100
+    }
+
+    let lookback = 2 * period - 1;
+    output[..lookback].fill(f64::NAN);
+
+    let period_f64 = period as f64;
+    let inverse_period = 1.0 / period_f64;
+    let decay = 1.0 - inverse_period;
+    // Accumulate the exceptional-value guard while doing the recurrence.
+    // Returning `Option` from the per-bar closure adds a predictable branch
+    // on every row even for ordinary finite market data. Let IEEE arithmetic
+    // finish the candidate output, then recompute through the canonical path
+    // if any source value was outside the fast path's safe range.
+    let mut all_safe = safe(high[0]) && safe(low[0]);
+    let mut smooth_plus_dm = 0.0;
+    let mut smooth_minus_dm = 0.0;
+    let mut smooth_tr = 0.0;
+    for index in 1..period {
+        let previous_close = close[index - 1];
+        let current_high = high[index];
+        let current_low = low[index];
+        all_safe &= safe(previous_close) && safe(current_high) && safe(current_low);
+        let up_move = current_high - high[index - 1];
+        let down_move = low[index - 1] - current_low;
+        smooth_tr += crate::utils::true_range(current_high, current_low, previous_close);
+        smooth_plus_dm += select_positive_movement(up_move, down_move);
+        smooth_minus_dm += select_positive_movement(down_move, up_move);
+    }
+
+    let mut next_dx = |index: usize| {
+        let previous_close = close[index - 1];
+        let current_high = high[index];
+        let current_low = low[index];
+        all_safe &= safe(previous_close) && safe(current_high) && safe(current_low);
+        let up_move = current_high - high[index - 1];
+        let down_move = low[index - 1] - current_low;
+        let plus_dm = select_positive_movement(up_move, down_move);
+        let minus_dm = select_positive_movement(down_move, up_move);
+        let tr = crate::utils::true_range(current_high, current_low, previous_close);
+        // `(sum - sum / period) + incoming` is the Wilder recurrence. The
+        // equivalent multiply form uses one fewer arithmetic instruction per
+        // state while staying within the TA-Lib parity tolerance.
+        smooth_plus_dm = smooth_plus_dm * decay + plus_dm;
+        smooth_minus_dm = smooth_minus_dm * decay + minus_dm;
+        smooth_tr = smooth_tr * decay + tr;
+
+        if smooth_tr < crate::utils::TA_IS_ZERO_BANDWIDTH {
+            return 0.0;
+        }
+        // +DI and -DI share the same TR denominator. Retain a denominator
+        // check for the zero-band contract, then cancel the common scale in DX
+        // to remove one division from the ordinary per-bar path.
+        let dm_sum = smooth_plus_dm + smooth_minus_dm;
+        // `is_zero(100 * dm_sum / smooth_tr)` can be checked without a second
+        // division. The finite fast path keeps all sums positive, so compare
+        // against the algebraically equivalent scaled zero band directly.
+        if dm_sum <= smooth_tr * (crate::utils::TA_IS_ZERO_BANDWIDTH / 100.0) {
+            0.0
+        } else {
+            100.0 * (smooth_plus_dm - smooth_minus_dm).abs() / dm_sum
+        }
+    };
+
+    let mut dx_seed_sum = 0.0;
+    for index in period..=lookback {
+        dx_seed_sum += next_dx(index);
+    }
+    let mut adx = dx_seed_sum / period_f64;
+    output[lookback] = adx;
+    for index in (lookback + 1)..close.len() {
+        let dx = next_dx(index);
+        adx -= (adx - dx) * inverse_period;
+        output[index] = adx;
+    }
+    all_safe
+}
+
+#[inline(always)]
+fn select_positive_movement(candidate: f64, other: f64) -> f64 {
+    let selected = (candidate > other && candidate > 0.0) as u64;
+    let mask = 0u64.wrapping_sub(selected);
+    f64::from_bits(candidate.to_bits() & mask)
 }

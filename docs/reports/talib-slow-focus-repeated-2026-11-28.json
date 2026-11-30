@@ -1,0 +1,1741 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "TA-Lib slow-item focused repeat",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "stage": "HMA and NVI/PVI unroll candidate wheel",
+  "runs": 5,
+  "observations_per_run": 32,
+  "parity_failures": 0,
+  "per_observation": [
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MOM",
+      "n": 100000,
+      "finkit_us": 14.118,
+      "talib_us": 25.961,
+      "speedup_x": 1.8388581952117862,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 256.56853932584266,
+      "talib_us": 239.0573033707865,
+      "speedup_x": 0.9317483117724857,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 113.18395061728394,
+      "talib_us": 157.05,
+      "speedup_x": 1.3875642186324024,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 121.52373737373738,
+      "talib_us": 121.08383838383838,
+      "speedup_x": 0.9963801393916473,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CMOU",
+      "n": 100000,
+      "finkit_us": 164.19066666666666,
+      "talib_us": 165.78933333333333,
+      "speedup_x": 1.0097366476372998,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 683.0727272727273,
+      "talib_us": 401.8893939393939,
+      "speedup_x": 0.5883552042020459,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 81.143,
+      "talib_us": 69.601,
+      "speedup_x": 0.8577572926808227,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 86.7605,
+      "talib_us": 87.448,
+      "speedup_x": 1.007924112931576,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "PVT",
+      "n": 100000,
+      "finkit_us": 92.929,
+      "talib_us": 96.3215,
+      "speedup_x": 1.0365063650744115,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 71.8195,
+      "talib_us": 63.933,
+      "speedup_x": 0.8901899901837245,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "COPPOCK",
+      "n": 100000,
+      "finkit_us": 263.46923076923076,
+      "talib_us": 274.14395604395605,
+      "speedup_x": 1.0405160224727537,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 72.462,
+      "talib_us": 67.609,
+      "speedup_x": 0.9330269658579669,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.675,
+      "talib_us": 67.6035,
+      "speedup_x": 0.9302167182662539,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 376.19696969696975,
+      "talib_us": 394.27575757575755,
+      "speedup_x": 1.048056707881912,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 184.43703703703704,
+      "talib_us": 164.10962962962964,
+      "speedup_x": 0.8897867384232299,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 169.90331125827814,
+      "talib_us": 166.82450331125827,
+      "speedup_x": 0.981879058599749,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MOM",
+      "n": 1000000,
+      "finkit_us": 1110.5923076923077,
+      "talib_us": 1128.6192307692309,
+      "speedup_x": 1.0162318097757954,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4363.233333333333,
+      "talib_us": 4086.2166666666667,
+      "speedup_x": 0.9365111499881588,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2037.1,
+      "talib_us": 2163.125,
+      "speedup_x": 1.0618649059938148,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1731.1733333333332,
+      "talib_us": 1721.36,
+      "speedup_x": 0.9943313975877632,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CMOU",
+      "n": 1000000,
+      "finkit_us": 2236.3916666666664,
+      "talib_us": 2214.5,
+      "speedup_x": 0.9902111660524581,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4588.125,
+      "talib_us": 5192.725,
+      "speedup_x": 1.1317749625391638,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1458.5,
+      "talib_us": 1393.988888888889,
+      "speedup_x": 0.9557688645107227,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1524.0,
+      "talib_us": 1410.3157894736842,
+      "speedup_x": 0.9254040613344384,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "PVT",
+      "n": 1000000,
+      "finkit_us": 1500.5666666666668,
+      "talib_us": 1492.5666666666668,
+      "speedup_x": 0.9946686807206166,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1932.8846153846155,
+      "talib_us": 1840.8307692307692,
+      "speedup_x": 0.9523748880708387,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "COPPOCK",
+      "n": 1000000,
+      "finkit_us": 3323.05,
+      "talib_us": 3296.8,
+      "speedup_x": 0.9921006304449226,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1527.0333333333333,
+      "talib_us": 1557.34,
+      "speedup_x": 1.0198467616947895,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1532.1764705882351,
+      "talib_us": 1648.6470588235295,
+      "speedup_x": 1.0760164318347605,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4521.7,
+      "talib_us": 4427.32,
+      "speedup_x": 0.979127319371033,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1873.55,
+      "talib_us": 2018.9666666666667,
+      "speedup_x": 1.0776155782694172,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-1",
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1667.8076923076922,
+      "talib_us": 2027.1923076923078,
+      "speedup_x": 1.2154832460853726,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MOM",
+      "n": 100000,
+      "finkit_us": 14.604,
+      "talib_us": 25.798,
+      "speedup_x": 1.7665023281292795,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 262.05392156862746,
+      "talib_us": 237.28627450980392,
+      "speedup_x": 0.9054864475579416,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 113.24909090909091,
+      "talib_us": 154.30545454545455,
+      "speedup_x": 1.3625315073771413,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 123.66213017751478,
+      "talib_us": 123.6887573964497,
+      "speedup_x": 1.0002153223375394,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CMOU",
+      "n": 100000,
+      "finkit_us": 163.47702702702705,
+      "talib_us": 170.46621621621622,
+      "speedup_x": 1.0427533416547494,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 272.7888888888889,
+      "talib_us": 399.88888888888886,
+      "speedup_x": 1.4659280681031321,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.549,
+      "talib_us": 70.6135,
+      "speedup_x": 0.887673006574564,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 85.179,
+      "talib_us": 86.498,
+      "speedup_x": 1.0154850373918454,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "PVT",
+      "n": 100000,
+      "finkit_us": 95.646,
+      "talib_us": 97.9585,
+      "speedup_x": 1.0241776969240741,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 77.16541353383458,
+      "talib_us": 64.81127819548873,
+      "speedup_x": 0.8399006138555979,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "COPPOCK",
+      "n": 100000,
+      "finkit_us": 261.175,
+      "talib_us": 277.73068181818184,
+      "speedup_x": 1.063389228747705,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.4955,
+      "talib_us": 69.1475,
+      "speedup_x": 0.940839915368968,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 73.644,
+      "talib_us": 68.9545,
+      "speedup_x": 0.9363220357395035,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 378.2717948717949,
+      "talib_us": 397.5153846153846,
+      "speedup_x": 1.0508723885959084,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.24318181818182,
+      "talib_us": 165.3037878787879,
+      "speedup_x": 0.8781395760641659,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 167.92945205479452,
+      "talib_us": 165.60753424657534,
+      "speedup_x": 0.9861732544243547,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MOM",
+      "n": 1000000,
+      "finkit_us": 1062.9263157894736,
+      "talib_us": 1136.2263157894738,
+      "speedup_x": 1.0689605656677694,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4436.833333333333,
+      "talib_us": 3969.0333333333333,
+      "speedup_x": 0.8945644416062507,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2067.4,
+      "talib_us": 2034.5307692307692,
+      "speedup_x": 0.9841011750173015,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1751.08,
+      "talib_us": 1742.5133333333333,
+      "speedup_x": 0.99510778110271,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CMOU",
+      "n": 1000000,
+      "finkit_us": 2176.7818181818184,
+      "talib_us": 2225.9181818181814,
+      "speedup_x": 1.0225729392013228,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4389.05,
+      "talib_us": 5077.0,
+      "speedup_x": 1.1567423474328158,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1460.425,
+      "talib_us": 1360.09,
+      "speedup_x": 0.9312973963058698,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1483.7058823529412,
+      "talib_us": 1460.735294117647,
+      "speedup_x": 0.9845180985608373,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "PVT",
+      "n": 1000000,
+      "finkit_us": 1527.0882352941176,
+      "talib_us": 1421.1235294117648,
+      "speedup_x": 0.9306099651393465,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1825.8133333333333,
+      "talib_us": 1758.0066666666667,
+      "speedup_x": 0.9628622130046153,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "COPPOCK",
+      "n": 1000000,
+      "finkit_us": 3143.6125,
+      "talib_us": 3193.1125,
+      "speedup_x": 1.0157462155402424,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1537.7470588235294,
+      "talib_us": 1579.6588235294118,
+      "speedup_x": 1.0272553047429969,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1532.2357142857143,
+      "talib_us": 1601.5857142857144,
+      "speedup_x": 1.0452606601930887,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4785.06,
+      "talib_us": 4457.44,
+      "speedup_x": 0.9315327289521969,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1951.8,
+      "talib_us": 2327.163636363636,
+      "speedup_x": 1.1923166494331572,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-2",
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1803.975,
+      "talib_us": 2086.108333333333,
+      "speedup_x": 1.1563953676372085,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MOM",
+      "n": 100000,
+      "finkit_us": 16.198,
+      "talib_us": 28.083,
+      "speedup_x": 1.733732559575256,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 251.5686274509804,
+      "talib_us": 235.3950980392157,
+      "speedup_x": 0.9357092751363991,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 112.8169696969697,
+      "talib_us": 153.72121212121212,
+      "speedup_x": 1.3625717171283065,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 123.005,
+      "talib_us": 122.616,
+      "speedup_x": 0.9968375269297997,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CMOU",
+      "n": 100000,
+      "finkit_us": 162.988,
+      "talib_us": 170.792,
+      "speedup_x": 1.0478808255822514,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 436.9372093023256,
+      "talib_us": 400.93023255813955,
+      "speedup_x": 0.9175923313977316,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.5935,
+      "talib_us": 70.3045,
+      "speedup_x": 0.8832944901279627,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 85.516,
+      "talib_us": 87.5235,
+      "speedup_x": 1.0234751391552457,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "PVT",
+      "n": 100000,
+      "finkit_us": 95.1545945945946,
+      "talib_us": 98.54702702702703,
+      "speedup_x": 1.0356517984957623,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 72.9835,
+      "talib_us": 64.247,
+      "speedup_x": 0.8802948611672501,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "COPPOCK",
+      "n": 100000,
+      "finkit_us": 265.8344827586207,
+      "talib_us": 278.68850574712644,
+      "speedup_x": 1.048353482419274,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 74.4155,
+      "talib_us": 73.891,
+      "speedup_x": 0.9929517372052867,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 73.753,
+      "talib_us": 69.1115,
+      "speedup_x": 0.9370669667674536,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 384.20923076923077,
+      "talib_us": 388.28769230769234,
+      "speedup_x": 1.0106152096614025,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.32545454545456,
+      "talib_us": 163.98181818181817,
+      "speedup_x": 0.8707363461705556,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 168.7466216216216,
+      "talib_us": 165.49594594594595,
+      "speedup_x": 0.9807363510780998,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MOM",
+      "n": 1000000,
+      "finkit_us": 1092.6,
+      "talib_us": 1134.3038461538463,
+      "speedup_x": 1.0381693631281772,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4547.616666666667,
+      "talib_us": 4074.9,
+      "speedup_x": 0.8960517780375801,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2108.230769230769,
+      "talib_us": 2092.130769230769,
+      "speedup_x": 0.9923632648593426,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1737.91875,
+      "talib_us": 1751.36875,
+      "speedup_x": 1.007739142005344,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CMOU",
+      "n": 1000000,
+      "finkit_us": 2205.92,
+      "talib_us": 2199.91,
+      "speedup_x": 0.9972755131645752,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4464.025,
+      "talib_us": 5484.7,
+      "speedup_x": 1.2286445528418861,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1413.4263157894736,
+      "talib_us": 1274.2,
+      "speedup_x": 0.9014972947410362,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1496.0055555555555,
+      "talib_us": 1477.488888888889,
+      "speedup_x": 0.9876225949844216,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "PVT",
+      "n": 1000000,
+      "finkit_us": 1470.4684210526316,
+      "talib_us": 1413.036842105263,
+      "speedup_x": 0.9609433442261506,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 2002.2785714285715,
+      "talib_us": 1845.5,
+      "speedup_x": 0.9216999204477756,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "COPPOCK",
+      "n": 1000000,
+      "finkit_us": 3300.2428571428572,
+      "talib_us": 3275.2,
+      "speedup_x": 0.9924118138491972,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1521.4823529411765,
+      "talib_us": 1609.5176470588235,
+      "speedup_x": 1.0578615282309822,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1418.0375,
+      "talib_us": 1481.0,
+      "speedup_x": 1.0444011530019481,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4406.96,
+      "talib_us": 4624.44,
+      "speedup_x": 1.0493492112476628,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1848.175,
+      "talib_us": 1990.5416666666667,
+      "speedup_x": 1.0770309449411808,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-3",
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1994.0538461538463,
+      "talib_us": 1977.1692307692308,
+      "speedup_x": 0.9915325178318616,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MOM",
+      "n": 100000,
+      "finkit_us": 14.121,
+      "talib_us": 27.8085,
+      "speedup_x": 1.9693010410027616,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 292.5221153846154,
+      "talib_us": 274.1644230769231,
+      "speedup_x": 0.9372434036874265,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 111.82909090909091,
+      "talib_us": 150.5321212121212,
+      "speedup_x": 1.3460908962811216,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 122.544,
+      "talib_us": 125.232,
+      "speedup_x": 1.0219349784567175,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CMOU",
+      "n": 100000,
+      "finkit_us": 163.2551724137931,
+      "talib_us": 173.42298850574713,
+      "speedup_x": 1.062281739326349,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 775.2390625,
+      "talib_us": 393.19375,
+      "speedup_x": 0.5071903223400847,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.5775,
+      "talib_us": 71.7895,
+      "speedup_x": 0.9136139480131081,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.703,
+      "talib_us": 86.0745,
+      "speedup_x": 1.0161918704178128,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "PVT",
+      "n": 100000,
+      "finkit_us": 104.25164835164836,
+      "talib_us": 97.56153846153846,
+      "speedup_x": 0.9358272986960967,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 73.5855,
+      "talib_us": 64.927,
+      "speedup_x": 0.88233415550618,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "COPPOCK",
+      "n": 100000,
+      "finkit_us": 262.3477272727273,
+      "talib_us": 279.1965909090909,
+      "speedup_x": 1.0642234023199604,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.231,
+      "talib_us": 68.737,
+      "speedup_x": 0.9386325463260095,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 74.502,
+      "talib_us": 67.907,
+      "speedup_x": 0.9114788864728464,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 377.7375,
+      "talib_us": 386.95625,
+      "speedup_x": 1.024405175551805,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.06744186046512,
+      "talib_us": 163.6108527131783,
+      "speedup_x": 0.8699584101035832,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 165.86118421052632,
+      "talib_us": 178.28684210526313,
+      "speedup_x": 1.0749160085518563,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MOM",
+      "n": 1000000,
+      "finkit_us": 1116.3695652173913,
+      "talib_us": 1188.1913043478262,
+      "speedup_x": 1.0643350923996653,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4387.42,
+      "talib_us": 3776.34,
+      "speedup_x": 0.8607199675435677,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2077.6,
+      "talib_us": 2008.111111111111,
+      "speedup_x": 0.9665532879818595,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1747.0538461538463,
+      "talib_us": 1715.2615384615385,
+      "speedup_x": 0.9818023309571718,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CMOU",
+      "n": 1000000,
+      "finkit_us": 2128.2583333333337,
+      "talib_us": 2139.1916666666666,
+      "speedup_x": 1.005137220967066,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4502.025,
+      "talib_us": 5238.375,
+      "speedup_x": 1.163559731454179,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1411.7631578947369,
+      "talib_us": 1367.278947368421,
+      "speedup_x": 0.9684903163271013,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1575.2294117647057,
+      "talib_us": 1468.6941176470589,
+      "speedup_x": 0.9323683945195659,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "PVT",
+      "n": 1000000,
+      "finkit_us": 1542.338888888889,
+      "talib_us": 1475.3722222222223,
+      "speedup_x": 0.9565810943696622,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1880.392857142857,
+      "talib_us": 1997.2142857142858,
+      "speedup_x": 1.0621260754781485,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "COPPOCK",
+      "n": 1000000,
+      "finkit_us": 3294.6285714285714,
+      "talib_us": 3255.9714285714285,
+      "speedup_x": 0.9882666157902039,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1558.2176470588236,
+      "talib_us": 1595.3117647058823,
+      "speedup_x": 1.0238054791107487,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1487.33125,
+      "talib_us": 1565.0625,
+      "speedup_x": 1.052262231429616,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4469.54,
+      "talib_us": 4573.84,
+      "speedup_x": 1.023335734773601,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1880.0,
+      "talib_us": 1991.95,
+      "speedup_x": 1.0595478723404255,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-4",
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1647.1307692307691,
+      "talib_us": 1995.1153846153845,
+      "speedup_x": 1.2112671451988772,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MOM",
+      "n": 100000,
+      "finkit_us": 13.9535,
+      "talib_us": 25.9845,
+      "speedup_x": 1.86222094814921,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 247.48118811881187,
+      "talib_us": 256.0188118811881,
+      "speedup_x": 1.0344980716606123,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 110.9239263803681,
+      "talib_us": 150.52515337423313,
+      "speedup_x": 1.3570124885236108,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 120.773,
+      "talib_us": 120.428,
+      "speedup_x": 0.9971434012569035,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CMOU",
+      "n": 100000,
+      "finkit_us": 160.48476821192054,
+      "talib_us": 165.14105960264902,
+      "speedup_x": 1.0290139147945794,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 817.5461538461539,
+      "talib_us": 391.24,
+      "speedup_x": 0.4785540218853793,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.1865,
+      "talib_us": 68.7775,
+      "speedup_x": 0.8796595320163968,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 101.0645,
+      "talib_us": 86.139,
+      "speedup_x": 0.8523170846340703,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "PVT",
+      "n": 100000,
+      "finkit_us": 92.844,
+      "talib_us": 98.4825,
+      "speedup_x": 1.06073090345095,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 70.85276381909547,
+      "talib_us": 62.7859296482412,
+      "speedup_x": 0.8861465137556118,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "COPPOCK",
+      "n": 100000,
+      "finkit_us": 256.6879120879121,
+      "talib_us": 271.6879120879121,
+      "speedup_x": 1.0584367213788497,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 72.1535,
+      "talib_us": 66.9625,
+      "speedup_x": 0.9280561580519311,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.802,
+      "talib_us": 68.2515,
+      "speedup_x": 0.9374948490426085,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 375.3126984126984,
+      "talib_us": 379.34761904761905,
+      "speedup_x": 1.0107508236518121,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.78947368421052,
+      "talib_us": 163.9203007518797,
+      "speedup_x": 0.859168472906404,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 166.67315436241608,
+      "talib_us": 163.6013422818792,
+      "speedup_x": 0.9815698449322109,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MOM",
+      "n": 1000000,
+      "finkit_us": 1116.8142857142857,
+      "talib_us": 1152.7821428571428,
+      "speedup_x": 1.0322057638435858,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4366.4,
+      "talib_us": 4175.066666666667,
+      "speedup_x": 0.956180530108709,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2065.6846153846154,
+      "talib_us": 2059.4461538461537,
+      "speedup_x": 0.9969799544945054,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1772.5125,
+      "talib_us": 1813.34375,
+      "speedup_x": 1.02303580369673,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CMOU",
+      "n": 1000000,
+      "finkit_us": 2239.0916666666667,
+      "talib_us": 2168.1916666666666,
+      "speedup_x": 0.9683353740914284,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4587.975,
+      "talib_us": 5241.275,
+      "speedup_x": 1.1423939755556645,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1463.67,
+      "talib_us": 1355.725,
+      "speedup_x": 0.9262504526293494,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1564.8631578947368,
+      "talib_us": 1496.0736842105264,
+      "speedup_x": 0.9560412210248753,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "PVT",
+      "n": 1000000,
+      "finkit_us": 1582.8533333333332,
+      "talib_us": 1491.5066666666667,
+      "speedup_x": 0.942289873140489,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 2053.4928571428572,
+      "talib_us": 2052.307142857143,
+      "speedup_x": 0.9994225866033135,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "COPPOCK",
+      "n": 1000000,
+      "finkit_us": 3290.7571428571428,
+      "talib_us": 3286.6,
+      "speedup_x": 0.9987367214666186,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1548.3272727272727,
+      "talib_us": 1630.3636363636365,
+      "speedup_x": 1.0529838652857044,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1519.4823529411765,
+      "talib_us": 1524.2823529411764,
+      "speedup_x": 1.0031589705472452,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4591.7,
+      "talib_us": 4566.76,
+      "speedup_x": 0.9945684604830456,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1851.0307692307692,
+      "talib_us": 1981.8307692307692,
+      "speedup_x": 1.0706633310338523,
+      "parity": true
+    },
+    {
+      "run": "slow-repeat-candidate-5",
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1677.9076923076923,
+      "talib_us": 1982.5846153846155,
+      "speedup_x": 1.1815814567593341,
+      "parity": true
+    }
+  ],
+  "summary": [
+    {
+      "name": "ADR",
+      "n": 100000,
+      "median_speedup_x": 0.9971,
+      "min_speedup_x": 0.9964,
+      "max_speedup_x": 1.0219,
+      "passing_runs": 2,
+      "total_runs": 5
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 100000,
+      "median_speedup_x": 0.8707,
+      "min_speedup_x": 0.8592,
+      "max_speedup_x": 0.8898,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "median_speedup_x": 0.9819,
+      "min_speedup_x": 0.9807,
+      "max_speedup_x": 1.0749,
+      "passing_runs": 1,
+      "total_runs": 5
+    },
+    {
+      "name": "CMOU",
+      "n": 100000,
+      "median_speedup_x": 1.0428,
+      "min_speedup_x": 1.0097,
+      "max_speedup_x": 1.0623,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "COPPOCK",
+      "n": 100000,
+      "median_speedup_x": 1.0584,
+      "min_speedup_x": 1.0405,
+      "max_speedup_x": 1.0642,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "median_speedup_x": 0.5884,
+      "min_speedup_x": 0.4786,
+      "max_speedup_x": 1.4659,
+      "passing_runs": 1,
+      "total_runs": 5
+    },
+    {
+      "name": "ER",
+      "n": 100000,
+      "median_speedup_x": 1.3625,
+      "min_speedup_x": 1.3461,
+      "max_speedup_x": 1.3876,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "MAX",
+      "n": 100000,
+      "median_speedup_x": 0.9386,
+      "min_speedup_x": 0.9281,
+      "max_speedup_x": 0.993,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "MIN",
+      "n": 100000,
+      "median_speedup_x": 0.9363,
+      "min_speedup_x": 0.9115,
+      "max_speedup_x": 0.9375,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "MOM",
+      "n": 100000,
+      "median_speedup_x": 1.8389,
+      "min_speedup_x": 1.7337,
+      "max_speedup_x": 1.9693,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "NVI",
+      "n": 100000,
+      "median_speedup_x": 0.8833,
+      "min_speedup_x": 0.8578,
+      "max_speedup_x": 0.9136,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "median_speedup_x": 1.0155,
+      "min_speedup_x": 0.8523,
+      "max_speedup_x": 1.0235,
+      "passing_runs": 4,
+      "total_runs": 5
+    },
+    {
+      "name": "PVT",
+      "n": 100000,
+      "median_speedup_x": 1.0357,
+      "min_speedup_x": 0.9358,
+      "max_speedup_x": 1.0607,
+      "passing_runs": 4,
+      "total_runs": 5
+    },
+    {
+      "name": "ULTOSC",
+      "n": 100000,
+      "median_speedup_x": 1.0244,
+      "min_speedup_x": 1.0106,
+      "max_speedup_x": 1.0509,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "VORTEX",
+      "n": 100000,
+      "median_speedup_x": 0.9357,
+      "min_speedup_x": 0.9055,
+      "max_speedup_x": 1.0345,
+      "passing_runs": 1,
+      "total_runs": 5
+    },
+    {
+      "name": "WAD",
+      "n": 100000,
+      "median_speedup_x": 0.8823,
+      "min_speedup_x": 0.8399,
+      "max_speedup_x": 0.8902,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "ADR",
+      "n": 1000000,
+      "median_speedup_x": 0.9951,
+      "min_speedup_x": 0.9818,
+      "max_speedup_x": 1.023,
+      "passing_runs": 2,
+      "total_runs": 5
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "median_speedup_x": 1.077,
+      "min_speedup_x": 1.0595,
+      "max_speedup_x": 1.1923,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "median_speedup_x": 1.1816,
+      "min_speedup_x": 0.9915,
+      "max_speedup_x": 1.2155,
+      "passing_runs": 4,
+      "total_runs": 5
+    },
+    {
+      "name": "CMOU",
+      "n": 1000000,
+      "median_speedup_x": 0.9973,
+      "min_speedup_x": 0.9683,
+      "max_speedup_x": 1.0226,
+      "passing_runs": 2,
+      "total_runs": 5
+    },
+    {
+      "name": "COPPOCK",
+      "n": 1000000,
+      "median_speedup_x": 0.9924,
+      "min_speedup_x": 0.9883,
+      "max_speedup_x": 1.0157,
+      "passing_runs": 1,
+      "total_runs": 5
+    },
+    {
+      "name": "CVI",
+      "n": 1000000,
+      "median_speedup_x": 1.1567,
+      "min_speedup_x": 1.1318,
+      "max_speedup_x": 1.2286,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "ER",
+      "n": 1000000,
+      "median_speedup_x": 0.9924,
+      "min_speedup_x": 0.9666,
+      "max_speedup_x": 1.0619,
+      "passing_runs": 1,
+      "total_runs": 5
+    },
+    {
+      "name": "MAX",
+      "n": 1000000,
+      "median_speedup_x": 1.0273,
+      "min_speedup_x": 1.0198,
+      "max_speedup_x": 1.0579,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "median_speedup_x": 1.0453,
+      "min_speedup_x": 1.0032,
+      "max_speedup_x": 1.076,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "MOM",
+      "n": 1000000,
+      "median_speedup_x": 1.0382,
+      "min_speedup_x": 1.0162,
+      "max_speedup_x": 1.069,
+      "passing_runs": 5,
+      "total_runs": 5
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "median_speedup_x": 0.9313,
+      "min_speedup_x": 0.9015,
+      "max_speedup_x": 0.9685,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "median_speedup_x": 0.956,
+      "min_speedup_x": 0.9254,
+      "max_speedup_x": 0.9876,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "PVT",
+      "n": 1000000,
+      "median_speedup_x": 0.9566,
+      "min_speedup_x": 0.9306,
+      "max_speedup_x": 0.9947,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000000,
+      "median_speedup_x": 0.9946,
+      "min_speedup_x": 0.9315,
+      "max_speedup_x": 1.0493,
+      "passing_runs": 2,
+      "total_runs": 5
+    },
+    {
+      "name": "VORTEX",
+      "n": 1000000,
+      "median_speedup_x": 0.8961,
+      "min_speedup_x": 0.8607,
+      "max_speedup_x": 0.9562,
+      "passing_runs": 0,
+      "total_runs": 5
+    },
+    {
+      "name": "WAD",
+      "n": 1000000,
+      "median_speedup_x": 0.9629,
+      "min_speedup_x": 0.9217,
+      "max_speedup_x": 1.0621,
+      "passing_runs": 1,
+      "total_runs": 5
+    }
+  ]
+}

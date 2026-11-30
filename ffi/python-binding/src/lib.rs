@@ -64,6 +64,8 @@ mod alpha360;
 
 mod factor_library;
 
+mod factor_model;
+
 mod features;
 
 #[cfg(feature = "formula")]
@@ -1388,6 +1390,9 @@ fn finkit(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     // Shipped factor libraries (M0-3): `finkit.factor_library("alpha158")`.
     factor_library::register_factor_library(m)?;
+
+    // Portfolio-return factor models (FF, Carhart, q, and Stambaugh-Yuan).
+    factor_model::register(m)?;
 
     // Built-in engineered feature sets, distinct from formula factor libraries.
     alpha360::register_alpha360(m)?;

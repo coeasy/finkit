@@ -119,14 +119,14 @@ text values in `sector`, `industry`, or `subindustry` are encoded as stable
 category IDs.
 
 ```bash
-./target/release/finkit-cli factor-panel --input panel.csv --factor Alpha6
+./target/release/finkit-cli factor-panel --input panel.csv --library gtja_alpha191 --factor Alpha1
 ./target/release/finkit-cli factor-panel --input panel.csv --expr "MA(CS_RANK(CLOSE), 5)" --output result.csv
 ./target/release/finkit-cli factor-panel --input panel.csv --manifest factors.json --factor momentum
 ```
 
 The CSV must include `timestamp`, `symbol`, and the fields used by the selected
-factor or expression. `--factor` selects from `--library` (default:
-`worldquant101`), or from `--manifest` when a manifest is supplied; `--expr`
+factor or expression. `--factor` selects from the explicitly named `--library`,
+or from `--manifest` when a manifest is supplied; `--expr`
 evaluates one expression directly. Supply exactly one of `--factor` and
 `--expr`. Output is long-form `timestamp,symbol,value` CSV in sorted timestamp
 and symbol order.

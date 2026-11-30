@@ -68,8 +68,9 @@ assert features.shape == (len(close), 360)
 
 Use `ta.feature_set("alpha158")` for the 158-column matrix or
 `ta.factor_library("alpha158")` to access the existing named factor library.
-The full WorldQuant 101 formula corpus is not included in v0.6.0 because
-redistribution rights have not been confirmed.
+WorldQuant 101 formula content is withheld from this source tree and its
+packages until redistribution rights are confirmed. Caller-owned formula
+libraries remain supported.
 
 ## Build from source
 
@@ -515,7 +516,7 @@ The bundled factor libraries are reached through one entry point that takes a
 
 ```python
 alpha158 = ta.factor_library("alpha158")        # 158 factors
-wq101    = ta.factor_library("worldquant101")   # 17 factors
+gtja191 = ta.factor_library("gtja_alpha191")    # 185 currently available panel factors
 ```
 
 The Qlib Alpha158 and Alpha360 input feature sets have a separate entry point
@@ -536,30 +537,97 @@ matrix360 = alpha360.evaluate(
 alpha360.names()  # CLOSE59..CLOSE0, OPEN59..OPEN0, ..., VOLUME0
 ```
 
+### Portfolio factor-return models
+
+Classic asset-pricing models are exposed separately from per-security factor
+libraries. Supply aligned **asset excess returns** and the model's factor-return
+columns; this estimates an intercept and factor exposures but does not download
+or construct the underlying portfolio returns.
+
+```python
+model = ta.factor_model("carhart4")
+fit = model.fit(
+    asset_excess_returns,
+    {
+        "mkt_rf": market_excess,
+        "smb": size,
+        "hml": value,
+        "umd": momentum,
+    },
+)
+fit["alpha"], fit["exposures"], fit["r_squared"]
+```
+
+Use `available_factor_models()` or `factor_model_catalog()` to inspect
+Fama–French 3/5/6, Carhart 4, Hou–Xue–Zhang q/q⁵, and Stambaugh–Yuan 4-factor
+definitions. Factor input columns must use the documented names; non-finite
+rows are omitted by OLS and their residual entries remain NaN. Dataset loaders
+and portfolio construction remain separate so their data versions and terms are
+visible.
+
+For OpenAP, `openap_source(revision="Data-Release-2026.10")` wraps the
+separately installed upstream client and exposes its signal catalog, firm
+characteristics, and portfolio returns. Use `load_french_factor_data(path)` or
+`load_aqr_dataset(path, sheet_name=...)` for locally downloaded official files;
+`load_jkp_dataset(path, dataset_kind="factor_returns", revision=...)` reads
+caller-downloaded JKP tables and records source, vintage, data kind, and license
+metadata. Public factor/portfolio files are marked CC BY-NC 4.0; WRDS-derived
+stock and firm tables are marked as subject to the caller's WRDS/vendor terms.
+The adapters preserve units and dates as supplied and do not bundle data. See
+[Portfolio factor-return models](factor-models.md) for source, version, and
+license boundaries.
+
 All six arrays must have the same length. Alpha360 values before a lag has
 enough history are `NaN`; its price columns divide the historical field by the
 current close, and its volume columns divide historical volume by current
 volume plus `1e-12`. Use `ta.available_feature_sets()` to discover supported
 names.
 
-The available names are `alpha158` and `worldquant101`; any other value raises
-`unknown factor library \`<name>\`; available: ["alpha158", "worldquant101"]`.
+The available names are `alpha158`, `amihud`, and `gtja_alpha191`; any other value raises
+`unknown factor library \`<name>\`; available: ["alpha158", "amihud", "gtja_alpha191"]`.
+WorldQuant 101 formulas are withheld until redistribution rights are confirmed.
+
+The Amihud library exposes `ILLIQ_21D` and `ILLIQ_252D` through the panel API.
+It averages `abs(daily return) / dollar volume` over a full 21- or 252-session
+window, skipping observations with missing returns or non-positive dollar
+volume. Returns are decimal simple returns; the panel derives them from close
+when no `returns` field is supplied. Supply `dollar_volume` or `amount`; if
+omitted, the panel can derive it from `vwap × volume` or `close × volume`. The
+result is unscaled and has inverse
+currency units. [Amihud (2002)](https://doi.org/10.1016/S1386-4181(01)00024-6)
+defines an annual average; these two
+fixed rolling horizons are Finkit's explicitly named daily-data variants.
+
+```python
+amihud = ta.factor_library("amihud")
+illiq = amihud.evaluate_panel(
+    "ILLIQ_21D",
+    timestamps,
+    symbols,
+    {"close": close_panel, "dollar_volume": dollar_volume_panel},
+)
+```
 
 `factor_library` returns a `FactorLibrary` object, not a list. It supports
 `len()` and `in`, but it is **not iterable and not subscriptable** — use
 `names()` to enumerate the factors it contains:
 
 ```python
-lib = ta.factor_library("worldquant101")
-len(lib)                      # 17
-lib.names()                   # ['Alpha101', 'Alpha12', 'Alpha21', ...]
-lib.describe("Alpha101")      # metadata for one factor
-lib.expression("Alpha101")    # the expression it was compiled from
-lib.direction("Alpha101")     # preferred ranking direction
-lib.dependencies("Alpha101")  # the external series it reads
-values = lib.evaluate("Alpha101", ...)   # one factor
-all_values = lib.evaluate_all(...)       # {name: ndarray}
+lib = ta.factor_library("gtja_alpha191")
+len(lib)                      # 185
+lib.names()                   # all names, ascending
+lib.describe("Alpha1")        # metadata for one factor
+values = lib.evaluate_panel("Alpha1", dates, symbols, fields)
 ```
+
+GTJA Alpha191 follows the same catalog API and requires panel execution because
+`RANK` is cross-sectional. Use `gtja191.evaluate_panel("Alpha1", dates,
+symbols, fields)` or `gtja191.evaluate_panel_all(dates, symbols, fields)`. The
+required inputs and known formula ambiguities are listed in
+[GTJA Alpha191](gtja-alpha191.md). This experimental catalog is not included
+in published packages while redistribution rights remain unconfirmed; six
+source entries whose expressions overlap a separately withheld formula
+collection are unavailable.
 
 The panel entry point takes one two-dimensional array per input field. Arrays
 must be C-contiguous and have shape `(time, symbols)`; `timestamps` and
@@ -571,16 +639,18 @@ import finkit as ta
 
 dates = np.arange(100, dtype=np.int64)
 symbols = ["AAA", "BBB"]
-open_panel = np.ones((100, 2), dtype=np.float64)
-volume_panel = np.ones((100, 2), dtype=np.float64)
-lib = ta.factor_library("worldquant101")
+close_panel = np.ascontiguousarray(
+    np.arange(100 * 2, dtype=np.float64).reshape(100, 2) + 100.0
+)
+lib = ta.factor_library("gtja_alpha191")
 values = lib.evaluate_panel(
-    "Alpha6",
+    "Alpha1",
     dates,
     symbols,
     {
-        "open": np.ascontiguousarray(open_panel, dtype=np.float64),
-        "volume": np.ascontiguousarray(volume_panel, dtype=np.float64),
+        "open": np.ascontiguousarray(close_panel * 0.998),
+        "close": close_panel,
+        "volume": np.ascontiguousarray(close_panel * 100.0 + 1000.0),
     },
 )  # shape (time, symbols)
 ```
@@ -607,8 +677,7 @@ values["cross_sectional_momentum"].shape  # (time, symbols)
 ```
 
 The caller owns the formula source, data conventions, and any rights required
-to use it. This interface does not change the built-in WorldQuant catalog or
-imply that it contains all 101 paper formulas.
+to use it. Custom expressions are separate from Finkit's built-in catalogs.
 
 For custom calculations, `ta.evaluate_panel_formula(expression, timestamps,
 symbols, fields)` uses the same matrix contract without requiring a built-in
@@ -616,9 +685,9 @@ factor name. In a panel expression, `RANK(x)` or `CS_RANK(x)` ranks across
 symbols on each date; `TS_RANK(x, n)` ranks within each symbol's rolling
 window. Rolling functions such as `MA` and `REF` run down symbol columns.
 `INDNEUTRALIZE(x, group)` uses numeric group codes and computes means within
-each group on each date. The shipped WorldQuant library remains a partial
-catalog until its missing source entries and redistribution status are
-resolved; panel support does not imply full library coverage.
+each group on each date. The source-tree WorldQuant catalog has 101 entries.
+Its rights status is unresolved and the catalog is experimental; see the
+notice linked above. This is separate from the published v0.6.0 package status.
 
 The panel evaluator also accepts the paper's conditional expression syntax
 (`condition ? yes : no`), generic operator spellings (`SIGNEDPOWER`, `MIN`,
@@ -628,9 +697,11 @@ rolling time-series reducers when `d` is a scalar window; `MIN(x, y)` and
 `MAX(x, y)` keep their element-wise behavior when the second argument is a
 panel-valued series. `STDDEV(x, d)` uses the sample rolling deviation used by
 the existing formula transcription. Non-integer rolling windows are floored.
-For dotted fields, supply a panel column with the same dotted name; category
-columns are encoded by the CLI when their final name component is `sector`,
-`industry`, or `subindustry`.
+For dotted group names, supply a numeric panel column named `sector`,
+`industry`, or `subindustry`; the evaluator also accepts the full dotted
+`IndClass.*` spelling. `cap` is needed by Alpha56. `dollar_volume` or `amount`
+is recommended for `ADV{d}`; if omitted, the engine derives it from
+`close * volume`.
 
 If `RETURNS` is not supplied, it is derived from each symbol's close-to-close
 price ratio. If `ADV{d}` is not supplied, it is the full-window mean of

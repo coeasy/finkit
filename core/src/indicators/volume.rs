@@ -219,9 +219,12 @@ pub fn obv(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
     }
     validate_input(close.len(), 1)?;
 
-    let mut output = vec![0.0_f64; close.len()];
-    crate::math::volume_kernels::obv_into(close, volume, &mut output)?;
-    Ok(Array1::from_vec(output))
+    // The OBV recurrence writes every output slot. Delegate to the
+    // `MaybeUninit` allocating wrapper so the public API does not clear a
+    // full output buffer immediately before overwriting it.
+    Ok(Array1::from_vec(crate::math::volume_kernels::obv_vec(
+        close, volume,
+    )?))
 }
 
 /// Volume Profile 结果结构体
@@ -657,21 +660,26 @@ pub fn vwap_mtf(
 
 /// OBV zero-copy variant: writes result into pre-allocated slice.
 pub fn obv_into(close: &[f64], volume: &[f64], output: &mut [f64]) -> Result<()> {
-    let result = obv(close, volume)?;
-    if output.len() != close.len() {
-        return Err(crate::error::TaError::InvalidParameter {
-            name: "output".to_string(),
-            constraint: "must have the same length as input".to_string(),
-        });
-    }
-    output.copy_from_slice(result.as_slice().unwrap());
-    Ok(())
+    crate::math::volume_kernels::obv_into(close, volume, output)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
+
+    #[test]
+    fn test_obv_into_matches_allocating_path() {
+        let close = [10.0, 11.0, 9.0, 9.0, 12.0];
+        let volume = [100.0, 20.0, 30.0, 40.0, 50.0];
+        let expected = obv(&close, &volume).unwrap();
+        let mut output = [0.0; 5];
+
+        obv_into(&close, &volume, &mut output).unwrap();
+
+        assert_eq!(output.as_slice(), expected.as_slice().unwrap());
+        assert!(obv_into(&close, &volume, &mut [0.0; 4]).is_err());
+    }
 
     #[test]
     fn test_ad() {

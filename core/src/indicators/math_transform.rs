@@ -19,19 +19,33 @@ use crate::math::simd_ops;
 use crate::utils::validate_input;
 use ndarray::Array1;
 
+// Spawning Rayon work is measurable on the small TA-Lib comparison vectors.
+// Keep those calls on the current thread and parallelize only when each input
+// is large enough to amortize the pool/scheduling cost.
+const PARALLEL_MATH_MIN_LEN: usize = 8_192;
+
 #[cfg(feature = "rayon")]
 use rayon::prelude::*;
+
+#[inline]
+fn map_expensive_with_threshold<F>(data: &[f64], function: F, parallel_min_len: usize) -> Vec<f64>
+where
+    F: Fn(f64) -> f64 + Sync + Send,
+{
+    #[cfg(feature = "rayon")]
+    if data.len() >= parallel_min_len {
+        return data.par_iter().map(|&value| function(value)).collect();
+    }
+    let _ = parallel_min_len;
+    data.iter().map(|&value| function(value)).collect()
+}
 
 #[inline]
 fn map_expensive<F>(data: &[f64], function: F) -> Vec<f64>
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
-    #[cfg(feature = "rayon")]
-    if data.len() >= 8_192 {
-        return data.par_iter().map(|&value| function(value)).collect();
-    }
-    data.iter().map(|&value| function(value)).collect()
+    map_expensive_with_threshold(data, function, PARALLEL_MATH_MIN_LEN)
 }
 
 /// Element-wise transform whose out-of-domain/non-finite input maps to a
@@ -45,6 +59,21 @@ fn map_finite_checked<F>(data: &[f64], function: F, constraint: &'static str) ->
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
+    if data.len() < PARALLEL_MATH_MIN_LEN {
+        let mut output = crate::utils::uninit_output(data.len());
+        for (index, &value) in data.iter().enumerate() {
+            let result = function(value);
+            if !result.is_finite() {
+                return Err(TaError::InvalidParameter {
+                    name: format!("data[{index}]"),
+                    constraint: constraint.to_string(),
+                });
+            }
+            output[index] = result;
+        }
+        return Ok(Array1::from_vec(output));
+    }
+
     let output = map_expensive(data, function);
     if let Some(index) = simd_ops::simd_first_non_finite(&output) {
         return Err(TaError::InvalidParameter {
@@ -91,6 +120,21 @@ fn map_positive<F>(data: &[f64], function: F) -> Result<Array1<f64>>
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
+    if data.len() < PARALLEL_MATH_MIN_LEN {
+        let mut output = crate::utils::uninit_output(data.len());
+        for (index, &value) in data.iter().enumerate() {
+            let result = function(value);
+            if !result.is_finite() {
+                return Err(TaError::InvalidParameter {
+                    name: format!("data[{index}]"),
+                    constraint: "value > 0".to_string(),
+                });
+            }
+            output[index] = result;
+        }
+        return Ok(Array1::from_vec(output));
+    }
+
     let output = map_expensive(data, function);
     if let Some(index) = simd_ops::simd_first_non_finite(&output) {
         return Err(TaError::InvalidParameter {
@@ -263,7 +307,11 @@ pub fn cosh(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn exp(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::exp)))
+    Ok(Array1::from_vec(map_expensive_with_threshold(
+        data,
+        f64::exp,
+        32_768,
+    )))
 }
 
 /// 向下取整 (Vector Floor)
@@ -471,7 +519,11 @@ pub fn tan(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn tanh(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::tanh)))
+    Ok(Array1::from_vec(map_expensive_with_threshold(
+        data,
+        f64::tanh,
+        32_768,
+    )))
 }
 
 #[cfg(test)]

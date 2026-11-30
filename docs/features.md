@@ -38,7 +38,7 @@ remains the existing multi-indicator helper and is separate from the root
 `finkit.feature_set("alpha360")` library lookup.
 
 The implementation follows the current
-[Qlib Alpha360 loader definition](https://github.com/microsoft/qlib/blob/main/qlib/contrib/data/loader.py).
+[Qlib Alpha360 loader definition at pinned commit `5435523`](https://github.com/microsoft/qlib/blob/54355232463878d2eebb91fe0ee5fa7fa1f5976c/qlib/contrib/data/loader.py). A fixed 61-row × 360-column scalar-reference fixture is checked in and verified against every Rust matrix cell.
 Alpha360 is a historical price/volume feature set; future-return labels are not
 included in its output.
 

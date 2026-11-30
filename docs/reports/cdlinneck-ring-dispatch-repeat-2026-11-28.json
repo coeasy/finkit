@@ -1,0 +1,47 @@
+{
+  "benchmark": "CDLINNECK public API rolling-cache ring dispatch versus existing rolling-sum loop; five alternating independent processes",
+  "date": "2026-11-28",
+  "paired_rounds": 5,
+  "observations": 20,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "decision": "rejected: ring dispatch was slower in every paired round at both sizes; it also had been accidentally routed from inverted_hammer before the dispatch audit, which is fixed. Keep the original in_neck rolling-sum path and remove the unused ring kernel.",
+  "metrics": [
+    {
+      "n": 100000,
+      "paired_rounds": 5,
+      "baseline_median_us": 192.732,
+      "ring_candidate_median_us": 199.965,
+      "candidate_over_baseline_latency_x": 1.0375,
+      "candidate_faster_rounds": 0,
+      "baseline_median_talib_speedup_x": 0.86,
+      "candidate_median_talib_speedup_x": 0.8212,
+      "candidate_talib_passing_rounds": 0,
+      "parity_passes": 5
+    },
+    {
+      "n": 1000000,
+      "paired_rounds": 5,
+      "baseline_median_us": 1907.777,
+      "ring_candidate_median_us": 2026.742,
+      "candidate_over_baseline_latency_x": 1.0624,
+      "candidate_faster_rounds": 0,
+      "baseline_median_talib_speedup_x": 1.0584,
+      "candidate_median_talib_speedup_x": 1.0156,
+      "candidate_talib_passing_rounds": 3,
+      "parity_passes": 5
+    }
+  ],
+  "raw_reports": [
+    "docs/reports/cdlinneck-dispatch-baseline-r1-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-baseline-r2-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-baseline-r3-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-baseline-r4-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-baseline-r5-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-candidate-r1-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-candidate-r2-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-candidate-r3-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-candidate-r4-2026-11-28.json",
+    "docs/reports/cdlinneck-dispatch-candidate-r5-2026-11-28.json"
+  ]
+}

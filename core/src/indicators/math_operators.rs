@@ -48,7 +48,9 @@ use std::collections::VecDeque;
 /// ```
 pub fn add(a: &[f64], b: &[f64]) -> Result<Array1<f64>> {
     validate_two_inputs(a, b)?;
-    Ok(a.iter().zip(b.iter()).map(|(x, y)| x + y).collect())
+    let mut output = crate::utils::uninit_output(a.len());
+    crate::math::simd_ops::simd_add(a, b, &mut output);
+    Ok(Array1::from_vec(output))
 }
 
 /// 逐元素相减 SUB：返回 `a - b`
@@ -76,7 +78,9 @@ pub fn add(a: &[f64], b: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn sub(a: &[f64], b: &[f64]) -> Result<Array1<f64>> {
     validate_two_inputs(a, b)?;
-    Ok(a.iter().zip(b.iter()).map(|(x, y)| x - y).collect())
+    let mut output = crate::utils::uninit_output(a.len());
+    crate::math::simd_ops::simd_sub(a, b, &mut output);
+    Ok(Array1::from_vec(output))
 }
 
 /// 逐元素相乘 MULT：返回 `a * b`
@@ -104,7 +108,9 @@ pub fn sub(a: &[f64], b: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn mult(a: &[f64], b: &[f64]) -> Result<Array1<f64>> {
     validate_two_inputs(a, b)?;
-    Ok(a.iter().zip(b.iter()).map(|(x, y)| x * y).collect())
+    let mut output = crate::utils::uninit_output(a.len());
+    crate::math::simd_ops::simd_mult(a, b, &mut output);
+    Ok(Array1::from_vec(output))
 }
 
 /// 逐元素相除 DIV：返回 `a / b`
@@ -672,6 +678,61 @@ mod tests {
         let b = vec![3.0, 7.0, 0.0];
         let r = mult(&a, &b).unwrap();
         assert_eq!(r.to_vec(), vec![3.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn basic_binary_simd_kernels_match_scalar_ieee_results_and_tails() {
+        let a = [
+            1.25,
+            -3.5,
+            0.0,
+            -0.0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            7.0,
+            -2.25,
+            4.0,
+            11.0,
+        ];
+        let b = [
+            2.0,
+            1.5,
+            -0.0,
+            0.0,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            3.0,
+            -7.0,
+            9.0,
+            0.5,
+            -11.0,
+        ];
+        let operations: [(
+            &str,
+            fn(&[f64], &[f64]) -> Result<Array1<f64>>,
+            fn(f64, f64) -> f64,
+        ); 3] = [
+            ("add", add, |left, right| left + right),
+            ("sub", sub, |left, right| left - right),
+            ("mult", mult, |left, right| left * right),
+        ];
+
+        for (name, operation, scalar) in operations {
+            let actual = operation(&a, &b).unwrap();
+            for index in 0..a.len() {
+                let expected = scalar(a[index], b[index]);
+                if expected.is_nan() {
+                    assert!(actual[index].is_nan(), "{name} at {index}");
+                } else {
+                    assert_eq!(
+                        actual[index].to_bits(),
+                        expected.to_bits(),
+                        "{name} at {index}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
