@@ -13,6 +13,7 @@ from benchmark_gate_contract import (
     evaluate_aggregate_performance_rows,
     evaluate_performance_rows,
 )
+from summarize_talib_rounds import render_markdown, summarize
 
 
 def row(name: str, size: int, speedup: float) -> dict[str, object]:
@@ -95,6 +96,45 @@ class BenchmarkGateContractTests(unittest.TestCase):
         )
         self.assertFalse(invalid["aggregate_speed_pass"])
         self.assertFalse(missing["coverage_pass"])
+
+
+class MultiRoundStrictGateTests(unittest.TestCase):
+    def test_slow_formula_and_primitive_indicator_cases_both_block(self) -> None:
+        rounds = [
+            {
+                "environment": {"cpu": "fixture"},
+                "rows": [
+                    {
+                        "kind": "formula",
+                        "name": "ATR14",
+                        "n": 1_000,
+                        "finkit_speedup_x": 0.8,
+                        "finkit_us": 2.0,
+                        "talib_us": 1.6,
+                        "parity": True,
+                    },
+                    {
+                        "kind": "indicator",
+                        "name": "AD",
+                        "n": 1_000,
+                        "finkit_speedup_x": 0.7,
+                        "finkit_us": 3.0,
+                        "talib_us": 2.1,
+                        "parity": True,
+                    },
+                ],
+            }
+            for _ in range(3)
+        ]
+
+        result = summarize(rounds)
+
+        self.assertEqual(
+            [(row["kind"], row["name"]) for row in result["strict_median_slow_observations"]],
+            [("formula", "ATR14"), ("indicator", "AD")],
+        )
+        self.assertEqual(result["non_blocking_median_slow_observations"], [])
+        self.assertIn("AD", render_markdown(result))
 
 
 if __name__ == "__main__":

@@ -59,36 +59,23 @@ pub fn avgdev(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     let n = timeperiod as f64;
     let inv_n = 1.0 / n;
 
-    // Rolling window sum → recompute mean → recompute sum of |x - mean| per step.
-    // O(1) rolling mean update, O(period) abs-deviation per step. For typical
-    // periods (<= 200) this is fast enough; a strict O(1) streaming version
-    // is implemented in `streaming::StreamingAvgdev`.
-    //
-    // Two rewrites of this loop were built and measured against it in-process
-    // and both came out *slower*: a ring index instead of `remove(0)`, and an
-    // AVX2 `Σ|x - mean|`. That is the expected result at this size — the window
-    // is 13 doubles, so the memmove it would remove is 104 bytes already in L1,
-    // and the vector scan replaces 14 dependent scalar adds with three
-    // lane-wide ones plus a horizontal reduce and a dispatch check. There is no
-    // headroom here to find, so the straightforward body stays (V4 plan §43).
-    let mut buf: Vec<f64> = input[start..start + timeperiod].to_vec();
-    let mut sum: f64 = buf.iter().sum();
+    // Keep the mean update O(1), then scan each contiguous input window for
+    // its absolute deviations. Reading the input window directly avoids a
+    // per-call buffer copy and per-bar shift.
+    let mut sum: f64 = input[start..start + timeperiod].iter().sum();
 
     // Helper closure
-    let dev_sum = |buf: &[f64], mean: f64| -> f64 { buf.iter().map(|&x| (x - mean).abs()).sum() };
+    let dev_sum = |window: &[f64], mean: f64| -> f64 {
+        window.iter().map(|&value| (value - mean).abs()).sum()
+    };
 
     let mean = sum * inv_n;
-    output[start + timeperiod - 1] = dev_sum(&buf, mean) * inv_n;
+    output[start + timeperiod - 1] = dev_sum(&input[start..start + timeperiod], mean) * inv_n;
 
     for i in start + timeperiod..len {
-        let newest = input[i];
-        sum += newest - input[i - timeperiod];
-        // O(period) sliding-window update: drop oldest from front, push newest
-        // to back. Cheap because period is bounded and the vec is tiny.
-        buf.remove(0);
-        buf.push(newest);
+        sum += input[i] - input[i - timeperiod];
         let mean = sum * inv_n;
-        output[i] = dev_sum(&buf, mean) * inv_n;
+        output[i] = dev_sum(&input[i + 1 - timeperiod..=i], mean) * inv_n;
     }
 
     Ok(output)

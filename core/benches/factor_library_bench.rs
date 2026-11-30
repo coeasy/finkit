@@ -34,6 +34,7 @@ use ndarray::Array1;
 
 use finkit::factor_graph::FactorGraph;
 use finkit::factors::builtin::{factor_library, FactorLibrary};
+use finkit::factors::panel::FactorPanel;
 use finkit::formula::FormulaContext;
 
 /// The expression used for the head-to-head comparison.
@@ -205,14 +206,15 @@ fn bench_reuse_vs_recompile(c: &mut Criterion) {
 /// plans already compiled.
 fn bench_whole_library(c: &mut Criterion) {
     let context = market(BARS);
-    for name in ["alpha158", "worldquant101"] {
+    for name in ["alpha158"] {
         let library = factor_library(name).expect("library builds");
+        let series_factor_count = library.single_series_names().count();
         let mut group = c.benchmark_group(format!("factor_library_{name}_sweep"));
-        group.throughput(Throughput::Elements((library.len() * BARS) as u64));
-        group.bench_function(format!("{}_factors", library.len()), |bencher| {
+        group.throughput(Throughput::Elements((series_factor_count * BARS) as u64));
+        group.bench_function(format!("{series_factor_count}_series_factors"), |bencher| {
             bencher.iter(|| {
                 let mut finite = 0_usize;
-                for factor in library.names() {
+                for factor in library.single_series_names() {
                     let values = library.evaluate(factor, black_box(&context)).expect("runs");
                     finite += values.iter().filter(|value| value.is_finite()).count();
                 }
@@ -221,6 +223,135 @@ fn bench_whole_library(c: &mut Criterion) {
         });
         group.finish();
     }
+}
+
+/// Measure the complete GTJA Alpha191 panel sweep at a fixed market shape.
+/// GTJA has no one-to-one TA-Lib formula counterpart, so this records the
+/// library's own end-to-end latency and output throughput rather than claiming
+/// an invalid indicator-to-factor comparison.
+#[allow(clippy::cast_precision_loss)]
+fn bench_gtja191_panel_sweep(c: &mut Criterion) {
+    let (rows, cols) = (BARS, 16usize);
+    let timestamps: Vec<i64> = (0..rows as i64).collect();
+    let symbols: Vec<String> = (0..cols).map(|i| format!("S{i:03}")).collect();
+    let symbol_refs: Vec<&str> = symbols.iter().map(String::as_str).collect();
+    let cells = rows * cols;
+    let mut open = Vec::with_capacity(cells);
+    let mut high = Vec::with_capacity(cells);
+    let mut low = Vec::with_capacity(cells);
+    let mut close = Vec::with_capacity(cells);
+    let mut volume = Vec::with_capacity(cells);
+    let mut vwap = Vec::with_capacity(cells);
+    let mut amount = Vec::with_capacity(cells);
+    let mut index_open = Vec::with_capacity(cells);
+    let mut index_close = Vec::with_capacity(cells);
+    let mut mkt = Vec::with_capacity(cells);
+    let mut smb = Vec::with_capacity(cells);
+    let mut hml = Vec::with_capacity(cells);
+    for row in 0..rows {
+        for col in 0..cols {
+            let t = row as f64;
+            let cross = col as f64;
+            let price = 100.0 + 0.02 * t + 0.13 * cross + (t * 0.11 + cross).sin() * 3.0;
+            let shares = 10_000.0 + (t * 0.31 + cross).cos() * 800.0 + cross * 10.0;
+            let fair = price + (t * 0.17 + cross * 0.7).sin() * 0.1;
+            close.push(price);
+            open.push(price - 0.2 + (t * 0.07 + cross).sin() * 0.1);
+            high.push(price + 1.0);
+            low.push(price - 1.0);
+            volume.push(shares);
+            vwap.push(fair);
+            amount.push(fair * shares);
+            index_open.push(4000.0 + t * 0.1 - 0.2);
+            index_close.push(4000.0 + t * 0.1 + (t * 0.03).sin());
+            mkt.push((t * 0.03).sin() * 0.01);
+            smb.push((t * 0.07 + cross).cos() * 0.003);
+            hml.push((t * 0.05 - cross).sin() * 0.004);
+        }
+    }
+    let fields = [
+        ("open", open.as_slice()),
+        ("high", high.as_slice()),
+        ("low", low.as_slice()),
+        ("close", close.as_slice()),
+        ("volume", volume.as_slice()),
+        ("vwap", vwap.as_slice()),
+        ("amount", amount.as_slice()),
+        ("index_open", index_open.as_slice()),
+        ("index_close", index_close.as_slice()),
+        ("mkt", mkt.as_slice()),
+        ("smb", smb.as_slice()),
+        ("hml", hml.as_slice()),
+    ];
+    let panel = FactorPanel::new(&timestamps, &symbol_refs, &fields).expect("panel builds");
+    let library = factor_library("gtja_alpha191").expect("GTJA catalog builds");
+    let failures: Vec<_> = library
+        .names()
+        .filter_map(|factor| {
+            library
+                .evaluate_panel(factor, &panel)
+                .err()
+                .map(|error| format!("{factor}: {error}"))
+        })
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "GTJA panel preflight failed: {failures:#?}"
+    );
+    let mut group = c.benchmark_group("factor_library_gtja_alpha191_panel_sweep");
+    group.throughput(Throughput::Elements((library.len() * rows * cols) as u64));
+    group.bench_function(
+        format!("{}_factors_{rows}x{cols}", library.len()),
+        |bencher| {
+            bencher.iter(|| {
+                let results = library
+                    .evaluate_all_panel(black_box(&panel))
+                    .expect("panel sweep runs");
+                results.len()
+            });
+        },
+    );
+    group.finish();
+}
+
+/// Measure the full Amihud catalog on a fixed panel. The rolling kernel keeps
+/// only a running sum and valid-observation count per symbol.
+#[allow(clippy::cast_precision_loss)]
+fn bench_amihud_panel(c: &mut Criterion) {
+    let (rows, cols) = (1_000usize, 50usize);
+    let timestamps: Vec<i64> = (0..rows as i64).collect();
+    let symbols: Vec<String> = (0..cols).map(|i| format!("S{i:03}")).collect();
+    let symbol_refs: Vec<&str> = symbols.iter().map(String::as_str).collect();
+    let mut close = Vec::with_capacity(rows * cols);
+    let mut dollar_volume = Vec::with_capacity(rows * cols);
+    for row in 0..rows {
+        for col in 0..cols {
+            let t = row as f64;
+            let cross = col as f64;
+            close.push(100.0 + t * 0.02 + cross * 0.1 + (t * 0.11 + cross).sin());
+            dollar_volume.push(1_000_000.0 + (t * 0.31 + cross).cos() * 50_000.0);
+        }
+    }
+    let fields = [
+        ("close", close.as_slice()),
+        ("dollar_volume", dollar_volume.as_slice()),
+    ];
+    let panel = FactorPanel::new(&timestamps, &symbol_refs, &fields).expect("panel builds");
+    let library = factor_library("amihud").expect("Amihud catalog builds");
+    let mut group = c.benchmark_group("factor_library_amihud_panel");
+    group.throughput(Throughput::Elements((library.len() * rows * cols) as u64));
+    group.bench_function(
+        format!("{}_factors_{rows}x{cols}", library.len()),
+        |bencher| {
+            bencher.iter(|| {
+                let results = library
+                    .evaluate_all_panel(black_box(&panel))
+                    .expect("Amihud panel sweep runs");
+                results.len()
+            });
+        },
+    );
+    group.finish();
 }
 
 /// A library's size is the count a caller sees; keep it in the report so the
@@ -242,7 +373,13 @@ fn report_library_sizes() {
     println!();
 }
 
-criterion_group!(benches, bench_reuse_vs_recompile, bench_whole_library);
+criterion_group!(
+    benches,
+    bench_reuse_vs_recompile,
+    bench_whole_library,
+    bench_gtja191_panel_sweep,
+    bench_amihud_panel
+);
 
 fn main() {
     report_library_sizes();

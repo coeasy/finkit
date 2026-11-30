@@ -91,6 +91,9 @@ pub mod batch;
 /// Declarative multi-node factor graphs, lowered onto the compiled formula plan path.
 pub mod factor_graph;
 #[cfg(feature = "std")]
+/// Canonical portfolio factor-return model specifications and exposure fits.
+pub mod factor_models;
+#[cfg(feature = "std")]
 /// Declarative factor construction: provider boundary with typed parameter validation.
 pub mod factor_provider;
 #[cfg(feature = "std")]

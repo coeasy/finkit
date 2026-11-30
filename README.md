@@ -133,9 +133,12 @@ features = ta.feature_set("alpha360").evaluate(
 assert features.shape == (len(close), 360)
 ```
 
-The v0.6.0 release does not include the complete WorldQuant 101 formula corpus;
-redistribution rights have not been confirmed. See the
-[factor library implementation plan](docs/FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md).
+The public source tree and release packages do not include the WorldQuant 101
+formula corpus or a built-in catalog because redistribution rights have not
+been confirmed; caller-owned formulas remain supported. See the
+[WQ101 notice](https://github.com/coeasy/finkit/blob/main/docs/NOTICE-WQ101.md),
+[GTJA Alpha191 notice](https://github.com/coeasy/finkit/blob/main/docs/NOTICE-GTJA-ALPHA191.md),
+and the [factor library implementation plan](https://github.com/coeasy/finkit/blob/main/docs/FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md). The current GTJA catalog exposes 185 of 191 numbered entries; six overlapping entries are withheld.
 
 ## Quick start: CLI
 

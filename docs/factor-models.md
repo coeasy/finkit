@@ -1,0 +1,127 @@
+# Portfolio Factor-Return Models
+
+`factor_model(name)` is the model-family API for estimating asset or portfolio
+exposures to canonical factor-return series. It is separate from
+`factor_library(name)`, which evaluates single-security formula factors over
+price/volume series or panels.
+
+## Available specifications
+
+| ID | Canonical factor columns | Source |
+|---|---|---|
+| `fama_french_3` | `mkt_rf`, `smb`, `hml` | [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html) |
+| `carhart_4` | `mkt_rf`, `smb`, `hml`, `umd` | [Carhart (1997)](https://doi.org/10.1111/j.1540-6261.1997.tb03808.x) |
+| `fama_french_5` | `mkt_rf`, `smb`, `hml`, `rmw`, `cma` | [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html) |
+| `fama_french_6` | `mkt_rf`, `smb`, `hml`, `rmw`, `cma`, `umd` | [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html) |
+| `hou_xue_zhang_q4` | `mkt`, `me`, `ia`, `roe` | [Global-q](https://global-q.org/) |
+| `hou_xue_zhang_q5` | `mkt`, `me`, `ia`, `roe`, `eg` | [Global-q](https://global-q.org/) |
+| `stambaugh_yuan_4` | `mkt`, `smb`, `mgmt`, `perf` | [Stambaugh and Yuan (2017)](https://papers.ssrn.com/abstract=2626701) |
+| `fung_hsieh_7` | `snprf`, `scmlc`, `bd10ret`, `baamtsy`, `ptfsbd`, `ptfsfx`, `ptfscom` | [David Hsieh's Hedge Fund Data Library](https://people.duke.edu/~dah7/HFRFData.htm) |
+
+Short aliases include `ff3`, `carhart4`, `ff5`, `ff6`, `q4`, `q5`, `sy4`, and `fh7`.
+`available_factor_models()` lists stable IDs; `factor_model_catalog()` returns
+the factor order, model description, excess-return contract, and source URL.
+
+## Fit exposures
+
+For a canonical model, use `factor_model(name)`. For a caller-defined academic or
+user-licensed factor set (including arbitrary industry/style factor return
+columns), use `fit_factor_exposures()`; it fits the same OLS contract without
+assuming a vendor's factor names or definitions:
+
+```python
+fit = ta.fit_factor_exposures(
+    asset_excess_returns,
+    {"market": market, "industry_energy": industry_energy},
+)
+fit["exposures"]
+```
+
+This enables analysis with user-supplied Barra or other licensed factor series;
+it does not reproduce any proprietary model, calculate vendor exposures, or
+perform portfolio risk decomposition.
+
+```python
+import finkit as ta
+
+model = ta.factor_model("carhart4")
+fit = model.fit(
+    asset_excess_returns,
+    {
+        "mkt_rf": market_excess,
+        "smb": size,
+        "hml": value,
+        "umd": momentum,
+    },
+)
+
+fit["alpha"]
+fit["exposures"]
+fit["r_squared"]
+fit["residuals"]
+fit["observations"]
+```
+
+All series must be one-dimensional, C-contiguous `float64` NumPy arrays with
+matching date order, frequency, and return units. The dependent series must be
+asset **excess returns**. The fitter does not rescale percentage-valued data or
+subtract a risk-free series. Each required factor must be present exactly once;
+missing or additional columns are errors. OLS includes an intercept and omits
+rows where the asset return or any factor value is non-finite. Residuals retain
+the original row positions, with NaN for omitted rows.
+
+## Implementation boundary
+
+The canonical specifications, caller-defined OLS exposure fitter, and local
+factor-file readers are implemented in Rust and Python. They do not fetch
+published factor files, align source calendars, build long-short portfolios, or
+claim to reconstruct each paper's source dataset.
+Those data connectors and portfolio-construction paths need versioned input
+files, source-specific units and date rules, point-in-time accounting data, and
+separate data-use review. In particular, q/q⁵ and Stambaugh–Yuan replication
+and the Fung–Hsieh factors require their source series and construction
+conventions; the catalog entry only fixes model columns and exposure fitting,
+not a reconstruction of the published hedge-fund factor data.
+
+## Factor data adapters
+
+OpenAP uses a separate upstream client so Finkit does not package its code or
+data. Install the upstream package separately, then pin a release or dataset
+revision when reproducibility matters:
+
+```python
+openap = ta.openap_source(revision="Data-Release-2026.10")
+catalog = openap.catalog()
+signals = openap.signals(["BM", "Mom12m"])
+returns = openap.portfolio_returns("quintiles_vw", predictors=["BM", "Mom12m"])
+```
+
+`signals()` and `portfolio_returns()` return the upstream pandas or Polars
+objects. The 2026.10 OpenAP release contains 212 predictors and 114 placebo
+series through 2025-12 and uses CRSP CIZ. OpenAP data are CC BY 4.0; the upstream
+Python client is GPL-2.0. Finkit ships only a thin adapter and does not bundle
+that dependency or redistribute its files. See the [OpenAP dataset releases and
+schema](https://huggingface.co/datasets/OpenSourceAP/CrossSection) and the
+[upstream Python client](https://github.com/mk0417/open-asset-pricing-download).
+
+For Ken French and AQR data, pass a locally downloaded CSV/ZIP, Excel, Parquet,
+or Feather file to `load_french_factor_data()`, `load_aqr_dataset()`, or the
+generic `read_factor_dataset()`. These functions need the optional pandas
+dependency and preserve source/as-of metadata. They do not guess return units,
+rewrite dates, or adjust missing values; set reader options for source-specific
+headers and validate the resulting columns before fitting a model.
+
+For JKP, `load_jkp_dataset(path, dataset_kind="factor_returns", revision=...)`
+reads a locally downloaded factor, portfolio, industry, reference, or
+WRDS-derived table and attaches its dataset kind, revision, source, and data
+license to the returned pandas table. Precomputed public JKP tables are marked
+CC BY-NC 4.0; stock returns and firm characteristics are marked as subject to
+WRDS/vendor terms. The adapter does not download or bundle JKP files, enumerate
+the live 153-characteristic catalog, or rebuild the portfolios.
+
+The adapters do not construct portfolios or fetch WRDS/CRSP fundamentals.
+Factor files and datasets are revised over time, so keep the source URL,
+retrieval date, checksum, data vintage, market, frequency, and unit convention
+with each imported table. See the [factor-library completion
+plan](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) for remaining source and
+portfolio reconstruction work.

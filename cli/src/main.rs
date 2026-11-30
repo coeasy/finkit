@@ -272,13 +272,13 @@ enum Commands {
     },
     /// Evaluate a factor or formula over a time-by-symbol CSV panel.
     ///
-    /// Usage: finkit-cli factor-panel --input panel.csv --factor Alpha6
+    /// Usage: finkit-cli factor-panel --input panel.csv --library gtja_alpha191 --factor Alpha1
     ///        finkit-cli factor-panel --input panel.csv --expr "MA(CS_RANK(CLOSE), 5)"
     FactorPanel {
         /// CSV with timestamp,symbol and numeric market fields.
         #[arg(short, long)]
         input: PathBuf,
-        /// Built-in library name used with --factor (defaults to worldquant101).
+        /// Built-in library name required with --factor.
         #[arg(long, conflicts_with = "manifest")]
         library: Option<String>,
         /// JSON object mapping caller-owned factor names to expressions.

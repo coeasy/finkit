@@ -3,7 +3,7 @@
 > **SSOT** — auto-generated from `core/src/indicators/mod.rs` and submodule `pub fn` exports.
 > Do not edit manually. Regenerate: `python scripts/gen_ssot_docs.py --generate`
 
-Modules exported from `indicators/mod.rs`: **36** | Public indicator functions: **392**
+Modules exported from `indicators/mod.rs`: **36** | Public indicator functions: **393**
 
 ## astock
 
@@ -480,6 +480,7 @@ _No `pub fn` exports in this module file._
 | `pvo` |
 | `qstick` |
 | `rma_profile` |
+| `rma_profile_into` |
 | `rolling_minmax` |
 | `rvi_profile` |
 | `rvol` |

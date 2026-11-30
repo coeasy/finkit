@@ -20,6 +20,42 @@ Array1D = NDArray[np.floating]
 # alongside their price line; that column crosses the boundary as int32.
 Array1D_INT = NDArray[np.integer]
 
+class OpenAPSource:
+    """Version-pinnable adapter to the separately installed OpenAP client."""
+    release: Optional[str]
+    def __init__(self, release: Optional[Union[int, str]] = ..., *, revision: Optional[str] = ...) -> None: ...
+    def catalog(self, backend: str = ...) -> Any: ...
+    def list_portfolios(self) -> Any: ...
+    def signals(self, names: Optional[Union[str, Sequence[str]]] = ..., *, backend: str = ...) -> Any: ...
+    def portfolio_returns(self, portfolio: str = ..., *, predictors: Optional[Union[str, Sequence[str]]] = ..., backend: str = ...) -> Any: ...
+
+def openap_source(release: Optional[Union[int, str]] = ..., *, revision: Optional[str] = ...) -> OpenAPSource:
+    """Create an OpenAP data client pinned to a release or Hugging Face revision."""
+    ...
+
+def read_factor_dataset(
+    path: Union[str, Any], *, sheet_name: Any = ..., source: Optional[str] = ...,
+    as_of: Optional[str] = ..., **read_options: Any
+) -> Any:
+    """Read a local CSV, ZIP, Excel, Parquet, or Feather factor table with pandas."""
+    ...
+
+def load_aqr_dataset(path: Union[str, Any], *, sheet_name: Any = ..., as_of: Optional[str] = ..., **options: Any) -> Any:
+    """Read a caller-downloaded AQR workbook."""
+    ...
+
+def load_french_factor_data(path: Union[str, Any], *, as_of: Optional[str] = ..., **options: Any) -> Any:
+    """Read a caller-downloaded Ken French factor CSV or ZIP file."""
+    ...
+
+def load_jkp_dataset(
+    path: Union[str, Any], *, dataset_kind: str = ..., revision: Optional[str] = ...,
+    as_of: Optional[str] = ..., data_license: Optional[str] = ..., sheet_name: Any = ...,
+    **options: Any
+) -> Any:
+    """Read a caller-downloaded JKP table and attach source and license metadata."""
+    ...
+
 def resolve_market_session(
     market: str,
     timestamp: int,
@@ -1465,7 +1501,7 @@ class FactorLibrary:
 
     @property
     def name(self) -> str:
-        """The library's own name (``alpha158`` or ``worldquant101``)."""
+        """The library's own name (for example, ``alpha158`` or ``gtja_alpha191``)."""
         ...
 
     def __len__(self) -> int:
@@ -1478,6 +1514,14 @@ class FactorLibrary:
 
     def names(self) -> List[str]:
         """Factor names, ascending."""
+        ...
+
+    def single_series_names(self) -> List[str]:
+        """Names that can be evaluated from aligned one-dimensional series."""
+        ...
+
+    def panel_only_names(self) -> List[str]:
+        """Names that require cross-sectional or dollar-volume panel inputs."""
         ...
 
     def describe(self, name: str) -> Dict[str, Any]:
@@ -1501,7 +1545,7 @@ class FactorLibrary:
         ...
 
     def evaluate_all(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-        """Evaluate every factor in the library, returning ``{name: ndarray}``."""
+        """Evaluate the one-dimensional factors supported by this input, as ``{name: ndarray}``."""
         ...
 
     def evaluate_panel(
@@ -1526,9 +1570,45 @@ class FactorLibrary:
 def factor_library(name: str) -> FactorLibrary:
     """Load a built-in factor library by name.
 
-    ``name`` is required and must be ``alpha158`` (158 factors) or
-    ``worldquant101`` (17 factors); anything else raises ``ValueError``.
+    ``name`` must be one of the names returned by
+    ``available_factor_libraries()``; anything else raises ``ValueError``.
     """
+    ...
+
+def available_factor_libraries() -> List[str]:
+    """List names accepted by ``factor_library``."""
+    ...
+
+class FactorModel:
+    """A portfolio factor-return model for estimating asset exposures."""
+    @property
+    def name(self) -> str: ...
+    @property
+    def required_factors(self) -> List[str]: ...
+    def describe(self) -> Dict[str, Any]: ...
+    def fit(
+        self,
+        asset_excess_returns: Array1D,
+        factor_returns: Dict[str, Array1D],
+    ) -> Dict[str, Any]: ...
+
+def factor_model(name: str) -> FactorModel:
+    """Get a Fama-French, Carhart, q/q5, Stambaugh-Yuan, or Fung-Hsieh model."""
+    ...
+
+def available_factor_models() -> List[str]:
+    """List canonical portfolio factor-return model names."""
+    ...
+
+def factor_model_catalog() -> List[Dict[str, Any]]:
+    """List factor model metadata, ordered factors, and sources."""
+    ...
+
+def fit_factor_exposures(
+    asset_excess_returns: Array1D,
+    factor_returns: Dict[str, Array1D],
+) -> Dict[str, Any]:
+    """Fit OLS exposures for caller-defined or user-licensed factor series."""
     ...
 
 def factor_library_from_expressions(

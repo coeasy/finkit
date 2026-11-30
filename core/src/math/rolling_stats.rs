@@ -424,6 +424,20 @@ pub fn stddev20_into(input: &[f64], output: &mut [f64]) -> Result<()> {
     Ok(())
 }
 
+/// Fixed-period STDDEV20 allocation wrapper for formula plans.
+///
+/// The output is allocated without an eager full-length NaN fill because
+/// [`stddev20_into`] initializes the warm-up prefix and writes every remaining
+/// row itself.
+pub fn stddev20(input: &[f64]) -> Result<Vec<f64>> {
+    if crate::math::leading_warmup(input) > 0 {
+        return stddev(input, 20, 1.0);
+    }
+    let mut output = crate::utils::uninit_output(input.len());
+    stddev20_into(input, &mut output)?;
+    Ok(output)
+}
+
 /// Stable O(1) rolling variance for short windows over ordinary price inputs.
 ///
 /// The exact TA-Lib shifted-moment state remains the fallback for non-finite
@@ -705,9 +719,30 @@ pub fn bbands_upper_into(
     Ok(())
 }
 
+/// Upper Bollinger band as a fresh vector, avoiding the two unused bands.
+pub fn bbands_upper(input: &[f64], period: usize, nb_dev: f64) -> Result<Vec<f64>> {
+    let mut output = crate::utils::uninit_output(input.len());
+    bbands_upper_into(input, period, nb_dev, &mut output)?;
+    Ok(output)
+}
+
 /// Pearson correlation with the cancellation-free rolling state used by
 /// TA_CORREL in the current TA-Lib profile.
 pub fn correlation(input_a: &[f64], input_b: &[f64], period: usize) -> Result<Vec<f64>> {
+    let mut output = crate::utils::uninit_output(input_a.len());
+    correlation_into(input_a, input_b, period, &mut output)?;
+    Ok(output)
+}
+
+/// Caller-owned rolling Pearson correlation output. The numerical state and
+/// update order match [`correlation`], while language bindings can write into
+/// their final NumPy allocation without materializing an intermediate `Vec`.
+pub fn correlation_into(
+    input_a: &[f64],
+    input_b: &[f64],
+    period: usize,
+    output: &mut [f64],
+) -> Result<()> {
     if input_a.len() != input_b.len() {
         return Err(TaError::InvalidParameter {
             name: "input_a and input_b".to_string(),
@@ -715,13 +750,18 @@ pub fn correlation(input_a: &[f64], input_b: &[f64], period: usize) -> Result<Ve
         });
     }
     validate_period(input_a.len(), period, 1)?;
+    if output.len() != input_a.len() {
+        return Err(TaError::InvalidParameter {
+            name: "output".to_string(),
+            constraint: "must have the same length as input".to_string(),
+        });
+    }
 
     let lookback = period - 1;
     let inv_period = 1.0 / period as f64;
     // The rolling loop below writes every slot after the lookback. Initialize
     // only the warm-up prefix instead of clearing the full output and
     // overwriting nearly all of it on long histories.
-    let mut output = crate::utils::uninit_output(input_a.len());
     output[..lookback].fill(f64::NAN);
     let mut trailing_idx = 0usize;
     let mut shift_x = input_a[0];
@@ -818,7 +858,7 @@ pub fn correlation(input_a: &[f64], input_b: &[f64], period: usize) -> Result<Ve
         sum_y2 -= leaving_y;
     }
 
-    Ok(output)
+    Ok(())
 }
 
 /// SMA Bollinger Bands matching the TA_BBANDS 0.8.x SMA specialization.
@@ -952,12 +992,50 @@ mod tests {
     }
 
     #[test]
+    fn stddev20_allocation_wrapper_matches_generic_and_preserves_warmup() {
+        let input: Vec<f64> = (0..1024)
+            .map(|index| 100.0 + index as f64 * 0.03 + (index as f64 * 0.07).sin())
+            .collect();
+        let specialized = stddev20(&input).unwrap();
+        let generic = stddev(&input, 20, 1.0).unwrap();
+        for (index, (&actual, &expected)) in specialized.iter().zip(&generic).enumerate() {
+            if index < 19 {
+                assert!(actual.is_nan() && expected.is_nan());
+            } else {
+                assert!((actual - expected).abs() <= 1e-12, "index={index}");
+            }
+        }
+
+        let mut warm_input = input;
+        warm_input[..4].fill(f64::NAN);
+        let warm_actual = stddev20(&warm_input).unwrap();
+        let warm_expected = stddev(&warm_input, 20, 1.0).unwrap();
+        for (index, (&actual, &expected)) in warm_actual.iter().zip(&warm_expected).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert_eq!(actual, expected, "index={index}");
+            }
+        }
+    }
+
+    #[test]
     fn correlation_first_window_is_one_for_affine_series() {
         let x = [1.0, 2.0, 3.0, 4.0, 5.0];
         let y = [9.0, 11.0, 13.0, 15.0, 17.0];
         let result = correlation(&x, &y, 5).unwrap();
         assert!(result[..4].iter().all(|value| value.is_nan()));
         assert!((result[4] - 1.0).abs() < 1.0e-15);
+
+        let mut into_result = vec![0.0; x.len()];
+        correlation_into(&x, &y, 5, &mut into_result).unwrap();
+        for (actual, expected) in into_result.iter().zip(result) {
+            if expected.is_nan() {
+                assert!(actual.is_nan());
+            } else {
+                assert_eq!(*actual, expected);
+            }
+        }
     }
 
     #[test]
@@ -984,6 +1062,22 @@ mod tests {
             let sigma = variance[index].sqrt();
             assert_eq!(upper[index], middle[index] + 2.0 * sigma);
             assert_eq!(lower[index], middle[index] - 2.0 * sigma);
+        }
+    }
+
+    #[test]
+    fn upper_band_wrapper_matches_the_upper_projection_of_full_bands() {
+        let input: Vec<f64> = (0..1024)
+            .map(|index| 50.0 + index as f64 * 0.02 + (index as f64 * 0.11).cos())
+            .collect();
+        let upper = bbands_upper(&input, 20, 2.0).unwrap();
+        let (expected, _, _) = bbands_sma(&input, 20, 2.0, 2.0).unwrap();
+        for (index, (&actual, &expected)) in upper.iter().zip(&expected).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert_eq!(actual, expected, "index={index}");
+            }
         }
     }
 

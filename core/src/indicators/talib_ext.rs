@@ -6,7 +6,7 @@
 //! the Rust API; formula-system aliases must not silently change their meaning.
 
 use crate::error::{Result, TaError};
-use crate::math::moving_avg::{ema, sma};
+use crate::math::moving_avg::{ema, ema_into, sma};
 use crate::utils::{init_output, validate_input, validate_param};
 use ndarray::Array1;
 
@@ -93,15 +93,27 @@ pub fn rolling_minmax(high: &[f64], low: &[f64], p: usize) -> (Vec<f64>, Vec<f64
 
 /// Wilder/RMA used by the TA-Lib profile (SMA seed, alpha = 1 / period).
 pub fn rma_profile(input: &[f64], p: usize) -> Result<Array1<f64>> {
+    let mut out = crate::utils::uninit_output(input.len());
+    rma_profile_into(input, p, &mut out)?;
+    Ok(Array1::from_vec(out))
+}
+
+/// Compute the TA-Lib-profile Wilder average directly into caller-owned output.
+pub fn rma_profile_into(input: &[f64], p: usize, output: &mut [f64]) -> Result<()> {
     period("timeperiod", p, 1)?;
     validate_input(input.len(), p)?;
-    let mut out = crate::utils::uninit_output(input.len());
-    out[..p - 1].fill(f64::NAN);
+    if output.len() != input.len() {
+        return Err(TaError::InvalidParameter {
+            name: "output".to_string(),
+            constraint: "must have the same length as input".to_string(),
+        });
+    }
+    output[..p - 1].fill(f64::NAN);
     let mut value = input[..p].iter().sum::<f64>() / p as f64;
-    out[p - 1] = value;
+    output[p - 1] = value;
     let inv = 1.0 / p as f64;
     let input_ptr = input.as_ptr();
-    let output_ptr = out.as_mut_ptr();
+    let output_ptr = output.as_mut_ptr();
     let mut index = p;
     while index < input.len() {
         unsafe {
@@ -111,7 +123,31 @@ pub fn rma_profile(input: &[f64], p: usize) -> Result<Array1<f64>> {
         }
         index += 1;
     }
-    Ok(Array1::from_vec(out))
+    Ok(())
+}
+
+#[cfg(test)]
+mod rma_profile_into_tests {
+    use super::{rma_profile, rma_profile_into};
+
+    #[test]
+    fn caller_owned_output_matches_allocating_profile() {
+        let input = (0..257)
+            .map(|index| 50.0 + (index as f64 * 0.037).sin() * 3.0)
+            .collect::<Vec<_>>();
+        for period in [1, 2, 14, 30, 64] {
+            let expected = rma_profile(&input, period).unwrap();
+            let mut actual = vec![0.0; input.len()];
+            rma_profile_into(&input, period, &mut actual).unwrap();
+            for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
+                if expected.is_nan() {
+                    assert!(actual.is_nan(), "period={period}, index={index}");
+                } else {
+                    assert_eq!(actual, expected, "period={period}, index={index}");
+                }
+            }
+        }
+    }
 }
 
 pub fn ac(
@@ -211,23 +247,170 @@ pub fn adr(high: &[f64], low: &[f64], p: usize) -> Result<Array1<f64>> {
 
     // Fuse range generation, rolling accumulation, and averaging. The former
     // materialized both a full range vector and rolling-sum output before
-    // collecting a third result vector. Preserve the rolling_sum operation
-    // order so NaN/Inf propagation and floating-point rounding stay identical.
-    // Only the warm-up prefix is undefined; the rolling loop writes every
-    // result from `p - 1` onward, so avoid clearing the full output first.
+    // collecting a third result vector. Only the warm-up prefix is undefined;
+    // avoid clearing the full output first.
     let mut out = crate::utils::uninit_output(len);
     out[..p - 1].fill(f64::NAN);
-    let mut sum = 0.0;
-    for i in 0..len {
+    let mut sum = high[0] - low[0];
+    for i in 1..p {
         sum += high[i] - low[i];
-        if i >= p {
-            sum -= high[i - p] - low[i - p];
-        }
-        if i + 1 >= p {
-            out[i] = sum / p as f64;
-        }
+    }
+    out[p - 1] = sum / p as f64;
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    let mut next_index = p;
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    let next_index = p;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if p == 14 && len >= 16_384 && std::is_x86_feature_detected!("avx2") {
+        // SAFETY: AVX2 is detected above; the helper handles complete
+        // four-row chunks and returns the scalar tail position and sum.
+        (next_index, sum) = unsafe { adr_14_avx2(high, low, &mut out, sum) };
+    }
+
+    for i in next_index..len {
+        sum += high[i] - low[i];
+        sum -= high[i - p] - low[i - p];
+        out[i] = sum / p as f64;
     }
     Ok(Array1::from_vec(out))
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn adr_14_avx2(high: &[f64], low: &[f64], output: &mut [f64], mut sum: f64) -> (usize, f64) {
+    use core::arch::x86_64::*;
+
+    let len = high.len();
+    let mut index = 14usize;
+    let divisor = _mm256_set1_pd(14.0);
+    while index + 4 <= len {
+        // Each lane is one incoming range minus its value leaving the 14-row
+        // window. A two-step AVX2 prefix scan reconstructs four rolling sums.
+        let incoming = unsafe {
+            _mm256_sub_pd(
+                _mm256_loadu_pd(high.as_ptr().add(index)),
+                _mm256_loadu_pd(low.as_ptr().add(index)),
+            )
+        };
+        let outgoing = unsafe {
+            _mm256_sub_pd(
+                _mm256_loadu_pd(high.as_ptr().add(index - 14)),
+                _mm256_loadu_pd(low.as_ptr().add(index - 14)),
+            )
+        };
+        let delta = _mm256_sub_pd(incoming, outgoing);
+        let zero = _mm256_setzero_pd();
+        let previous_lane = _mm256_blend_pd(zero, _mm256_permute4x64_pd(delta, 0x90), 0b1110);
+        let partial = _mm256_add_pd(delta, previous_lane);
+        let previous_pair = _mm256_blend_pd(zero, _mm256_permute4x64_pd(partial, 0x40), 0b1100);
+        let rolling_sums =
+            _mm256_add_pd(_mm256_add_pd(partial, previous_pair), _mm256_set1_pd(sum));
+        let averages = _mm256_div_pd(rolling_sums, divisor);
+        // SAFETY: four complete input and output rows remain in this chunk.
+        unsafe { _mm256_storeu_pd(output.as_mut_ptr().add(index), averages) };
+        let last_lane = _mm256_permute4x64_pd(rolling_sums, 0xff);
+        sum = _mm_cvtsd_f64(_mm256_castpd256_pd128(last_lane));
+        index += 4;
+    }
+    (index, sum)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn cmou_14_avx2(
+    close: &[f64],
+    output: &mut [core::mem::MaybeUninit<f64>],
+    mut total_change: f64,
+) -> bool {
+    use core::arch::x86_64::*;
+
+    let len = close.len();
+    let mut index = 14usize;
+    let scale = _mm256_set1_pd(100.0);
+    let zero = _mm256_setzero_pd();
+    let sign_mask = _mm256_set1_pd(-0.0);
+    let max_finite = _mm256_set1_pd(f64::MAX);
+    let first_numerator = close[index] - close[index - 14];
+    if !first_numerator.is_finite() {
+        return false;
+    }
+    output[0].write(100.0 * first_numerator / total_change);
+
+    // Advance four adjacent rolling windows at a time. Each lane contains the
+    // entering absolute change minus the leaving absolute change; the prefix
+    // scan reconstructs the four denominators from the previous window sum.
+    while index + 4 < len {
+        let incoming = unsafe {
+            _mm256_sub_pd(
+                _mm256_loadu_pd(close.as_ptr().add(index + 1)),
+                _mm256_loadu_pd(close.as_ptr().add(index)),
+            )
+        };
+        let outgoing = unsafe {
+            _mm256_sub_pd(
+                _mm256_loadu_pd(close.as_ptr().add(index + 1 - 14)),
+                _mm256_loadu_pd(close.as_ptr().add(index - 14)),
+            )
+        };
+        let incoming_abs = _mm256_andnot_pd(sign_mask, incoming);
+        let outgoing_abs = _mm256_andnot_pd(sign_mask, outgoing);
+        let finite_incoming = _mm256_cmp_pd(incoming_abs, max_finite, _CMP_LE_OQ);
+        let finite_outgoing = _mm256_cmp_pd(outgoing_abs, max_finite, _CMP_LE_OQ);
+        let no_zero_change = _mm256_cmp_pd(incoming, zero, _CMP_NEQ_OQ);
+        if _mm256_movemask_pd(finite_incoming) != 0b1111
+            || _mm256_movemask_pd(finite_outgoing) != 0b1111
+            || _mm256_movemask_pd(no_zero_change) != 0b1111
+        {
+            return false;
+        }
+
+        let delta = _mm256_sub_pd(incoming_abs, outgoing_abs);
+        let previous_lane = _mm256_blend_pd(zero, _mm256_permute4x64_pd(delta, 0x90), 0b1110);
+        let partial = _mm256_add_pd(delta, previous_lane);
+        let previous_pair = _mm256_blend_pd(zero, _mm256_permute4x64_pd(partial, 0x40), 0b1100);
+        let rolling_sums = _mm256_add_pd(
+            _mm256_add_pd(partial, previous_pair),
+            _mm256_set1_pd(total_change),
+        );
+        let current = unsafe { _mm256_loadu_pd(close.as_ptr().add(index + 1)) };
+        let lagged = unsafe { _mm256_loadu_pd(close.as_ptr().add(index + 1 - 14)) };
+        let numerator = _mm256_mul_pd(_mm256_sub_pd(current, lagged), scale);
+        let values = _mm256_div_pd(numerator, rolling_sums);
+        let finite_values =
+            _mm256_cmp_pd(_mm256_andnot_pd(sign_mask, values), max_finite, _CMP_LE_OQ);
+        if _mm256_movemask_pd(finite_values) != 0b1111 {
+            return false;
+        }
+
+        // SAFETY: output has one spare slot for every input row after the
+        // initialized warm-up prefix; this store writes four complete slots.
+        unsafe {
+            _mm256_storeu_pd(
+                output.as_mut_ptr().add(index + 1 - 14).cast::<f64>(),
+                values,
+            )
+        };
+        let last_lane = _mm256_permute4x64_pd(rolling_sums, 0xff);
+        total_change = _mm_cvtsd_f64(_mm256_castpd256_pd128(last_lane));
+        index += 4;
+    }
+
+    for current_index in index + 1..len {
+        let new_change = close[current_index] - close[current_index - 1];
+        let old_change = close[current_index - 14] - close[current_index - 15];
+        if !new_change.is_finite() || !old_change.is_finite() || new_change == 0.0 {
+            return false;
+        }
+        total_change -= old_change.abs();
+        total_change += new_change.abs();
+        let numerator = close[current_index] - close[current_index - 14];
+        if !numerator.is_finite() || !total_change.is_finite() || total_change <= 0.0 {
+            return false;
+        }
+        output[current_index - 14].write(100.0 * numerator / total_change);
+    }
+    true
 }
 
 pub fn cmou(close: &[f64], p: usize) -> Result<Array1<f64>> {
@@ -237,7 +420,6 @@ pub fn cmou(close: &[f64], p: usize) -> Result<Array1<f64>> {
     // to NaN only to overwrite every element after the lookback.
     let mut out = Vec::with_capacity(close.len());
     out.resize(p, f64::NAN);
-    let spare = out.spare_capacity_mut();
     let mut total_change = 0.0;
     let mut null_run = 0;
     for j in 1..=p {
@@ -261,6 +443,29 @@ pub fn cmou(close: &[f64], p: usize) -> Result<Array1<f64>> {
     if !total_change.is_finite() {
         return cmou_reference(close, p);
     }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if p == 14
+        && close.len() >= 16_384
+        && null_run == 0
+        && total_change > 0.0
+        && std::is_x86_feature_detected!("avx2")
+    {
+        let completed = {
+            let spare = out.spare_capacity_mut();
+            // SAFETY: AVX2 is detected above; the helper writes only the
+            // `close.len() - p` reserved slots and rejects exceptional data.
+            unsafe { cmou_14_avx2(close, spare, total_change) }
+        };
+        if completed {
+            // SAFETY: warm-up and every output slot were initialized.
+            unsafe { out.set_len(close.len()) };
+            return Ok(Array1::from_vec(out));
+        }
+        return cmou_reference(close, p);
+    }
+
+    let spare = out.spare_capacity_mut();
     for (i, out_slot) in (p..close.len()).zip(spare.iter_mut()) {
         out_slot.write(if total_change > 0.0 {
             100.0 * (close[i] - close[i - p]) / total_change
@@ -324,8 +529,7 @@ fn cmou_reference(close: &[f64], p: usize) -> Result<Array1<f64>> {
 
 #[inline]
 fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Result<Array1<f64>> {
-    let len = high.len();
-    let mut seed_ranges = Vec::with_capacity(period);
+    let mut seed_sum = 0.0;
     for i in 0..period {
         let range = high[i] - low[i];
         if !range.is_finite() {
@@ -334,9 +538,11 @@ fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Res
                 constraint: format!("non-finite value at index {i}"),
             });
         }
-        seed_ranges.push(range);
+        seed_sum += range;
     }
-    let mut average = crate::math::moving_avg::simd_horizontal_sum(&seed_ranges) / period as f64;
+    // The seed is short (10 rows for the default CVI call); accumulate it in
+    // place instead of allocating a temporary range vector for a SIMD sum.
+    let average = seed_sum / period as f64;
     let alpha = 2.0 / (period as f64 + 1.0);
 
     #[cfg(target_arch = "x86_64")]
@@ -345,9 +551,35 @@ fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Res
     #[cfg(not(target_arch = "x86_64"))]
     let use_fma = false;
 
-    let mut average_ring = vec![0.0; roc_period];
-    average_ring[0] = average;
-    let mut ring_len = 1usize;
+    if use_fma {
+        cvi_fused_with_fma::<true>(high, low, period, roc_period, average, alpha)
+    } else {
+        cvi_fused_with_fma::<false>(high, low, period, roc_period, average, alpha)
+    }
+}
+
+#[inline]
+fn cvi_fused_with_fma<const USE_FMA: bool>(
+    high: &[f64],
+    low: &[f64],
+    period: usize,
+    roc_period: usize,
+    mut average: f64,
+    alpha: f64,
+) -> Result<Array1<f64>> {
+    let len = high.len();
+    const STACK_ROC_PERIOD: usize = 32;
+    let mut heap_ring;
+    let mut stack_ring = [0.0; STACK_ROC_PERIOD];
+    let average_ring = if roc_period <= STACK_ROC_PERIOD {
+        &mut stack_ring[..roc_period]
+    } else {
+        heap_ring = vec![0.0; roc_period];
+        &mut heap_ring[..]
+    };
+    let average_ring_ptr = average_ring.as_mut_ptr();
+    // SAFETY: `roc_period >= 1` is validated by `cvi` before this helper.
+    unsafe { average_ring_ptr.write(average) };
     let mut ring_head = 0usize;
     let first_output = period - 1 + roc_period;
 
@@ -359,7 +591,9 @@ fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Res
         slot.write(f64::NAN);
     }
 
-    for i in period..len {
+    // Fill the lag ring once before the first ROC output. Keeping warm-up out
+    // of the steady loop removes the per-row ring-length test and modulo.
+    for i in period..first_output {
         let range = high[i] - low[i];
         if !range.is_finite() {
             return Err(TaError::InvalidParameter {
@@ -367,27 +601,43 @@ fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Res
                 constraint: format!("non-finite value at index {i}"),
             });
         }
-        average = if use_fma {
+        average = if USE_FMA {
             (range - average).mul_add(alpha, average)
         } else {
             (range - average) * alpha + average
         };
+        // SAFETY: warm-up indexes exactly 1..roc_period, filling the ring
+        // entries that the steady-state loop reads before they are replaced.
+        unsafe { average_ring_ptr.add(i - period + 1).write(average) };
+    }
 
-        if ring_len < roc_period {
-            average_ring[(ring_head + ring_len) % roc_period] = average;
-            ring_len += 1;
-        } else {
-            let previous = average_ring[ring_head];
-            output[i].write(if previous == 0.0 {
-                0.0
-            } else {
-                100.0 * (average - previous) / previous
+    debug_assert_eq!(average_ring.len(), roc_period);
+    for i in first_output..len {
+        let range = high[i] - low[i];
+        if !range.is_finite() {
+            return Err(TaError::InvalidParameter {
+                name: "input".to_string(),
+                constraint: format!("non-finite value at index {i}"),
             });
-            average_ring[ring_head] = average;
-            ring_head += 1;
-            if ring_head == roc_period {
-                ring_head = 0;
-            }
+        }
+        average = if USE_FMA {
+            (range - average).mul_add(alpha, average)
+        } else {
+            (range - average) * alpha + average
+        };
+        // `ring_head` starts at zero and wraps at `roc_period`, so both raw
+        // accesses are within the ring. Avoid a pair of repeated slice bounds
+        // checks in the per-bar CVI loop.
+        let previous = unsafe { *average_ring_ptr.add(ring_head) };
+        output[i].write(if previous == 0.0 {
+            0.0
+        } else {
+            100.0 * (average - previous) / previous
+        });
+        unsafe { average_ring_ptr.add(ring_head).write(average) };
+        ring_head += 1;
+        if ring_head == roc_period {
+            ring_head = 0;
         }
     }
 
@@ -401,14 +651,159 @@ fn cvi_fused(high: &[f64], low: &[f64], period: usize, roc_period: usize) -> Res
     }))
 }
 
+/// AVX2 four-row prefix scan for the common 10/10 CVI configuration.
+///
+/// EMA is a recurrence, but four successive states can be computed as a
+/// weighted prefix sum. The ring-buffer ROC remains ordered and scalar so its
+/// warm-up and zero-denominator behavior stay identical to the reference.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn cvi_fused_avx2_default<const USE_FMA: bool>(
+    high: &[f64],
+    low: &[f64],
+) -> Result<Array1<f64>> {
+    use core::arch::x86_64::*;
+
+    const PERIOD: usize = 10;
+    const ROC_PERIOD: usize = 10;
+    let len = high.len();
+    let mut seed_sum = 0.0;
+    for i in 0..PERIOD {
+        let range = high[i] - low[i];
+        if !range.is_finite() {
+            return cvi_fused(high, low, PERIOD, ROC_PERIOD);
+        }
+        seed_sum += range;
+    }
+
+    let mut average = seed_sum / PERIOD as f64;
+    let alpha = 2.0 / (PERIOD as f64 + 1.0);
+    let beta = 1.0 - alpha;
+    let beta2 = beta * beta;
+    let mut average_ring = [0.0; ROC_PERIOD];
+    average_ring[0] = average;
+    let first_output = PERIOD - 1 + ROC_PERIOD;
+    for i in PERIOD..first_output {
+        let range = high[i] - low[i];
+        if !range.is_finite() {
+            return cvi_fused(high, low, PERIOD, ROC_PERIOD);
+        }
+        average = if USE_FMA {
+            (range - average).mul_add(alpha, average)
+        } else {
+            (range - average) * alpha + average
+        };
+        average_ring[i - PERIOD + 1] = average;
+    }
+
+    let mut output = crate::utils::uninit_output(len);
+    output[..first_output].fill(f64::NAN);
+    let mut ring_head = 0usize;
+    let alpha_v = _mm256_set1_pd(alpha);
+    let beta_v = _mm256_set1_pd(beta);
+    let beta2_v = _mm256_set1_pd(beta2);
+    let zero = _mm256_setzero_pd();
+    let finite_limit = _mm256_set1_pd(f64::INFINITY);
+    let mut i = first_output;
+
+    while i + 4 <= len {
+        // SAFETY: four complete input rows remain.
+        let ranges = unsafe {
+            _mm256_sub_pd(
+                _mm256_loadu_pd(high.as_ptr().add(i)),
+                _mm256_loadu_pd(low.as_ptr().add(i)),
+            )
+        };
+        let absolute = _mm256_andnot_pd(_mm256_set1_pd(-0.0), ranges);
+        let finite = _mm256_cmp_pd(absolute, finite_limit, _CMP_LT_OQ);
+        if _mm256_movemask_pd(finite) != 0b1111 {
+            // Exceptional data is rare; rerun the exact scalar path so it
+            // retains the same indexed error and recovery semantics.
+            return cvi_fused(high, low, PERIOD, ROC_PERIOD);
+        }
+
+        let weighted_ranges = _mm256_mul_pd(ranges, alpha_v);
+        let previous_lane =
+            _mm256_blend_pd(zero, _mm256_permute4x64_pd(weighted_ranges, 0x90), 0b1110);
+        let partial = _mm256_add_pd(weighted_ranges, _mm256_mul_pd(previous_lane, beta_v));
+        let previous_pair = _mm256_blend_pd(zero, _mm256_permute4x64_pd(partial, 0x40), 0b1100);
+        let carry = _mm256_mul_pd(
+            _mm256_set_pd(beta * beta2 * beta, beta * beta2, beta2, beta),
+            _mm256_set1_pd(average),
+        );
+        let averages = _mm256_add_pd(
+            _mm256_add_pd(partial, _mm256_mul_pd(previous_pair, beta2_v)),
+            carry,
+        );
+        let mut average_values = [0.0; 4];
+        // SAFETY: the stack array has four writable f64 lanes.
+        unsafe { _mm256_storeu_pd(average_values.as_mut_ptr(), averages) };
+        for (lane, value) in average_values.into_iter().enumerate() {
+            let previous = average_ring[ring_head];
+            output[i + lane] = if previous == 0.0 {
+                0.0
+            } else {
+                100.0 * (value - previous) / previous
+            };
+            average_ring[ring_head] = value;
+            ring_head += 1;
+            if ring_head == ROC_PERIOD {
+                ring_head = 0;
+            }
+        }
+        average = average_values[3];
+        i += 4;
+    }
+
+    while i < len {
+        let range = high[i] - low[i];
+        if !range.is_finite() {
+            return cvi_fused(high, low, PERIOD, ROC_PERIOD);
+        }
+        average = if USE_FMA {
+            (range - average).mul_add(alpha, average)
+        } else {
+            (range - average) * alpha + average
+        };
+        let previous = average_ring[ring_head];
+        output[i] = if previous == 0.0 {
+            0.0
+        } else {
+            100.0 * (average - previous) / previous
+        };
+        average_ring[ring_head] = average;
+        ring_head += 1;
+        if ring_head == ROC_PERIOD {
+            ring_head = 0;
+        }
+        i += 1;
+    }
+
+    Ok(Array1::from_vec(output))
+}
+
 pub fn cvi(high: &[f64], low: &[f64], p: usize, roc: usize) -> Result<Array1<f64>> {
     let len = same_len("high, low", &[high, low])?;
     period("timeperiod", p, 1)?;
     period("rocperiod", roc, 1)?;
     validate_input(len, p + roc)?;
 
-    const FUSED_THRESHOLD: usize = 16_384;
-    if len >= FUSED_THRESHOLD {
+    // The fused recurrence avoids a range vector and a second full pass. Its
+    // ring stays cache-resident through mid-sized inputs; beyond 500K, the
+    // mature EMA + ROC kernels benchmark faster and retain the materialized
+    // path.
+    const FUSED_THRESHOLD: usize = 500_000;
+    if len < FUSED_THRESHOLD {
+        #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        if p == 10 && roc == 10 && len >= 16_384 && std::is_x86_feature_detected!("avx2") {
+            if std::is_x86_feature_detected!("fma") {
+                // SAFETY: runtime checks above establish AVX2 and FMA support;
+                // lengths and equal axes have already been validated.
+                return unsafe { cvi_fused_avx2_default::<true>(high, low) };
+            }
+            // SAFETY: runtime check above establishes AVX2 support.
+            return unsafe { cvi_fused_avx2_default::<false>(high, low) };
+        }
         return cvi_fused(high, low, p, roc);
     }
 
@@ -469,27 +864,42 @@ pub fn eri(high: &[f64], low: &[f64], close: &[f64], p: usize) -> Result<EriResu
     let len = same_len("high, low, close", &[high, low, close])?;
     period("timeperiod", p, 1)?;
     validate_input(len, p)?;
-    let e = ema(close, p)?;
+    let mut bull = crate::utils::uninit_output(len);
+    let mut bear = crate::utils::uninit_output(len);
+    bull[..p - 1].fill(f64::NAN);
+    bear[..p - 1].fill(f64::NAN);
 
-    const UNINIT_OUTPUT_THRESHOLD: usize = 16_384;
-    let use_uninit = len >= UNINIT_OUTPUT_THRESHOLD;
-    let mut bull = if use_uninit {
-        crate::utils::uninit_output(len)
+    // Leading NaNs are valid upstream warm-up values for `ema`; preserve that
+    // behavior through the canonical allocator path. On the normal finite
+    // path, reuse the bull output as the EMA scratch and overwrite it in place
+    // after each EMA value is consumed, avoiding a third full-length vector.
+    if crate::math::leading_warmup(close) > 0 {
+        let ema_values = ema(close, p)?;
+        for i in p - 1..len {
+            let average = ema_values[i];
+            bull[i] = high[i] - average;
+            bear[i] = low[i] - average;
+        }
     } else {
-        init_output(len).into_raw_vec_and_offset().0
-    };
-    let mut bear = if use_uninit {
-        crate::utils::uninit_output(len)
-    } else {
-        init_output(len).into_raw_vec_and_offset().0
-    };
-    if use_uninit {
+        ema_into(close, p, &mut bull)?;
         bull[..p - 1].fill(f64::NAN);
-        bear[..p - 1].fill(f64::NAN);
-    }
-    for i in p - 1..len {
-        bull[i] = high[i] - e[i];
-        bear[i] = low[i] - e[i];
+        if let Some(index) = close[..p].iter().position(|value| !value.is_finite()) {
+            return Err(TaError::InvalidParameter {
+                name: "input".to_string(),
+                constraint: format!("non-finite value at index {index}"),
+            });
+        }
+        for i in p - 1..len {
+            if i >= p && !close[i].is_finite() {
+                return Err(TaError::InvalidParameter {
+                    name: "input".to_string(),
+                    constraint: format!("non-finite value at index {i}"),
+                });
+            }
+            let average = bull[i];
+            bull[i] = high[i] - average;
+            bear[i] = low[i] - average;
+        }
     }
     Ok(EriResult {
         bullpower: Array1::from_vec(bull),
@@ -1069,11 +1479,57 @@ fn talib_ring_tail(head: usize, len: usize, cap: usize) -> usize {
     }
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn marketfi_avx2_into(
+    high: &[f64],
+    low: &[f64],
+    volume: &[f64],
+    output: &mut [f64],
+) -> usize {
+    use core::arch::x86_64::*;
+
+    let len = high
+        .len()
+        .min(low.len())
+        .min(volume.len())
+        .min(output.len());
+    let chunks = len / 4;
+    let zero = _mm256_setzero_pd();
+    let one = _mm256_set1_pd(1.0);
+    for chunk in 0..chunks {
+        let index = chunk * 4;
+        // SAFETY: the caller checks AVX2 support; every vector load/store is
+        // within the validated equal-length slices and the caller's output.
+        unsafe {
+            let h = _mm256_loadu_pd(high.as_ptr().add(index));
+            let l = _mm256_loadu_pd(low.as_ptr().add(index));
+            let v = _mm256_loadu_pd(volume.as_ptr().add(index));
+            let is_zero = _mm256_cmp_pd(v, zero, _CMP_EQ_OQ);
+            let safe_volume = _mm256_blendv_pd(v, one, is_zero);
+            let ratio = _mm256_div_pd(_mm256_sub_pd(h, l), safe_volume);
+            let values = _mm256_blendv_pd(ratio, zero, is_zero);
+            _mm256_storeu_pd(output.as_mut_ptr().add(index), values);
+        }
+    }
+    chunks * 4
+}
+
 pub fn marketfi(high: &[f64], low: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
     let len = same_len("high, low, volume", &[high, low, volume])?;
     validate_input(len, 1)?;
     let mut out = crate::utils::uninit_output(len);
-    for i in 0..len {
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    let mut start = 0usize;
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    let start = 0usize;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        start = unsafe { marketfi_avx2_into(high, low, volume, &mut out) };
+    }
+
+    for i in start..len {
         out[i] = if volume[i] == 0.0 {
             0.0
         } else {
@@ -1894,40 +2350,218 @@ pub fn vhf(input: &[f64], p: usize) -> Result<Array1<f64>> {
     Ok(out)
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+#[inline]
+unsafe fn wad_delta4(high: &[f64], low: &[f64], close: &[f64], index: usize) -> [f64; 4] {
+    use core::arch::x86_64::*;
+
+    let mut deltas = [0.0; 4];
+    // SAFETY: callers check AVX2 support and reserve four rows from `index`.
+    unsafe {
+        let previous = _mm256_loadu_pd(close.as_ptr().add(index - 1));
+        let current = _mm256_loadu_pd(close.as_ptr().add(index));
+        let current_high = _mm256_loadu_pd(high.as_ptr().add(index));
+        let current_low = _mm256_loadu_pd(low.as_ptr().add(index));
+        let rising = _mm256_cmp_pd(current, previous, _CMP_GT_OQ);
+        let falling = _mm256_cmp_pd(current, previous, _CMP_LT_OQ);
+        let true_low = _mm256_min_pd(current_low, previous);
+        let true_high = _mm256_max_pd(current_high, previous);
+        let rising_delta = _mm256_and_pd(_mm256_sub_pd(current, true_low), rising);
+        let falling_delta = _mm256_and_pd(_mm256_sub_pd(current, true_high), falling);
+        let delta = _mm256_add_pd(rising_delta, falling_delta);
+        _mm256_storeu_pd(deltas.as_mut_ptr(), delta);
+    }
+    deltas
+}
+
+/// WAD kernel: compute four bar deltas at once, then accumulate those deltas
+/// in scalar order so the recurrence remains bit-identical.
+fn wad_avx2_ordered(high: &[f64], low: &[f64], close: &[f64]) -> Option<Array1<f64>> {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if close.len() < 65_536 || !std::arch::is_x86_feature_detected!("avx2") {
+            return None;
+        }
+        // SAFETY: AVX2 support is checked above. Moving the loop into one
+        // target-feature function lets the compiler inline `wad_delta4` and
+        // avoids a feature-call boundary for every four output rows.
+        return Some(unsafe { wad_avx2_ordered_body(high, low, close) });
+    }
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    {
+        let _ = (high, low, close);
+        None
+    }
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn wad_avx2_ordered_body(high: &[f64], low: &[f64], close: &[f64]) -> Array1<f64> {
+    let len = close.len();
+    let mut output = crate::utils::uninit_output(len);
+    output[0] = f64::NAN;
+    let mut sum = 0.0;
+    let mut index = 1usize;
+    while index + 4 <= len {
+        // SAFETY: this function is entered only after AVX2 runtime detection.
+        let deltas = unsafe { wad_delta4(high, low, close, index) };
+        for (offset, delta) in deltas.into_iter().enumerate() {
+            sum += delta;
+            output[index + offset] = sum;
+        }
+        index += 4;
+    }
+    while index < len {
+        let previous = close[index - 1];
+        let current = close[index];
+        if current > previous {
+            sum += current - low[index].min(previous);
+        } else if current < previous {
+            sum += current - high[index].max(previous);
+        }
+        output[index] = sum;
+        index += 1;
+    }
+    Array1::from_vec(output)
+}
+
 pub fn wad(high: &[f64], low: &[f64], close: &[f64]) -> Result<Array1<f64>> {
     let len = same_len("high, low, close", &[high, low, close])?;
     validate_input(len, 1)?;
-    // The recurrence writes every slot after the first warm-up value. Avoid
-    // the per-iteration Vec::push length/capacity bookkeeping and use zipped
-    // slices to avoid repeated bounds checks across the aligned inputs.
+    if let Some(output) = wad_avx2_ordered(high, low, close) {
+        return Ok(output);
+    }
+    // The recurrence writes every slot after the first warm-up value. Use raw
+    // aligned pointers and four-way unrolling to keep the branchy price
+    // comparisons and dependent accumulator from carrying iterator state.
     let mut out = crate::utils::uninit_output(len);
     out[0] = f64::NAN;
-    let out_ptr = out.as_mut_ptr();
     let mut sum = 0.0;
-    for (index, (((&previous, &current), &current_high), &current_low)) in close
-        .iter()
-        .zip(&close[1..])
-        .zip(&high[1..])
-        .zip(&low[1..])
-        .enumerate()
-    {
-        let true_high = current_high.max(previous);
-        let true_low = current_low.min(previous);
-        if current > previous {
-            sum += current - true_low;
-        } else if current < previous {
-            sum += current - true_high;
-        }
-        // SAFETY: `len >= 1` is validated above and the zipped slices yield
-        // exactly `len - 1` iterations, covering every output slot after 0.
-        unsafe { out_ptr.add(index + 1).write(sum) };
+    let (close_ptr, high_ptr, low_ptr, output_ptr) = (
+        close.as_ptr(),
+        high.as_ptr(),
+        low.as_ptr(),
+        out.as_mut_ptr(),
+    );
+    macro_rules! update_bar {
+        ($index:expr) => {{
+            let previous = unsafe { *close_ptr.add($index - 1) };
+            let current = unsafe { *close_ptr.add($index) };
+            let current_high = unsafe { *high_ptr.add($index) };
+            let current_low = unsafe { *low_ptr.add($index) };
+            if current > previous {
+                let true_low = current_low.min(previous);
+                sum += current - true_low;
+            } else if current < previous {
+                let true_high = current_high.max(previous);
+                sum += current - true_high;
+            }
+            unsafe { output_ptr.add($index).write(sum) };
+        }};
+    }
+    let unrolled_end = len.saturating_sub(3);
+    let mut index = 1usize;
+    while index < unrolled_end {
+        update_bar!(index);
+        update_bar!(index + 1);
+        update_bar!(index + 2);
+        update_bar!(index + 3);
+        index += 4;
+    }
+    while index < len {
+        update_bar!(index);
+        index += 1;
     }
     Ok(Array1::from_vec(out))
 }
 
 #[cfg(test)]
+mod cvi_ring_tests {
+    use super::*;
+
+    #[test]
+    fn fused_cvi_ring_matches_ema_roc_at_stack_heap_and_unit_periods() {
+        let high: Vec<f64> = (0..160)
+            .map(|i| 100.0 + (i as f64 * 0.13).sin() * 4.0 + i as f64 * 0.01)
+            .collect();
+        let low: Vec<f64> = high
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value - 0.5 - (i as f64 * 0.07).cos().abs())
+            .collect();
+
+        for (period, roc_period) in [(2, 1), (3, 32), (3, 33)] {
+            let ranges: Vec<f64> = high.iter().zip(&low).map(|(h, l)| h - l).collect();
+            let averages = ema(&ranges, period).unwrap();
+            let actual = cvi(&high, &low, period, roc_period).unwrap();
+            let first_output = period - 1 + roc_period;
+
+            assert!(actual.as_slice().unwrap()[..first_output]
+                .iter()
+                .all(|value| value.is_nan()));
+            for i in first_output..high.len() {
+                let previous = averages[i - roc_period];
+                let expected = 100.0 * (averages[i] - previous) / previous;
+                assert!(
+                    (actual[i] - expected).abs() <= 1e-12,
+                    "period={period} roc_period={roc_period} index={i}: {} != {expected}",
+                    actual[i]
+                );
+            }
+        }
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    #[test]
+    fn avx2_cvi_prefix_scan_matches_scalar_and_falls_back_on_nonfinite() {
+        if !std::is_x86_feature_detected!("avx2") {
+            return;
+        }
+        let len = 65_539;
+        let high: Vec<f64> = (0..len)
+            .map(|i| 100.0 + (i as f64 * 0.13).sin() * 4.0 + i as f64 * 0.000_03)
+            .collect();
+        let low: Vec<f64> = high
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value - 0.5 - (i as f64 * 0.07).cos().abs())
+            .collect();
+        let actual = unsafe { cvi_fused_avx2_default::<false>(&high, &low) }.unwrap();
+        let expected = cvi_fused(&high, &low, 10, 10).unwrap();
+        for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                let tolerance = expected.abs().max(1.0) * 1e-11;
+                assert!(
+                    (actual - expected).abs() <= tolerance,
+                    "index={index}, actual={actual}, expected={expected}"
+                );
+            }
+        }
+
+        let mut high_with_nan = high;
+        high_with_nan[32_768] = f64::NAN;
+        assert!(unsafe { cvi_fused_avx2_default::<false>(&high_with_nan, &low) }.is_err());
+    }
+}
+
+#[cfg(test)]
 mod nan_safety_tests {
     use super::*;
+
+    #[test]
+    fn marketfi_vector_path_preserves_zero_volume_and_nan_rows() {
+        let high = [10.0, f64::NAN, 12.0, 13.0, 18.0];
+        let low = [8.0, f64::NAN, 10.0, 13.0, 16.0];
+        let volume = [2.0, 0.0, 1.0, 0.0, 2.0];
+        let actual = marketfi(&high, &low, &volume).unwrap();
+        let expected = [1.0, 0.0, 2.0, 0.0, 1.0];
+        for (index, (&actual, &expected)) in actual.iter().zip(&expected).enumerate() {
+            assert_eq!(actual, expected, "index={index}");
+        }
+    }
 
     #[test]
     fn wad_output_matches_initialized_reference() {
@@ -1963,6 +2597,43 @@ mod nan_safety_tests {
                 assert!(actual.is_nan());
             } else {
                 assert_eq!(actual.to_bits(), expected.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn wad_ordered_avx2_path_matches_scalar_reference() {
+        let len = 65_539;
+        let mut high: Vec<f64> = (0..len)
+            .map(|i| 100.0 + (i as f64 * 0.17).sin() * 3.0)
+            .collect();
+        let mut low: Vec<f64> = high.iter().map(|value| value - 0.5).collect();
+        let mut close: Vec<f64> = high
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value + (i as f64 * 0.11).cos() * 0.3)
+            .collect();
+        high[91] = f64::NAN;
+        low[92] = f64::NAN;
+        close[137] = f64::NAN;
+
+        let actual = wad(&high, &low, &close).unwrap();
+        let mut expected = vec![f64::NAN; len];
+        let mut sum = 0.0;
+        for i in 1..len {
+            let previous = close[i - 1];
+            if close[i] > previous {
+                sum += close[i] - low[i].min(previous);
+            } else if close[i] < previous {
+                sum += close[i] - high[i].max(previous);
+            }
+            expected[i] = sum;
+        }
+        for (index, (&actual, &expected)) in actual.iter().zip(&expected).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert_eq!(actual.to_bits(), expected.to_bits(), "index={index}");
             }
         }
     }
@@ -2017,6 +2688,40 @@ mod nan_safety_tests {
                 assert!(actual.is_nan());
             } else {
                 assert_eq!(actual.to_bits(), (expected / 14.0).to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn adr_four_lane_scan_matches_rolling_reference_and_nan_mask() {
+        let len = 65_537;
+        let mut high = (0..len)
+            .map(|i| 100.0 + (i as f64 * 0.19).sin() * 4.0 + i as f64 * 0.000_03)
+            .collect::<Vec<_>>();
+        let low = high
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value - 0.2 - (i as f64 * 0.07).cos().abs())
+            .collect::<Vec<_>>();
+        high[32_768] = f64::NAN;
+
+        let actual = adr(&high, &low, 14).unwrap();
+        let ranges = high
+            .iter()
+            .zip(&low)
+            .map(|(h, l)| h - l)
+            .collect::<Vec<_>>();
+        let expected = rolling_sum(&ranges, 14);
+        for (index, (&actual, sum)) in actual.iter().zip(expected).enumerate() {
+            if index < 13 || sum.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                let expected = sum / 14.0;
+                let tolerance = expected.abs().max(1.0) * 1e-10;
+                assert!(
+                    (actual - expected).abs() <= tolerance,
+                    "index={index}, actual={actual}, expected={expected}"
+                );
             }
         }
     }
@@ -2195,7 +2900,8 @@ mod nan_safety_tests {
 
     #[test]
     fn cmou_rolling_path_matches_window_definition() {
-        let input = (0..4096)
+        // Exercise the long-series AVX2 path for the standard 14-period case.
+        let input = (0..32_768)
             .map(|i| (i as f64 * 0.013).sin() * 20.0 + (i as f64 * 0.071).cos())
             .collect::<Vec<_>>();
         for p in [2, 3, 14, 30, 127] {

@@ -157,7 +157,7 @@ mod tests {
             "fields": { "close": [1.0] },
             "expression": "CLOSE",
             "factor": "Alpha6",
-            "library": "worldquant101"
+            "library": "alpha158"
         });
         assert!(evaluate_factor_panel_json(&ambiguous.to_string())
             .unwrap_err()

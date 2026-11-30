@@ -519,8 +519,14 @@ fn test_ultosc_empty_window_is_zero_not_accumulator_residue() {
         }
     }
 
+    let expected = ultosc_reference(&high, &low, &close, 7, 14, 28);
     let result = ultosc(&high, &low, &close, 7, 14, 28).unwrap();
     for (i, &v) in result.iter().enumerate().skip(28) {
+        assert!(
+            (v - expected[i]).abs() < 1e-9,
+            "index {i} differs from the direct-window definition: expected {}, got {v}",
+            expected[i]
+        );
         // A weighted average of three `bp / tr` ratios, each in 0..1.
         assert!(
             (0.0..=100.0).contains(&v),

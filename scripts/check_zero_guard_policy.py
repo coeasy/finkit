@@ -7,11 +7,11 @@ against a hand-picked `1e-15` literal, ~670 times, so a denominator in
 `(1e-15, 1e-8)` was divided here but judged zero by TA-Lib and the two outputs
 diverged on inputs no golden corpus covered.
 
-Every one of those guards now routes through `utils::is_zero` (absolute form)
-or `utils::TA_IS_ZERO_BANDWIDTH` (signed / positive-only form), which are the
-only two places the band width is written down. This gate keeps it that way: a
-new inline `1e-15` (or `1e-8`) comparison is a policy regression, not a style
-preference.
+Most epsilon-band guards route through `utils::is_zero` (absolute form) or
+`utils::TA_IS_ZERO_BANDWIDTH` (signed / positive-only form). Function-specific
+contracts can use a separately named predicate, such as `utils::is_exact_zero`
+for NATR. This gate keeps the tolerances centralized: a new inline `1e-15`
+(or `1e-8`) comparison is a policy regression, not a style preference.
 
 Exit codes: 0 = clean, 1 = violations found.
 """
@@ -101,8 +101,9 @@ def main() -> int:
             f"[check_zero_guard_policy] FAIL: {len(violations)} inline "
             f"near-zero comparison(s) bypass the two named bands.\n"
             f"  TA-Lib parity surface (indicators/, streaming/, math/kernels/):\n"
-            f"    absolute test  -> `crate::utils::is_zero(x)`\n"
+            f"    absolute band -> `crate::utils::is_zero(x)`\n"
             f"    signed test    -> `x <op> crate::utils::TA_IS_ZERO_BANDWIDTH`\n"
+            f"    exact-zero contracts -> a named function-specific helper\n"
             f"  formula runtime / analytics:\n"
             f"    `1e-15` -> `crate::utils::NUMERIC_EPSILON`\n"
             f"  See core/src/utils.rs for why the two bands differ:"
@@ -114,8 +115,8 @@ def main() -> int:
         return 1
 
     print(
-        "[check_zero_guard_policy] OK: every zero comparison routes through a "
-        "named band (utils::is_zero / TA_IS_ZERO_BANDWIDTH / NUMERIC_EPSILON)"
+        "[check_zero_guard_policy] OK: near-zero bands are centralized; "
+        "exact-zero contracts remain explicit"
     )
     return 0
 

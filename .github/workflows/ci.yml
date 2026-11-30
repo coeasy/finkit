@@ -311,6 +311,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Enforce research single-source-of-truth ownership
         run: python scripts/check_research_ssot.py
+      - name: Check the pinned Alpha360 reference fixture
+        run: python scripts/gen_alpha360_reference.py --check
       - name: Test coverage report matching semantics
         run: python scripts/test_check_coverage.py
       - name: Test strict per-indicator benchmark gate

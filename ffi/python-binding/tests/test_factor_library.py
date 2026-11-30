@@ -19,17 +19,14 @@ import finkit
 #: The shipped totals. Pinned in `core/src/factors.rs` too; if the two disagree
 #: the binding is not exposing the same libraries the crate builds.
 ALPHA158_FACTORS = 158
-WORLDQUANT101_FACTORS = 17
-SHIPPED_REGISTRY_FACTORS = 184
+SHIPPED_REGISTRY_FACTORS = 167
 
 
 def _market(size: int = 128):
     """A synthetic market with *varying* volume.
 
-    Volume has to move: several Alpha158 factors and `Alpha6` of the WorldQuant
-    set read a correlation against volume, and a constant series has no variance,
-    so the kernel correctly returns all-`NaN`. A flat fixture would report that
-    correct answer as a broken factor.
+    Volume has to move so price-volume factors do not collapse to an all-NaN
+    result on a zero-variance fixture.
     """
     index = np.arange(size, dtype=np.float64)
     close = 100.0 + np.sin(index * 0.11) * 4.0 + index * 0.02
@@ -44,7 +41,53 @@ def _market(size: int = 128):
 
 
 def test_available_libraries_are_advertised():
-    assert finkit.available_factor_libraries() == ["alpha158", "worldquant101"]
+    assert finkit.available_factor_libraries() == [
+        "alpha158",
+        "amihud",
+        "gtja_alpha191",
+    ]
+
+
+def test_amihud_catalog_calculates_rolling_illiquidity_from_dollar_volume():
+    library = finkit.factor_library("amihud")
+    assert library.names() == ["ILLIQ_21D", "ILLIQ_252D"]
+    assert library.expression("ILLIQ_21D") == "AMIHUD(RETURNS, DOLLAR_VOLUME, 21)"
+
+    close = np.array([100.0, 110.0, 99.0, 118.8], dtype=np.float64)
+    dollar_volume = np.array([100.0, 100.0, 0.0, 200.0], dtype=np.float64)
+    values = finkit.evaluate_panel_formula(
+        "AMIHUD(RETURNS, DOLLAR_VOLUME, 2)",
+        np.arange(close.size, dtype=np.int64),
+        ["AAA"],
+        {
+            "close": np.ascontiguousarray(close.reshape(-1, 1)),
+            "dollar_volume": np.ascontiguousarray(dollar_volume.reshape(-1, 1)),
+        },
+    )
+
+    assert values.shape == (4, 1)
+    assert np.isnan(values[0, 0])
+    np.testing.assert_allclose(values[1:, 0], [0.001, 0.001, 0.001])
+
+
+def test_amihud_named_21_day_factor_uses_panel_close_and_dollar_volume():
+    library = finkit.factor_library("amihud")
+    close = np.array([100.0] + [101.0] * 21, dtype=np.float64).reshape(-1, 1)
+    dollar_volume = np.full_like(close, 100.0)
+
+    values = library.evaluate_panel(
+        "ILLIQ_21D",
+        np.arange(close.shape[0], dtype=np.int64),
+        ["AAA"],
+        {
+            "close": np.ascontiguousarray(close),
+            "dollar_volume": np.ascontiguousarray(dollar_volume),
+        },
+    )
+
+    assert values.shape == (22, 1)
+    assert np.isnan(values[:20]).all()
+    assert values[20, 0] == pytest.approx(0.000005)
 
 
 def test_alpha360_feature_set_has_stable_qlib_shape_and_column_order():
@@ -74,6 +117,42 @@ def test_alpha360_feature_set_has_stable_qlib_shape_and_column_order():
     assert values[61, 59] == 1.0
     assert values[61, 60] == pytest.approx(market["open"][2] / close[61])
     assert values[61, -1] == pytest.approx(1.0)
+
+
+def test_alpha360_all_cells_match_the_qlib_reference_equations():
+    feature_set = finkit.feature_set("alpha360")
+    index = np.arange(73, dtype=np.float64)
+    close = 100.0 + np.sin(index * 0.071) * 7.0 + index * 0.03
+    market = {
+        "open": close * (1.0 + np.cos(index * 0.13) * 0.004),
+        "high": close * 1.012,
+        "low": close * 0.988,
+        "close": close,
+        "vwap": close * (1.0 + np.sin(index * 0.19) * 0.002),
+        "volume": 1_000.0 + index * 17.0 + np.cos(index * 0.11) * 23.0,
+    }
+
+    actual = feature_set.evaluate(**market)
+    expected = np.full((len(index), 360), np.nan, dtype=np.float64)
+    column = 0
+    # Qlib's Alpha360 contract is Ref(field, lag) / current base field.
+    # Construct every shifted reference in NumPy independently of the Rust
+    # row-major matrix writer, including all 60 lags for every group.
+    for group in ("close", "open", "high", "low", "vwap", "volume"):
+        denominator = market["volume"] if group == "volume" else market["close"]
+        values = market[group]
+        for lag in range(59, -1, -1):
+            shifted = np.full(len(index), np.nan, dtype=np.float64)
+            if lag == 0:
+                shifted[:] = values
+            else:
+                shifted[lag:] = values[:-lag]
+            expected[:, column] = shifted / (
+                denominator + 1e-12 if group == "volume" else denominator
+            )
+            column += 1
+
+    np.testing.assert_array_equal(actual, expected)
 
 
 def test_alpha158_feature_set_returns_q_lib_ordered_matrix():
@@ -141,76 +220,43 @@ def test_one_line_lookup_returns_the_library():
     assert library.names() == sorted(set(library.names()))
 
 
-def test_worldquant101_exposes_the_computable_subset():
-    library = finkit.factor_library("worldquant101")
+def test_gtja_alpha191_is_exposed_as_a_panel_only_catalog():
+    library = finkit.factor_library("gtja_alpha191")
 
-    assert len(library) == WORLDQUANT101_FACTORS
-    # This repository has a 71-entry transcription: 17 translated formulas and
-    # 54 entries marked as needing cross-sectional operators. Thirty numbers
-    # are absent from the transcription; they are not claimed to be undefined
-    # by the paper.
-    #
-    # `Alpha101` is computable — it is `(close - open) / ((high - low) + 0.001)`,
-    # entirely single-instrument — so the absent example has to be one that
-    # genuinely needs the universe. `Alpha99` ranks a correlation across
-    # instruments on one date, which is the blocking case.
-    assert "Alpha6" in library
-    assert "Alpha101" in library
-    assert "Alpha99" not in library
+    assert library.name == "gtja_alpha191"
+    assert len(library) == 185
+    withheld = {"Alpha13", "Alpha38", "Alpha86", "Alpha107", "Alpha114", "Alpha120"}
+    assert set(library.names()) == {
+        f"Alpha{number}" for number in range(1, 192)
+    } - withheld
+    assert library.panel_only_names() == library.names()
 
-
-def test_panel_evaluation_preserves_time_and_symbol_axes():
-    library = finkit.factor_library("worldquant101")
-    time = np.arange(40, dtype=np.float64)
-    open_panel = np.column_stack(
-        [100.0 + time + np.sin(time / 2), 80.0 + time * 0.7 + np.cos(time / 3)]
+    time = np.arange(48, dtype=np.float64)
+    close = np.column_stack(
+        [80.0 + time + np.sin(time / 2), 100.0 + time * 0.6 + np.cos(time / 3)]
     )
-    volume_panel = np.column_stack(
-        [1000.0 + time * 3 + np.cos(time), 2000.0 + time * 4 + np.sin(time / 2)]
-    )
-    timestamps = np.arange(40, dtype=np.int64)
-    symbols = ["AAA", "BBB"]
-
-    panel_values = library.evaluate_panel(
-        "Alpha6",
-        timestamps,
-        symbols,
+    values = library.evaluate_panel(
+        "Alpha1",
+        np.arange(time.size, dtype=np.int64),
+        ["AAA", "BBB"],
         {
-            "open": np.ascontiguousarray(open_panel),
-            "volume": np.ascontiguousarray(volume_panel),
+            "open": np.ascontiguousarray(close * 0.998),
+            "close": np.ascontiguousarray(close),
+            "volume": np.ascontiguousarray(close * 100.0 + 1000.0),
         },
     )
-
-    assert panel_values.dtype == np.float64
-    assert panel_values.shape == (40, 2)
-    np.testing.assert_allclose(
-        panel_values[:, 0],
-        library.evaluate(
-            "Alpha6",
-            open=np.ascontiguousarray(open_panel[:, 0]),
-            volume=np.ascontiguousarray(volume_panel[:, 0]),
-        ),
-        equal_nan=True,
-    )
-    np.testing.assert_allclose(
-        panel_values[:, 1],
-        library.evaluate(
-            "Alpha6",
-            open=np.ascontiguousarray(open_panel[:, 1]),
-            volume=np.ascontiguousarray(volume_panel[:, 1]),
-        ),
-        equal_nan=True,
-    )
+    assert values.shape == close.shape
+    assert values.dtype == np.float64
 
 
 def test_panel_evaluation_rejects_mismatched_axis_shape():
-    library = finkit.factor_library("worldquant101")
+    library = finkit.factor_library("gtja_alpha191")
     with pytest.raises(ValueError, match="shape"):
         library.evaluate_panel(
-            "Alpha6",
+            "Alpha1",
             np.array([1, 2], dtype=np.int64),
             ["AAA", "BBB"],
-            {"open": np.ones((2, 1), dtype=np.float64)},
+            {"close": np.ones((2, 1), dtype=np.float64)},
         )
 
 
@@ -336,6 +382,8 @@ def test_the_registry_is_the_union_of_the_libraries_and_the_demo_factors():
 
     assert len(names) == SHIPPED_REGISTRY_FACTORS
     assert len(names) == len(set(names)), "registry names must be unique"
-    # One from each source: a demo factor, Alpha158, and WorldQuant.
-    for name in ["momentum_5", "MA20", "Alpha6"]:
+    # The registry contains one-series demo and Alpha158 factors. Panel-only
+    # catalogs are intentionally excluded from this one-series registry.
+    for name in ["momentum_5", "MA20"]:
         assert name in names
+    assert not any(name.startswith("Alpha") for name in names)

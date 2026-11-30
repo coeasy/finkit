@@ -1002,9 +1002,8 @@ pub fn dema(input: &[f64], period: usize) -> Result<Array1<f64>> {
 
 /// Compute DEMA directly into a caller-owned buffer.
 ///
-/// The first EMA still needs one scratch buffer, but the final DEMA values are
-/// written directly to `output`, avoiding the result allocation and copy at
-/// native language-binding boundaries.
+/// The final DEMA values are written directly to `output`, avoiding the result
+/// allocation and copy at native language-binding boundaries.
 pub fn dema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()> {
     if period == 0 {
         return Err(TaError::InvalidParameter {
@@ -1027,9 +1026,8 @@ pub fn dema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let one_k = 1.0 - k;
     let inv_p = 1.0 / period as f64;
 
-    output.fill(f64::NAN);
-
     if len <= s1 {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
@@ -1040,17 +1038,18 @@ pub fn dema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let mut e1 = sma1;
     let ema2_start = 2 * s1;
     if ema2_start >= len || len - s1 < period {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema1_seed = vec![0.0; period];
-    ema1_seed[0] = e1;
+    let mut ema1_seed_sum = e1;
     for offset in 1..period {
         e1 = input[s1 + offset] * k + e1 * one_k;
-        ema1_seed[offset] = e1;
+        ema1_seed_sum += e1;
     }
-    let sma2: f64 = simd_horizontal_sum(&ema1_seed) * inv_p;
+    let sma2 = ema1_seed_sum * inv_p;
     let mut e2 = sma2;
+    output[..ema2_start].fill(f64::NAN);
     output[ema2_start] = 2.0 * e1 - e2;
 
     for i in (ema2_start + 1)..len {
@@ -1110,9 +1109,8 @@ pub fn tema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let k = smoothing_factor(period);
     let one_k = 1.0 - k;
     let inv_p = 1.0 / period as f64;
-    output.fill(f64::NAN);
-
     if len <= s1 {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
@@ -1122,32 +1120,32 @@ pub fn tema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let mut e1 = sma1;
     let ema2_start = 2 * s1;
     if len - s1 < period {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema1_seed = vec![0.0; period];
-    ema1_seed[0] = e1;
+    let mut ema1_seed_sum = e1;
     for offset in 1..period {
         e1 = input[s1 + offset] * k + e1 * one_k;
-        ema1_seed[offset] = e1;
+        ema1_seed_sum += e1;
     }
-    let sma2: f64 = simd_horizontal_sum(&ema1_seed) * inv_p;
+    let sma2 = ema1_seed_sum * inv_p;
     let mut e2 = sma2;
     let ema3_start = 3 * s1;
     if len - ema2_start < period {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema2_seed = vec![0.0; period];
-    ema2_seed[0] = e2;
+    let mut ema2_seed_sum = e2;
     for offset in 1..period {
         e1 = input[ema2_start + offset] * k + e1 * one_k;
         e2 = e1 * k + e2 * one_k;
-        ema2_seed[offset] = e2;
+        ema2_seed_sum += e2;
     }
-    let sma3: f64 = simd_horizontal_sum(&ema2_seed) * inv_p;
-    let mut e3 = sma3;
+    let mut e3 = ema2_seed_sum * inv_p;
 
+    output[..ema3_start].fill(f64::NAN);
     output[ema3_start] = 3.0 * e1 - 3.0 * e2 + e3;
 
     for i in (ema3_start + 1)..len {
@@ -1829,19 +1827,37 @@ pub fn hma(input: &[f64], period: usize) -> Result<Array1<f64>> {
     // intermediate arrays. Preserve the established path for non-finite input
     // and for overflow/NaN intermediates, whose recovery semantics are more
     // involved than the finite fast path.
-    if input.iter().all(|value| value.is_finite()) {
-        if let Some(result) = hma_fused_finite(input, period) {
-            return Ok(result);
-        }
+    let safe_limit = f64::MAX / (4.0 * period as f64 * period as f64);
+    if input.len() < 8_192 {
+        return match hma_fused_finite(input, period, Some(safe_limit)) {
+            Some(output) => Ok(output),
+            None => hma_materialized(input, period),
+        };
+    }
+
+    // The scalar finite/range scan used to be a second serial pass over every
+    // HMA input. Use the shared AVX2 reduction for longer series; it validates
+    // finiteness and computes the overflow bound in the same pass.
+    let max_abs = crate::math::simd_ops::simd_max_abs_finite(input).unwrap_or(f64::INFINITY);
+    if max_abs <= safe_limit {
+        return Ok(hma_fused_finite(input, period, None).expect("prevalidated finite HMA input"));
     }
     hma_materialized(input, period)
 }
 
-fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
+fn hma_fused_finite(input: &[f64], period: usize, safe_limit: Option<f64>) -> Option<Array1<f64>> {
     let half_period = period / 2;
     let sqrt_period = (period as f64).sqrt() as usize;
     let len = input.len();
     let first_hma = period - 1 + sqrt_period - 1;
+    if let Some(limit) = safe_limit {
+        if input[..period]
+            .iter()
+            .any(|value| !value.is_finite() || value.abs() > limit)
+        {
+            return None;
+        }
+    }
     if first_hma >= len {
         return Some(Array1::from_vec(vec![f64::NAN; len]));
     }
@@ -1866,46 +1882,64 @@ fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
     let mut half_value = half_wma.advance(input, first_index);
     let full_value = full_wma.finish_first(input, first_index);
     let first_difference = 2.0 * half_value - full_value;
-    if !half_value.is_finite() || !full_value.is_finite() || !first_difference.is_finite() {
-        return None;
-    }
     final_values[0] = first_difference;
     final_sum = first_difference;
     final_weighted_sum = first_difference;
 
-    let mut output = Vec::with_capacity(len);
-    output.resize(first_index, f64::NAN);
+    let mut output = Vec::<std::mem::MaybeUninit<f64>>::with_capacity(len);
+    // SAFETY: the prefix and every remaining output slot are written before
+    // the vector is converted back into initialized `f64` values.
+    unsafe { output.set_len(len) };
+    for value in &mut output[..first_index] {
+        value.write(f64::NAN);
+    }
+    let output_ptr = output.as_mut_ptr();
     if sqrt_period == 1 {
-        output.push(final_weighted_sum * inv_final_weight_sum);
+        unsafe {
+            output_ptr
+                .add(first_index)
+                .write(std::mem::MaybeUninit::new(
+                    final_weighted_sum * inv_final_weight_sum,
+                ))
+        };
     } else {
-        output.push(f64::NAN);
+        unsafe {
+            output_ptr
+                .add(first_index)
+                .write(std::mem::MaybeUninit::new(f64::NAN))
+        };
     }
 
     for index in first_index + 1..=first_hma {
+        if safe_limit.is_some_and(|limit| !input[index].is_finite() || input[index].abs() > limit) {
+            return None;
+        }
         half_value = half_wma.advance(input, index);
         let full_value = full_wma.advance(input, index);
         let difference = 2.0 * half_value - full_value;
-        if !half_value.is_finite() || !full_value.is_finite() || !difference.is_finite() {
-            return None;
-        }
         final_values[final_count] = difference;
         final_sum += difference;
         final_weighted_sum += difference * (final_count + 1) as f64;
         final_count += 1;
-        output.push(if index == first_hma {
+        let value = if index == first_hma {
             final_weighted_sum * inv_final_weight_sum
         } else {
             f64::NAN
-        });
+        };
+        unsafe {
+            output_ptr
+                .add(index)
+                .write(std::mem::MaybeUninit::new(value))
+        };
     }
 
     for index in first_hma + 1..len {
+        if safe_limit.is_some_and(|limit| !input[index].is_finite() || input[index].abs() > limit) {
+            return None;
+        }
         half_value = half_wma.advance(input, index);
         let full_value = full_wma.advance(input, index);
         let difference = 2.0 * half_value - full_value;
-        if !half_value.is_finite() || !full_value.is_finite() || !difference.is_finite() {
-            return None;
-        }
         let old = final_values[final_oldest];
         final_weighted_sum += sqrt_period as f64 * difference - final_sum;
         final_sum += difference - old;
@@ -1915,12 +1949,21 @@ fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
             final_oldest = 0;
         }
         let result = final_weighted_sum * inv_final_weight_sum;
-        if !result.is_finite() {
-            return None;
-        }
-        output.push(result);
+        unsafe {
+            output_ptr
+                .add(index)
+                .write(std::mem::MaybeUninit::new(result))
+        };
     }
-    Some(Array1::from_vec(output))
+    let mut output = std::mem::ManuallyDrop::new(output);
+    let pointer = output.as_mut_ptr().cast::<f64>();
+    let len = output.len();
+    let capacity = output.capacity();
+    // SAFETY: this function initialized the warm-up prefix and every output
+    // index from `first_index` onward before converting the allocation.
+    Some(Array1::from_vec(unsafe {
+        Vec::from_raw_parts(pointer, len, capacity)
+    }))
 }
 
 fn hma_materialized(input: &[f64], period: usize) -> Result<Array1<f64>> {
@@ -2937,6 +2980,46 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn test_hma_short_guarded_fallback_matches_materialized() {
+        let source = (0..256)
+            .map(|index| {
+                let x = index as f64;
+                (x * 0.013).sin() * 17.0 + (x * 0.0031).cos() * 4.0 + x * 0.0007
+            })
+            .collect::<Vec<_>>();
+        for exceptional in [f64::NAN, f64::MAX * 0.5] {
+            let mut input = source.clone();
+            input[150] = exceptional;
+            let actual = hma(&input, 20).unwrap();
+            let expected = hma_materialized(&input, 20).unwrap();
+            for (index, (actual, expected)) in actual.iter().zip(expected.iter()).enumerate() {
+                assert_eq!(
+                    actual.to_bits(),
+                    expected.to_bits(),
+                    "exceptional={exceptional}, index={index}, actual={actual}, expected={expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_simd_max_abs_finite_rejects_non_finite_values() {
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[-4.0, 1.5, 3.0, -2.0, 0.0]),
+            Some(4.0)
+        );
+        assert_eq!(crate::math::simd_ops::simd_max_abs_finite(&[]), Some(0.0));
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[1.0, f64::NAN]),
+            None
+        );
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[1.0, f64::INFINITY]),
+            None
+        );
     }
 
     #[test]

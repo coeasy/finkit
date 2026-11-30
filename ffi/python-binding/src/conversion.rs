@@ -123,7 +123,10 @@ pub fn formula_error_to_pyerr(e: FormulaError) -> PyErr {
     }
 }
 
-pub const PY_GIL_RELEASE_THRESHOLD: usize = 16_384;
+// Releasing/reacquiring Python's GIL is measurable even for 1M-point
+// single-threaded indicator calls. Keep the standard batch sizes local; very
+// large arrays still run without the GIL so other Python threads can progress.
+pub const PY_GIL_RELEASE_THRESHOLD: usize = 1_048_576;
 
 fn run_sized<T, F>(py: Python<'_>, input_len: usize, calculate: F) -> PyResult<T>
 where

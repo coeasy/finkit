@@ -78,6 +78,7 @@
 
 use crate::factors::builtin::FactorLibrary;
 use crate::factors::{FactorDirection, FactorError};
+use std::sync::OnceLock;
 
 /// Number of factors, pinned so a dropped entry is a test failure rather than a
 /// smaller library.
@@ -260,6 +261,11 @@ pub const EXPRESSIONS: &[(&str, &str)] = &[
 /// That would be a defect in this module rather than in the caller, which is why
 /// it is reported with the factor name instead of being skipped.
 pub fn library() -> Result<FactorLibrary, FactorError> {
+    static LIBRARY: OnceLock<Result<FactorLibrary, FactorError>> = OnceLock::new();
+    LIBRARY.get_or_init(build_library).clone()
+}
+
+fn build_library() -> Result<FactorLibrary, FactorError> {
     let entries: Vec<(&str, &str, FactorDirection)> = EXPRESSIONS
         .iter()
         .map(|(name, expression)| (*name, *expression, FactorDirection::Neutral))

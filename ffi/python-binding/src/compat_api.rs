@@ -12,8 +12,22 @@ use pyo3::prelude::*;
 use std::mem::MaybeUninit;
 
 pub const NUMPY_DIRECT_NAMES: &[&str] = &[
+    "acos",
     "add",
+    "adr",
+    "asin",
+    "atan",
+    "ceil",
+    "cos",
+    "cosh",
+    "cvi",
     "div",
+    "er",
+    "exp",
+    "floor",
+    "hma",
+    "ln",
+    "log10",
     "max",
     "min",
     "minmax",
@@ -26,6 +40,14 @@ pub const NUMPY_DIRECT_NAMES: &[&str] = &[
     "pvt",
     "marketfi",
     "wad",
+    "sin",
+    "sinh",
+    "sqrt",
+    "stochrsi",
+    "tan",
+    "tanh",
+    "ultosc",
+    "vortex",
     "cdl2crows",
     "cdl3blackcrows",
     "cdl3inside",
@@ -414,8 +436,7 @@ macro_rules! hlc_period_two_outputs {
             let high = high.as_slice().map_err(value_error)?;
             let low = low.as_slice().map_err(value_error)?;
             let close = close.as_slice().map_err(value_error)?;
-            let result = py
-                .detach(|| $kernel(high, low, close, timeperiod))
+            let result = run_kernel(py, close.len(), || $kernel(high, low, close, timeperiod))
                 .map_err(value_error)?;
             Ok((
                 PyArray1::from_vec(py, result.bullpower.into_raw_vec()),
@@ -487,8 +508,7 @@ macro_rules! unary_transform {
             real: PyReadonlyArray1<'py, f64>,
         ) -> PyResult<Bound<'py, PyArray1<f64>>> {
             let real = real.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(real))
+            let values = run_kernel(py, real.len(), || $kernel(real))
                 .map_err(value_error)?
                 .into_raw_vec();
             Ok(PyArray1::from_vec(py, values))

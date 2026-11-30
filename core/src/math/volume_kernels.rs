@@ -23,15 +23,24 @@ fn validate_same_len(name: &'static str, expected: usize, actual: usize) -> Resu
 
 /// Compute On-Balance Volume directly into `output`.
 ///
-/// OBV is a serial prefix recurrence. Keep the canonical fused scalar loop for
-/// the installed-wheel path; materializing a SIMD prefix scan is slower on
-/// the target benchmark sizes.
+/// OBV is a serial prefix recurrence. Long x86_64 inputs use a fused AVX2 prefix
+/// scan to avoid scratch allocation and a second pass; shorter inputs stay on
+/// the fused scalar loop.
 #[inline]
 pub fn obv_into(close: &[f64], volume: &[f64], output: &mut [f64]) -> Result<()> {
     validate_same_len("volume", close.len(), volume.len())?;
     validate_same_len("output", close.len(), output.len())?;
     if close.is_empty() {
         return Err(TaError::EmptyInput);
+    }
+
+    // The four-lane prefix kernel avoids a second delta/scratch pass on long
+    // inputs. Keep shorter inputs on the fused scalar recurrence, where SIMD
+    // setup costs more than it saves.
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if close.len() >= 262_144 && std::is_x86_feature_detected!("avx2") {
+        unsafe { obv_fused_avx2(close, volume, output) };
+        return Ok(());
     }
 
     unsafe {
@@ -96,6 +105,68 @@ pub fn obv_into(close: &[f64], volume: &[f64], output: &mut [f64]) -> Result<()>
     Ok(())
 }
 
+/// Fused four-row OBV prefix scan for long x86_64 inputs.
+///
+/// Each AVX2 vector contains four signed volume changes. Two shuffle/add steps
+/// form its inclusive prefix, then the preceding block's scalar total is added
+/// before the values are stored. Close comparisons are ordered, so NaN close
+/// values produce no direction change just like the scalar recurrence.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn obv_fused_avx2(close: &[f64], volume: &[f64], output: &mut [f64]) {
+    use std::arch::x86_64::*;
+
+    // SAFETY: the caller checks equal, non-empty slice lengths and dispatches
+    // only when AVX2 is available. The vector loop advances in four-row blocks
+    // with a bound of `i + 4 <= len`; the scalar tail stays below `len`.
+    unsafe {
+        let len = close.len();
+        let close_ptr = close.as_ptr();
+        let volume_ptr = volume.as_ptr();
+        let output_ptr = output.as_mut_ptr();
+        let zero = _mm256_setzero_pd();
+        let sign_bit = _mm256_set1_pd(-0.0);
+        let mut acc = *volume_ptr;
+        *output_ptr = acc;
+
+        let mut i = 1usize;
+        while i + 4 <= len {
+            let current = _mm256_loadu_pd(close_ptr.add(i));
+            let previous = _mm256_loadu_pd(close_ptr.add(i - 1));
+            let volumes = _mm256_loadu_pd(volume_ptr.add(i));
+            let rising = _mm256_cmp_pd(current, previous, _CMP_GT_OS);
+            let falling = _mm256_cmp_pd(current, previous, _CMP_LT_OS);
+            let increase = _mm256_and_pd(volumes, rising);
+            let decrease = _mm256_and_pd(_mm256_xor_pd(volumes, sign_bit), falling);
+            let changes = _mm256_or_pd(increase, decrease);
+
+            let shifted_one = _mm256_permute4x64_pd(changes, 0x90);
+            let shifted_one = _mm256_blend_pd(shifted_one, zero, 0b0001);
+            let partial = _mm256_add_pd(changes, shifted_one);
+            let shifted_two = _mm256_permute4x64_pd(partial, 0x40);
+            let shifted_two = _mm256_blend_pd(shifted_two, zero, 0b0011);
+            let prefix = _mm256_add_pd(_mm256_add_pd(partial, shifted_two), _mm256_set1_pd(acc));
+            _mm256_storeu_pd(output_ptr.add(i), prefix);
+
+            let upper = _mm256_extractf128_pd(prefix, 1);
+            acc = _mm_cvtsd_f64(_mm_unpackhi_pd(upper, upper));
+            i += 4;
+        }
+
+        while i < len {
+            let current = *close_ptr.add(i);
+            let previous = *close_ptr.add(i - 1);
+            if current > previous {
+                acc += *volume_ptr.add(i);
+            } else if current < previous {
+                acc -= *volume_ptr.add(i);
+            }
+            *output_ptr.add(i) = acc;
+            i += 1;
+        }
+    }
+}
+
 /// Allocate an OBV result without first clearing a buffer that the recurrence
 /// overwrites completely. Errors remain recoverable because `MaybeUninit` is
 /// dropped before it is converted to an initialized `Vec<f64>`.
@@ -147,8 +218,18 @@ pub fn ad_into(
 
 /// Allocating A/D wrapper sharing the canonical runtime dispatcher.
 pub fn ad(high: &[f64], low: &[f64], close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
-    let mut output = vec![0.0; high.len()];
-    ad_into(high, low, close, volume, &mut output)?;
+    let len = high.len();
+    validate_same_len("low", len, low.len())?;
+    validate_same_len("close", len, close.len())?;
+    validate_same_len("volume", len, volume.len())?;
+    if len == 0 {
+        return Err(TaError::EmptyInput);
+    }
+
+    // The dispatcher writes every result slot. Avoid zeroing a full output
+    // buffer immediately before that complete overwrite on large inputs.
+    let mut output = crate::utils::uninit_output(len);
+    crate::math::simd_ops::simd_ad_line(high, low, close, volume, &mut output);
     Ok(Array1::from_vec(output))
 }
 
@@ -387,6 +468,40 @@ mod tests {
         let mut out = [0.0; 4];
         obv_into(&close, &volume, &mut out).unwrap();
         assert_eq!(obv(&close, &volume).unwrap().as_slice().unwrap(), &out);
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    #[test]
+    fn long_obv_fused_prefix_matches_scalar_reference() {
+        let len = 262_145;
+        let mut close: Vec<f64> = (0..len)
+            .map(|i| 100.0 + (i as f64 * 0.017).sin() + (i as f64 * 0.0001))
+            .collect();
+        let volume: Vec<f64> = (0..len).map(|i| 1_000.0 + (i % 31) as f64 * 17.0).collect();
+        close[1_024] = close[1_023];
+        close[4_096] = f64::NAN;
+
+        let mut expected = vec![0.0; len];
+        let mut acc = volume[0];
+        expected[0] = acc;
+        for i in 1..len {
+            if close[i] > close[i - 1] {
+                acc += volume[i];
+            } else if close[i] < close[i - 1] {
+                acc -= volume[i];
+            }
+            expected[i] = acc;
+        }
+
+        let mut actual = vec![0.0; len];
+        obv_into(&close, &volume, &mut actual).unwrap();
+        for (index, (left, right)) in actual.iter().zip(expected.iter()).enumerate() {
+            let tolerance = right.abs() * 1e-12 + 1e-8;
+            assert!(
+                (left - right).abs() <= tolerance,
+                "OBV mismatch at {index}: got {left}, expected {right}, tolerance {tolerance}"
+            );
+        }
     }
 
     #[cfg(feature = "rayon")]

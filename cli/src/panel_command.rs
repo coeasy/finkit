@@ -73,9 +73,11 @@ pub(super) fn run(
         .map_err(|error| error.to_string())?;
         library.evaluate_panel(factor_name.expect("validated factor name"), &panel)
     } else {
-        let library =
-            finkit::factors::builtin::factor_library(library_name.unwrap_or("worldquant101"))
-                .map_err(|error| error.to_string())?;
+        let library_name = library_name.ok_or_else(|| {
+            "provide --library when selecting a built-in factor with --factor".to_string()
+        })?;
+        let library = finkit::factors::builtin::factor_library(library_name)
+            .map_err(|error| error.to_string())?;
         library.evaluate_panel(factor_name.expect("validated factor name"), &panel)
     }
     .map_err(|error| error.to_string())?;
