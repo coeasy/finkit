@@ -1,0 +1,167 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "ACOS",
+    "ADD",
+    "ASIN",
+    "ATAN",
+    "COS",
+    "DIV",
+    "EXP",
+    "LN",
+    "LOG10",
+    "MULT",
+    "SIN",
+    "SINH",
+    "SUB",
+    "TAN"
+  ],
+  "sizes": [
+    1000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 4.236750000000001,
+      "candidate_median_us": 4.191,
+      "candidate_latency_reduction": 0.014800304685672061,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9515379898371417,
+      "name": "ACOS"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 0.50875,
+      "candidate_median_us": 0.46625000000000005,
+      "candidate_latency_reduction": 0.08067857142857138,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.932021814030203,
+      "name": "ADD"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 4.69725,
+      "candidate_median_us": 4.6215,
+      "candidate_latency_reduction": 0.017616547170328678,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.969331626442838,
+      "name": "ASIN"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 3.2800000000000002,
+      "candidate_median_us": 3.22425,
+      "candidate_latency_reduction": 0.017584576047557532,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9927924542341537,
+      "name": "ATAN"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 3.5077499999999997,
+      "candidate_median_us": 3.458,
+      "candidate_latency_reduction": 0.013758980256189268,
+      "candidate_faster_rounds": 18,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0182608791555066,
+      "name": "COS"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 0.6165,
+      "candidate_median_us": 0.5842499999999999,
+      "candidate_latency_reduction": 0.05364378783559448,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.9523818638522674,
+      "name": "DIV"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 2.617,
+      "candidate_median_us": 2.575,
+      "candidate_latency_reduction": 0.017687186971835134,
+      "candidate_faster_rounds": 18,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.990573043913933,
+      "name": "EXP"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 3.2504999999999997,
+      "candidate_median_us": 3.16125,
+      "candidate_latency_reduction": 0.01749079985059976,
+      "candidate_faster_rounds": 15,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9452681320894132,
+      "name": "LN"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 3.3672500000000003,
+      "candidate_median_us": 3.33925,
+      "candidate_latency_reduction": 0.008829307170785228,
+      "candidate_faster_rounds": 15,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9474953195673844,
+      "name": "LOG10"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 0.51,
+      "candidate_median_us": 0.4655,
+      "candidate_latency_reduction": 0.07745609302883166,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9426141554576621,
+      "name": "MULT"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 3.60275,
+      "candidate_median_us": 3.56575,
+      "candidate_latency_reduction": 0.01257658259164185,
+      "candidate_faster_rounds": 16,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9789844987467569,
+      "name": "SIN"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 7.0825,
+      "candidate_median_us": 7.046250000000001,
+      "candidate_latency_reduction": 0.004106071081955487,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9989000435104199,
+      "name": "SINH"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 0.5135000000000001,
+      "candidate_median_us": 0.47025,
+      "candidate_latency_reduction": 0.07916030209222674,
+      "candidate_faster_rounds": 18,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9340080980982017,
+      "name": "SUB"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 5.9190000000000005,
+      "candidate_median_us": 5.90225,
+      "candidate_latency_reduction": 0.004032463867764791,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0047959252500531,
+      "name": "TAN"
+    }
+  ]
+}

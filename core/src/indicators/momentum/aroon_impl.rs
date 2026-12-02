@@ -111,19 +111,18 @@ pub struct AroonResult {
 /// let result = indicators::aroon(&high, &low, 5).unwrap();
 /// assert_eq!(result.aroon_up.len(), 10);
 /// ```
-/// Cached-age arg-extreme of the trailing window, shared by `AROON`,
-/// `AROON_UP`/`AROON_DOWN` and `AROONOSC`.
+/// Cached-age fallback for trailing windows outside the fixed-capacity deque
+/// range, shared by `AROON`, `AROON_UP`/`AROON_DOWN` and `AROONOSC`.
 ///
 /// The tracker stores the extreme's age rather than its absolute index. The
 /// window always ends at the current bar, so that age is exactly the offset
 /// `AROON` scales; for `AROONOSC`, the current index cancels and only the two
 /// ages' difference is needed.
 ///
-/// This cached-extreme strategy does one comparison per bar while the cached
-/// extreme stays inside `[i - period, i]`, then rescans at most `period + 1`
-/// bars when it leaves. The public two-leg and oscillator APIs use this path.
-/// Single-leg formula calls use a fixed-capacity monotone deque for common
-/// periods; its extra queue maintenance lost on the public OHLCV benchmark.
+/// For periods outside 7..32, this strategy tracks the current extreme's age
+/// and rescans the active window when that extreme expires. Common periods use
+/// a fixed-capacity monotone deque instead, giving all public AROON entry points
+/// amortized O(1) updates per row.
 #[derive(Clone, Copy)]
 pub(crate) struct ExtremeTracker<const WANT_MAX: bool> {
     extreme: f64,
@@ -223,14 +222,8 @@ pub fn aroon(high: &[f64], low: &[f64], period: usize) -> Result<AroonResult> {
 /// must be as long as `high`, and every slot is written (`NaN` where the
 /// contract has no value yet).
 ///
-/// Both legs advance in **one** loop. A per-leg helper run twice — one pass
-/// over `high`, then one over `low` — measured 21% slower than this shape on
-/// the 10,000-bar series even though the two forms execute the same number of
-/// comparisons: the second pass re-walks the index arithmetic and the branch
-/// skeleton for no second result.
-///
-/// The cached-age path serves both legs in one walk. Single-leg formula calls
-/// have their own measured deque path in `aroon_leg_into`.
+/// Both legs advance in **one** loop. Common periods use two fixed-capacity
+/// monotone deques; out-of-range periods fall back to cached-age trackers.
 #[inline]
 pub fn aroon_into(
     high: &[f64],
@@ -254,31 +247,52 @@ pub fn aroon_into(
     validate_input(high.len(), period + 1)?;
 
     let scale = 100.0 / period as f64;
-    let mut highs = ExtremeTracker::<true>::new();
-    let mut lows = ExtremeTracker::<false>::new();
-    // The `zip` walk over all four slices keeps `high[i]`, `low[i]` and the two
-    // output slots free of per-bar bounds checks. That is a property of this
-    // loop, not an explanation of the gap to C: §43.5 tested the bounds-check
-    // hypothesis directly on `LINREG_SLOPE` (index arithmetic against pointer
-    // cursors, same seeding, same allocation) and measured it at exactly
-    // 1.000x — LLVM had already elided the checks. Whatever still separates the
-    // `AROON`/`ADX`/`MAX`/`MIN` band from C, it is not the checks.
-    for (i, (((&high_bar, &low_bar), up_slot), down_slot)) in high
-        .iter()
-        .zip(low.iter())
-        .zip(aroon_up.iter_mut())
-        .zip(aroon_down.iter_mut())
-        .enumerate()
-    {
-        highs.advance(high, i, high_bar, period);
-        lows.advance(low, i, low_bar, period);
-        let (up, down) = if i >= period {
-            (highs.aroon(period, scale), lows.aroon(period, scale))
-        } else {
-            (f64::NAN, f64::NAN)
-        };
-        *up_slot = up;
-        *down_slot = down;
+    if (AROON_DEQUE_MIN_PERIOD..AROON_DEQUE_CAPACITY).contains(&period) {
+        let mut highs = MonotonicIndexDeque::new();
+        let mut lows = MonotonicIndexDeque::new();
+        for (i, (((_high_bar, _low_bar), up_slot), down_slot)) in high
+            .iter()
+            .zip(low.iter())
+            .zip(aroon_up.iter_mut())
+            .zip(aroon_down.iter_mut())
+            .enumerate()
+        {
+            let first_valid = i.saturating_sub(period);
+            advance_monotonic_deque::<true>(high, i, first_valid, &mut highs);
+            advance_monotonic_deque::<false>(low, i, first_valid, &mut lows);
+            if i >= period {
+                *up_slot = highs
+                    .front()
+                    .map_or(f64::NAN, |idx| (period - (i - idx)) as f64 * scale);
+                *down_slot = lows
+                    .front()
+                    .map_or(f64::NAN, |idx| (period - (i - idx)) as f64 * scale);
+            } else {
+                *up_slot = f64::NAN;
+                *down_slot = f64::NAN;
+            }
+        }
+    } else {
+        let mut highs = ExtremeTracker::<true>::new();
+        let mut lows = ExtremeTracker::<false>::new();
+        // Keep the cached-age path for periods beyond the bounded deque capacity.
+        for (i, (((&high_bar, &low_bar), up_slot), down_slot)) in high
+            .iter()
+            .zip(low.iter())
+            .zip(aroon_up.iter_mut())
+            .zip(aroon_down.iter_mut())
+            .enumerate()
+        {
+            highs.advance(high, i, high_bar, period);
+            lows.advance(low, i, low_bar, period);
+            let (up, down) = if i >= period {
+                (highs.aroon(period, scale), lows.aroon(period, scale))
+            } else {
+                (f64::NAN, f64::NAN)
+            };
+            *up_slot = up;
+            *down_slot = down;
+        }
     }
     Ok(())
 }
@@ -366,21 +380,41 @@ pub fn aroonosc(high: &[f64], low: &[f64], period: usize) -> Result<Array1<f64>>
     //
     // Every slot is written, warm-up prefix included, which is what lets
     // `uninit_output` stand in for a full `NaN` fill — see its contract.
-    let mut highs = ExtremeTracker::<true>::new();
-    let mut lows = ExtremeTracker::<false>::new();
-    for (i, ((&high_bar, &low_bar), slot)) in high
-        .iter()
-        .zip(low.iter())
-        .zip(output.iter_mut())
-        .enumerate()
-    {
-        highs.advance(high, i, high_bar, period);
-        lows.advance(low, i, low_bar, period);
-        *slot = if i >= period && highs.found && lows.found {
-            (lows.age as isize - highs.age as isize) as f64 * scale
-        } else {
-            f64::NAN
-        };
+    if (AROON_DEQUE_MIN_PERIOD..AROON_DEQUE_CAPACITY).contains(&period) {
+        let mut highs = MonotonicIndexDeque::new();
+        let mut lows = MonotonicIndexDeque::new();
+        for (i, slot) in output.iter_mut().enumerate() {
+            let first_valid = i.saturating_sub(period);
+            advance_monotonic_deque::<true>(high, i, first_valid, &mut highs);
+            advance_monotonic_deque::<false>(low, i, first_valid, &mut lows);
+            *slot = if i >= period {
+                match (highs.front(), lows.front()) {
+                    (Some(high_idx), Some(low_idx)) => {
+                        (high_idx as isize - low_idx as isize) as f64 * scale
+                    }
+                    _ => f64::NAN,
+                }
+            } else {
+                f64::NAN
+            };
+        }
+    } else {
+        let mut highs = ExtremeTracker::<true>::new();
+        let mut lows = ExtremeTracker::<false>::new();
+        for (i, ((&high_bar, &low_bar), slot)) in high
+            .iter()
+            .zip(low.iter())
+            .zip(output.iter_mut())
+            .enumerate()
+        {
+            highs.advance(high, i, high_bar, period);
+            lows.advance(low, i, low_bar, period);
+            *slot = if i >= period && highs.found && lows.found {
+                (lows.age as isize - highs.age as isize) as f64 * scale
+            } else {
+                f64::NAN
+            };
+        }
     }
     Ok(Array1::from(output))
 }

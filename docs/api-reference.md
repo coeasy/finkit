@@ -813,27 +813,115 @@ and `cross_down`, plus the threshold operators `threshold` / `between` / `clip`.
 
 ```python
 alpha158 = ta.factor_library("alpha158")        # 158 factors
-wq101    = ta.factor_library("worldquant101")   # 17 factors
+gtja191  = ta.factor_library("gtja_alpha191")    # 191 experimental panel factors
+liquidity = ta.factor_library("classic_liquidity")  # Amihud, Roll, Corwin–Schultz proxies
 ```
 
 `factor_library(name)` takes **one required argument**. The available names are
-`alpha158` (158 factors) and `worldquant101` (17 factors); any other value
-raises `unknown factor library ...; available: ["alpha158", "worldquant101"]`.
+`alpha158` (158 factors), `amihud` (21/252-session illiquidity panel signals),
+`classic_fundamental` (accrual, gross profitability, asset growth, and share issuance
+characteristic proxies), `classic_liquidity` (Amihud, Roll and Corwin–Schultz daily proxies),
+`classic_momentum` (momentum, reversal and 52-week-high daily proxies),
+`classic_value` (point-in-time book-to-market and four price-yield ratios),
+and `gtja_alpha191` (191 experimental panel factors); any other value raises
+`unknown factor library ...; available: ["alpha158", "amihud", "classic_fundamental", "classic_liquidity", "classic_momentum", "classic_risk", "classic_value", "gtja_alpha191"]`.
+The WorldQuant 101 formula set is excluded while redistribution rights remain
+unconfirmed; see the [WQ101 notice](NOTICE-WQ101.md).
+
+`factor_catalog()` returns a schema-versioned inventory of installed feature
+sets, factor libraries, portfolio models, and dataset connectors. IDs are
+namespaced by kind (for example, `feature_set/alpha360` and
+`factor_library/classic_liquidity`); entries include callability, required fields,
+source links, and data-term notes. The inventory omits formula text and raw
+dataset contents.
+
+The `classic_fundamental` panel catalog contains `ACCRUALS_ROA`,
+`GROSS_PROFITABILITY`, `ASSET_GROWTH`, and `SHARE_ISSUANCE_1Y`. Caller-provided
+statement fields must be aligned by public availability date; prior-period
+fields must refer to the comparable fiscal period. The formulas are signal
+proxies and do not fetch financial statements, infer filing dates, or reproduce
+the original papers' portfolio formation. See Sloan's [accruals study](https://ssrn.com/abstract=2598),
+Novy-Marx on [gross profitability](https://doi.org/10.1016/j.jfineco.2013.01.003),
+Cooper–Gulen–Schill on [asset growth](https://doi.org/10.1111/j.1540-6261.2008.01370.x),
+and Pontiff–Woodgate on [share issuance](https://doi.org/10.1111/j.1540-6261.2008.01335.x).
+The separate `classic_value` catalog exposes book-to-market, earnings-to-price,
+cash-flow-to-price, sales-to-price, and dividend yield from caller-supplied,
+point-in-time fields; it does not construct the Fama–French HML portfolio. See
+the [Fama–French factor definition](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/f-f_factors.html).
 
 It returns a `FactorLibrary`, which supports `len()` and `in` but is **not
 iterable and not subscriptable** — enumerate it with `names()`:
 
 ```python
-lib = ta.factor_library("worldquant101")
-len(lib)                      # 17
-lib.names()                   # ['Alpha101', 'Alpha12', 'Alpha21', ...]
-lib.describe("Alpha101")      # metadata, without evaluating
-lib.expression("Alpha101")    # the verbatim compiled expression
-lib.direction("Alpha101")     # preferred ranking direction
-lib.dependencies("Alpha101")  # external series, in the spelling evaluate() accepts
-lib.evaluate("Alpha101", ...) # one factor
-lib.evaluate_all(...)         # {name: ndarray}
+lib = ta.factor_library("gtja_alpha191")
+len(lib)                      # 191
+lib.names()                   # all names, ascending
+lib.describe("Alpha1")        # metadata, without evaluating
+lib.evaluate_panel("Alpha1", timestamps, symbols, fields)
 ```
+
+`evaluate_all(...)` is strict for single-series factors: it either evaluates
+the complete one-dimensional subset or raises a `ValueError` listing every
+factor and required field that is missing. Use `missing_series_inputs(names)`
+to preflight a call. If a deliberate subset is useful, `evaluate_available(...)`
+returns only computable factors and makes the partial behavior explicit. The
+panel batch method `evaluate_panel_all(...)` requires every registered factor's
+fields and does not silently omit formulas.
+
+### Portfolio factor-return models
+
+`factor_model(name)` selects a canonical return model independently of the
+single-security formula libraries. Pass aligned asset excess returns and the
+factor-return columns from the chosen source dataset:
+
+```python
+model = ta.factor_model("carhart4")
+fit = model.fit(asset_excess_returns, {
+    "mkt_rf": market_excess, "smb": size, "hml": value, "umd": momentum,
+})
+fit["exposures"]
+```
+
+Available presets are listed by `available_factor_models()` and
+`factor_model_catalog()`. The catalog includes Fama–French 3/5/6, Carhart 4,
+Hou–Xue–Zhang q/q⁵, China CH3/CH4, Pástor–Stambaugh 4-factor variants,
+Stambaugh–Yuan 4, and Fung–Hsieh 7-factor models. It estimates OLS exposures;
+it does not fetch factor datasets or build long-short portfolios. CH3/CH4
+require caller-supplied aligned `mkt/smb/vmg[/pmo]` returns and do not rebuild
+the China factor portfolios.
+
+`load_hxz_factor_data(path, model="q"|"q5", frequency=..., revision=...)`
+reads a caller-downloaded Hou–Xue–Zhang Global-q factor CSV. It records the
+model, frequency, source units (percent), vintage, and source link without
+rescaling or reconstructing factor returns.
+
+`load_china_global_q_dataset(path, category=..., anomaly=...)` reads the
+authors' local China Global-q category ZIP/Excel files and returns a mapping
+from `category/anomaly_filename` to the unmodified portfolio-return table.
+Pass a mapping of category names to paths to load multiple archives. The
+adapter records source, frequency, one-way quintile construction, Mainboard
+value weighting, vintage, and source-unit metadata. It does not reconstruct
+the anomaly signals or download/bundle the published data.
+
+`load_goyal_welch_predictors(path, vintage=..., frequency="monthly")` reads a
+caller-supplied author workbook or table and preserves its columns and values.
+The result is tagged as an aggregate market-premium time-series predictor
+dataset, distinct from cross-sectional stock characteristics. The original
+Welch–Goyal 2008 monthly set contains 14 predictors; later author vintages can
+contain more.
+
+`load_dgtw_dataset(path, dataset_kind=...)` reads local DGTW
+`benchmark_returns`, `stock_assignments`, `breakpoints`, or `cell_counts` tables
+and attaches revision, source, and access-condition metadata. The official
+distribution requires a lawful CRSP/Compustat subscription and attribution;
+Finkit does not bundle or independently rebuild the reference data.
+
+`single_series_names()` returns the 12 formulas with faithful one-series
+semantics; `panel_only_names()` returns the 89 that need a panel. `evaluate_all`
+evaluates only the one-series subset. Use `evaluate_panel_all` for the full
+catalog, supplying fields required by each formula (`dollar_volume` or
+`amount`, `cap`, and numeric `sector`/`industry`/`subindustry` codes where
+needed).
 
 For aligned panel input, `evaluate_panel(name, timestamps, symbols, fields)`
 accepts a dictionary of C-contiguous NumPy matrices, each shaped
@@ -841,10 +929,9 @@ accepts a dictionary of C-contiguous NumPy matrices, each shaped
 `FactorPanel::evaluate` and Python `evaluate_panel_formula` entry points also
 accept a custom expression. In that panel context, `RANK(x)` is cross-sectional
 for each date, while `TS_RANK(x,n)` is a rolling rank down each symbol column.
-The current WorldQuant catalog still contains only its checked-in partial
-transcription; the panel engine alone does not fill missing catalog entries.
 For caller-supplied panel expressions, `condition ? yes : no` and paper-style `SIGNEDPOWER`, `MIN`,
-`MAX`, and `STDDEV` spellings are supported. A scalar window in `MIN` / `MAX`
+`MAX`, and `STDDEV` spellings are supported, along with `ROLL_SPREAD(close, window)` and
+`CORWIN_SCHULTZ(high, low, window)`. A scalar window in `MIN` / `MAX`
 selects a rolling time-series reducer; a panel-valued second argument remains
 element-wise. Dotted input names such as `IndClass.subindustry` are valid.
 

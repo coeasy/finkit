@@ -1,0 +1,150 @@
+{
+  "benchmark": "WAD ordered AVX2 delta path versus prior per-size path; five alternating public API processes",
+  "date": "2026-11-28",
+  "paired_rounds": 5,
+  "observations": 20,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "candidate": "At lengths >= 65,536, compute four WAD increments with AVX2 and accumulate each in original scalar order.",
+  "decision": "retain: candidate latency was lower in every paired round at 100K and 1M, with bit-identical ordered accumulation. At 1M it was 14.7% faster than baseline and beat TA-Lib in all five rounds. At 100K it reduced median latency 11.5%, but median TA-Lib parity remains slightly below 1.0x.",
+  "metrics": [
+    {
+      "n": 100000,
+      "paired_rounds": 5,
+      "baseline_finkit_median_us": 72.41,
+      "candidate_finkit_median_us": 64.055,
+      "candidate_latency_reduction_pct": 11.54,
+      "candidate_faster_than_baseline_rounds": 5,
+      "candidate_median_talib_speedup_x": 0.9967,
+      "candidate_talib_passing_rounds": 2,
+      "parity_passes": 5,
+      "rounds": [
+        {
+          "round": 1,
+          "baseline_finkit_us": 72.4685,
+          "candidate_finkit_us": 65.881,
+          "candidate_over_baseline_latency_x": 0.9091,
+          "talib_us": 63.6105,
+          "talib_speedup_x": 0.9655363458356734,
+          "parity": true
+        },
+        {
+          "round": 2,
+          "baseline_finkit_us": 70.3145,
+          "candidate_finkit_us": 63.343,
+          "candidate_over_baseline_latency_x": 0.9009,
+          "talib_us": 62.8555,
+          "talib_speedup_x": 0.9923038062611496,
+          "parity": true
+        },
+        {
+          "round": 3,
+          "baseline_finkit_us": 72.439,
+          "candidate_finkit_us": 65.2115,
+          "candidate_over_baseline_latency_x": 0.9002,
+          "talib_us": 64.9955,
+          "talib_speedup_x": 0.9966877007889714,
+          "parity": true
+        },
+        {
+          "round": 4,
+          "baseline_finkit_us": 72.41,
+          "candidate_finkit_us": 64.055,
+          "candidate_over_baseline_latency_x": 0.8846,
+          "talib_us": 73.074,
+          "talib_speedup_x": 1.1408008742486924,
+          "parity": true
+        },
+        {
+          "round": 5,
+          "baseline_finkit_us": 71.1035,
+          "candidate_finkit_us": 63.526,
+          "candidate_over_baseline_latency_x": 0.8934,
+          "talib_us": 63.781,
+          "talib_speedup_x": 1.0040141044611655,
+          "parity": true
+        }
+      ]
+    },
+    {
+      "n": 1000000,
+      "paired_rounds": 5,
+      "baseline_finkit_median_us": 1896.136,
+      "candidate_finkit_median_us": 1618.171,
+      "candidate_latency_reduction_pct": 14.66,
+      "candidate_faster_than_baseline_rounds": 5,
+      "candidate_median_talib_speedup_x": 1.1781,
+      "candidate_talib_passing_rounds": 5,
+      "parity_passes": 5,
+      "rounds": [
+        {
+          "round": 1,
+          "baseline_finkit_us": 1990.8,
+          "candidate_finkit_us": 1681.5538461538463,
+          "candidate_over_baseline_latency_x": 0.8447,
+          "talib_us": 2052.4307692307693,
+          "talib_speedup_x": 1.2205560790843633,
+          "parity": true
+        },
+        {
+          "round": 2,
+          "baseline_finkit_us": 1944.8076923076922,
+          "candidate_finkit_us": 1636.942857142857,
+          "candidate_over_baseline_latency_x": 0.8417,
+          "talib_us": 1929.8642857142856,
+          "talib_speedup_x": 1.1789441991168206,
+          "parity": true
+        },
+        {
+          "round": 3,
+          "baseline_finkit_us": 1896.1357142857144,
+          "candidate_finkit_us": 1618.1714285714286,
+          "candidate_over_baseline_latency_x": 0.8534,
+          "talib_us": 1883.457142857143,
+          "talib_speedup_x": 1.1639416625467902,
+          "parity": true
+        },
+        {
+          "round": 4,
+          "baseline_finkit_us": 1872.7666666666667,
+          "candidate_finkit_us": 1515.38125,
+          "candidate_over_baseline_latency_x": 0.8092,
+          "talib_us": 1768.35,
+          "talib_speedup_x": 1.1669340636226033,
+          "parity": true
+        },
+        {
+          "round": 5,
+          "baseline_finkit_us": 1880.25,
+          "candidate_finkit_us": 1545.0142857142857,
+          "candidate_over_baseline_latency_x": 0.8217,
+          "talib_us": 1820.2357142857143,
+          "talib_speedup_x": 1.1781351998594558,
+          "parity": true
+        }
+      ]
+    }
+  ],
+  "raw_reports": [
+    "docs/reports/wad-ordered-avx2-baseline-r1-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-baseline-r2-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-baseline-r3-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-baseline-r4-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-baseline-r5-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-candidate-r1-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-candidate-r2-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-candidate-r3-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-candidate-r4-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-candidate-r5-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-baseline-r1-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-baseline-r2-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-baseline-r3-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-baseline-r4-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-baseline-r5-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-candidate-r1-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-candidate-r2-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-candidate-r3-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-candidate-r4-2026-11-28.json",
+    "docs/reports/wad-ordered-avx2-1m-candidate-r5-2026-11-28.json"
+  ]
+}

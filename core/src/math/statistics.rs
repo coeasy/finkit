@@ -616,6 +616,15 @@ pub(crate) fn van_herk_extreme_into<const WANT_MAX: bool>(
         return true;
     }
 
+    // The public MAX/MIN compatibility path uses a 30-bar window. On longer
+    // arrays, vectorizing the block scans amortizes the shuffle cost while
+    // retaining the same O(n) Van Herk layout and output order.
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if window == 30 && len >= 16_384 && std::is_x86_feature_detected!("avx2") {
+        // SAFETY: the runtime feature check above establishes AVX2 support.
+        return unsafe { van_herk_30_avx2::<WANT_MAX>(data, output) };
+    }
+
     // See `VAN_HERK_STACK_TABLES`: every catalogue window fits the stack tier,
     // so the heap tier is the long tail rather than the common case.
     if window <= VAN_HERK_STACK_TABLES {
@@ -631,6 +640,334 @@ pub(crate) fn van_herk_extreme_into<const WANT_MAX: bool>(
         let mut prefix = vec![0.0f64; window];
         van_herk_body::<WANT_MAX, 0>(data, window, output, &mut suffix, &mut prefix)
     }
+}
+
+/// AVX2 block scans for the common 30-bar MAX/MIN window.
+///
+/// Returns `false` on a NaN so the caller can run the missing-aware kernel;
+/// infinities are valid extrema. Partial writes are safe because that fallback
+/// overwrites every in-window result.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn van_herk_30_avx2<const WANT_MAX: bool>(data: &[f64], output: &mut [f64]) -> bool {
+    use core::arch::x86_64::*;
+
+    #[inline(always)]
+    unsafe fn combine<const WANT_MAX: bool>(left: __m256d, right: __m256d) -> __m256d {
+        use core::arch::x86_64::*;
+        if WANT_MAX {
+            unsafe { _mm256_max_pd(left, right) }
+        } else {
+            unsafe { _mm256_min_pd(left, right) }
+        }
+    }
+
+    #[inline(always)]
+    fn scalar_combine<const WANT_MAX: bool>(left: f64, right: f64) -> f64 {
+        if WANT_MAX {
+            if left > right {
+                left
+            } else {
+                right
+            }
+        } else if left < right {
+            left
+        } else {
+            right
+        }
+    }
+
+    let source = data.as_ptr();
+    let mut suffix = [0.0_f64; 30];
+    let mut prefix = [0.0_f64; 30];
+    let mut block_start = 0usize;
+    let mut today = 29usize;
+
+    while today < data.len() {
+        let block_end = block_start + 29;
+        let mut carry = unsafe { *source.add(block_end) };
+        if carry.is_nan() {
+            return false;
+        }
+        suffix[29] = carry;
+
+        // Reverse inclusive scan in groups of four. Each lane receives the
+        // suffix extreme for its input and all newer lanes.
+        let mut position = 29usize;
+        while position >= 4 {
+            let start = position - 4;
+            let values = unsafe { _mm256_loadu_pd(source.add(block_start + start)) };
+            let ordered = _mm256_cmp_pd(values, values, _CMP_ORD_Q);
+            if _mm256_movemask_pd(ordered) != 0b1111 {
+                return false;
+            }
+            let one_step =
+                unsafe { combine::<WANT_MAX>(values, _mm256_permute4x64_pd::<0xF9>(values)) };
+            let local =
+                unsafe { combine::<WANT_MAX>(one_step, _mm256_permute4x64_pd::<0xFE>(one_step)) };
+            let values = unsafe { combine::<WANT_MAX>(local, _mm256_set1_pd(carry)) };
+            unsafe { _mm256_storeu_pd(suffix.as_mut_ptr().add(start), values) };
+            carry = _mm_cvtsd_f64(_mm256_castpd256_pd128(values));
+            position = start;
+        }
+        while position > 0 {
+            position -= 1;
+            let value = unsafe { *source.add(block_start + position) };
+            if value.is_nan() {
+                return false;
+            }
+            carry = scalar_combine::<WANT_MAX>(value, carry);
+            suffix[position] = carry;
+        }
+
+        unsafe { *output.get_unchecked_mut(today) = suffix[0] };
+        let block_next = block_start + 30;
+        if block_next >= data.len() {
+            break;
+        }
+        let n_available = (data.len() - block_next).min(29);
+
+        // Forward inclusive scan for the next block's prefix table. The last
+        // prefix from a completed vector is carried into every lane of the
+        // following vector so results remain globally cumulative.
+        let mut grown = 0usize;
+        let mut prefix_carry = 0.0_f64;
+        while grown + 4 <= n_available {
+            let values = unsafe { _mm256_loadu_pd(source.add(block_next + grown)) };
+            let ordered = _mm256_cmp_pd(values, values, _CMP_ORD_Q);
+            if _mm256_movemask_pd(ordered) != 0b1111 {
+                return false;
+            }
+            let one_step =
+                unsafe { combine::<WANT_MAX>(values, _mm256_permute4x64_pd::<0x90>(values)) };
+            let two_step =
+                unsafe { combine::<WANT_MAX>(one_step, _mm256_permute4x64_pd::<0x55>(one_step)) };
+            let local = _mm256_blend_pd(one_step, two_step, 0b1100);
+            let scanned = if grown == 0 {
+                local
+            } else {
+                unsafe { combine::<WANT_MAX>(local, _mm256_set1_pd(prefix_carry)) }
+            };
+            unsafe { _mm256_storeu_pd(prefix.as_mut_ptr().add(grown), scanned) };
+            let last = _mm256_permute4x64_pd::<0xFF>(scanned);
+            prefix_carry = _mm_cvtsd_f64(_mm256_castpd256_pd128(last));
+            grown += 4;
+        }
+        while grown < n_available {
+            let value = unsafe { *source.add(block_next + grown) };
+            if value.is_nan() {
+                return false;
+            }
+            prefix_carry = if grown == 0 {
+                value
+            } else {
+                scalar_combine::<WANT_MAX>(prefix_carry, value)
+            };
+            prefix[grown] = prefix_carry;
+            grown += 1;
+        }
+
+        let target = output.as_mut_ptr();
+        let mut offset = 1usize;
+        while offset + 3 <= n_available {
+            let older = unsafe { _mm256_loadu_pd(prefix.as_ptr().add(offset - 1)) };
+            let newer = unsafe { _mm256_loadu_pd(suffix.as_ptr().add(offset)) };
+            let crossed = unsafe { combine::<WANT_MAX>(older, newer) };
+            // SAFETY: four offsets are available by the loop condition, and
+            // `today + offset + 3 < len` follows from n_available's bound.
+            unsafe { _mm256_storeu_pd(target.add(today + offset), crossed) };
+            offset += 4;
+        }
+        while offset <= n_available {
+            unsafe {
+                *target.add(today + offset) =
+                    scalar_combine::<WANT_MAX>(prefix[offset - 1], suffix[offset]);
+            }
+            offset += 1;
+        }
+
+        block_start += 30;
+        today += n_available + 1;
+    }
+    true
+}
+
+/// Fused AVX2 30-period MINMAX. Each input vector feeds both extrema scans;
+/// the NaN-aware caller path remains the fallback.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn van_herk_minmax_30_avx2_pair(
+    data: &[f64],
+    minimum: &mut [f64],
+    maximum: &mut [f64],
+) -> bool {
+    use core::arch::x86_64::*;
+
+    let len = data.len();
+    let source = data.as_ptr();
+    let min_target = minimum.as_mut_ptr();
+    let max_target = maximum.as_mut_ptr();
+    let mut suffix_min = [0.0f64; 30];
+    let mut suffix_max = [0.0f64; 30];
+    let mut prefix_min = [0.0f64; 30];
+    let mut prefix_max = [0.0f64; 30];
+    let mut block_start = 0usize;
+    let mut today = 29usize;
+
+    while today < len {
+        let block_end = block_start + 29;
+        let mut low = unsafe { *source.add(block_end) };
+        if low.is_nan() {
+            return false;
+        }
+        let mut high = low;
+        suffix_min[29] = low;
+        suffix_max[29] = high;
+
+        let mut position = 29usize;
+        while position >= 4 {
+            let start = position - 4;
+            let values = unsafe { _mm256_loadu_pd(source.add(block_start + start)) };
+            let ordered = _mm256_cmp_pd(values, values, _CMP_ORD_Q);
+            if _mm256_movemask_pd(ordered) != 0b1111 {
+                return false;
+            }
+
+            let min_one = _mm256_min_pd(values, _mm256_permute4x64_pd::<0xF9>(values));
+            let min_local = _mm256_min_pd(min_one, _mm256_permute4x64_pd::<0xFE>(min_one));
+            let min_suffix = _mm256_min_pd(min_local, _mm256_set1_pd(low));
+            let max_one = _mm256_max_pd(values, _mm256_permute4x64_pd::<0xF9>(values));
+            let max_local = _mm256_max_pd(max_one, _mm256_permute4x64_pd::<0xFE>(max_one));
+            let max_suffix = _mm256_max_pd(max_local, _mm256_set1_pd(high));
+            unsafe {
+                _mm256_storeu_pd(suffix_min.as_mut_ptr().add(start), min_suffix);
+                _mm256_storeu_pd(suffix_max.as_mut_ptr().add(start), max_suffix);
+            }
+            low = _mm_cvtsd_f64(_mm256_castpd256_pd128(min_suffix));
+            high = _mm_cvtsd_f64(_mm256_castpd256_pd128(max_suffix));
+            position = start;
+        }
+        while position > 0 {
+            position -= 1;
+            let value = unsafe { *source.add(block_start + position) };
+            if value.is_nan() {
+                return false;
+            }
+            if value < low {
+                low = value;
+            }
+            if value > high {
+                high = value;
+            }
+            suffix_min[position] = low;
+            suffix_max[position] = high;
+        }
+
+        unsafe {
+            *min_target.add(today) = suffix_min[0];
+            *max_target.add(today) = suffix_max[0];
+        }
+        let block_next = block_start + 30;
+        if block_next >= len {
+            break;
+        }
+        let n_available = (len - block_next).min(29);
+
+        let mut grown = 0usize;
+        let mut prefix_low = 0.0f64;
+        let mut prefix_high = 0.0f64;
+        while grown + 4 <= n_available {
+            let values = unsafe { _mm256_loadu_pd(source.add(block_next + grown)) };
+            let ordered = _mm256_cmp_pd(values, values, _CMP_ORD_Q);
+            if _mm256_movemask_pd(ordered) != 0b1111 {
+                return false;
+            }
+
+            let min_one = _mm256_min_pd(values, _mm256_permute4x64_pd::<0x90>(values));
+            let min_two = _mm256_min_pd(min_one, _mm256_permute4x64_pd::<0x55>(min_one));
+            let min_local = _mm256_blend_pd(min_one, min_two, 0b1100);
+            let max_one = _mm256_max_pd(values, _mm256_permute4x64_pd::<0x90>(values));
+            let max_two = _mm256_max_pd(max_one, _mm256_permute4x64_pd::<0x55>(max_one));
+            let max_local = _mm256_blend_pd(max_one, max_two, 0b1100);
+            let (min_prefix, max_prefix) = if grown == 0 {
+                (min_local, max_local)
+            } else {
+                (
+                    _mm256_min_pd(min_local, _mm256_set1_pd(prefix_low)),
+                    _mm256_max_pd(max_local, _mm256_set1_pd(prefix_high)),
+                )
+            };
+            unsafe {
+                _mm256_storeu_pd(prefix_min.as_mut_ptr().add(grown), min_prefix);
+                _mm256_storeu_pd(prefix_max.as_mut_ptr().add(grown), max_prefix);
+            }
+            prefix_low = _mm_cvtsd_f64(_mm256_castpd256_pd128(_mm256_permute4x64_pd::<0xFF>(
+                min_prefix,
+            )));
+            prefix_high = _mm_cvtsd_f64(_mm256_castpd256_pd128(_mm256_permute4x64_pd::<0xFF>(
+                max_prefix,
+            )));
+            grown += 4;
+        }
+        while grown < n_available {
+            let value = unsafe { *source.add(block_next + grown) };
+            if value.is_nan() {
+                return false;
+            }
+            if grown == 0 {
+                prefix_low = value;
+                prefix_high = value;
+            } else {
+                if value < prefix_low {
+                    prefix_low = value;
+                }
+                if value > prefix_high {
+                    prefix_high = value;
+                }
+            }
+            prefix_min[grown] = prefix_low;
+            prefix_max[grown] = prefix_high;
+            grown += 1;
+        }
+
+        let mut offset = 1usize;
+        while offset + 3 <= n_available {
+            let older_min = unsafe { _mm256_loadu_pd(suffix_min.as_ptr().add(offset)) };
+            let newer_min = unsafe { _mm256_loadu_pd(prefix_min.as_ptr().add(offset - 1)) };
+            let older_max = unsafe { _mm256_loadu_pd(suffix_max.as_ptr().add(offset)) };
+            let newer_max = unsafe { _mm256_loadu_pd(prefix_max.as_ptr().add(offset - 1)) };
+            let min_cross = _mm256_min_pd(newer_min, older_min);
+            let max_cross = _mm256_max_pd(newer_max, older_max);
+            unsafe {
+                _mm256_storeu_pd(min_target.add(today + offset), min_cross);
+                _mm256_storeu_pd(max_target.add(today + offset), max_cross);
+            }
+            offset += 4;
+        }
+        while offset <= n_available {
+            let older_min = suffix_min[offset];
+            let newer_min = prefix_min[offset - 1];
+            let older_max = suffix_max[offset];
+            let newer_max = prefix_max[offset - 1];
+            unsafe {
+                *min_target.add(today + offset) = if newer_min < older_min {
+                    newer_min
+                } else {
+                    older_min
+                };
+                *max_target.add(today + offset) = if newer_max > older_max {
+                    newer_max
+                } else {
+                    older_max
+                };
+            }
+            offset += 1;
+        }
+
+        block_start += 30;
+        today += n_available + 1;
+    }
+    true
 }
 
 /// Fused finite-input MINMAX variant. It constructs the maximum and minimum
@@ -654,6 +991,28 @@ pub(crate) fn van_herk_minmax_pair_into(
         minimum.copy_from_slice(data);
         maximum.copy_from_slice(data);
         return true;
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if window == 30 && data.len() >= 16_384 && std::is_x86_feature_detected!("avx2") {
+        if data.len() >= 500_000 {
+            // At million-row sizes, the two existing AVX2 extrema kernels
+            // outperform the fused two-output pass when they run concurrently.
+            // SAFETY: the runtime check establishes AVX2 for both scoped tasks;
+            // their input is shared immutably and output slices do not overlap.
+            return std::thread::scope(|scope| {
+                let min_task =
+                    scope.spawn(move || unsafe { van_herk_30_avx2::<false>(data, minimum) });
+                let max_ok = unsafe { van_herk_30_avx2::<true>(data, maximum) };
+                let min_ok = min_task.join().unwrap_or(false);
+                min_ok && max_ok
+            });
+        }
+
+        // Each input vector feeds both extrema scans at medium sizes. If a NaN
+        // is detected, return false and let the caller use the compatibility path.
+        // SAFETY: AVX2 support and buffer dimensions were checked above.
+        return unsafe { van_herk_minmax_30_avx2_pair(data, minimum, maximum) };
     }
 
     if window <= VAN_HERK_STACK_TABLES {
@@ -1046,13 +1405,18 @@ pub fn rolling_max(data: &[f64], window: usize) -> Result<Array1<f64>> {
     }
 
     let len = data.len();
-    let mut output = Array1::from_elem(len, f64::NAN);
-    rolling_max_into(
-        data,
-        window,
-        output.as_slice_mut().expect("owned Array1 is contiguous"),
-    );
-    Ok(output)
+    let mut output = crate::utils::uninit_output(len);
+    // `rolling_max_into` deliberately leaves warm-up entries to its caller.
+    // Initialize only that prefix here; the full-length NaN fill used to be
+    // overwritten by the kernel on every ordinary finite series.
+    let warm_at = if window > len {
+        len
+    } else {
+        first_finite(data).map_or(len, |start| (start + window - 1).min(len))
+    };
+    output[..warm_at].fill(f64::NAN);
+    rolling_max_into(data, window, &mut output);
+    Ok(Array1::from_vec(output))
 }
 
 /// Insert `index` into a monotonic queue of candidates, first dropping every tail
@@ -1210,13 +1574,17 @@ pub fn rolling_min(data: &[f64], window: usize) -> Result<Array1<f64>> {
     }
 
     let len = data.len();
-    let mut output = Array1::from_elem(len, f64::NAN);
-    rolling_min_into(
-        data,
-        window,
-        output.as_slice_mut().expect("owned Array1 is contiguous"),
-    );
-    Ok(output)
+    let mut output = crate::utils::uninit_output(len);
+    // See `rolling_max`: the kernel writes every in-window result, so only
+    // the warm-up prefix needs initialization before the call.
+    let warm_at = if window > len {
+        len
+    } else {
+        first_finite(data).map_or(len, |start| (start + window - 1).min(len))
+    };
+    output[..warm_at].fill(f64::NAN);
+    rolling_min_into(data, window, &mut output);
+    Ok(Array1::from_vec(output))
 }
 
 /// Rolling median over a trailing window of `window` observations.
@@ -1505,6 +1873,44 @@ mod tests {
                 "min mismatch at window {window}: {:?}",
                 mismatch_min.map(|i| (i, fast_min[i], reference_min[i]))
             );
+        }
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    #[test]
+    fn test_van_herk_30bar_long_avx2_matches_cached_index() {
+        let base = noisy(16_421);
+        for with_nan in [false, true] {
+            let mut data = base.clone();
+            if with_nan {
+                data[8_123] = f64::NAN;
+            }
+            for want_max in [true, false] {
+                let mut fast = vec![f64::NAN; data.len()];
+                let mut reference = vec![f64::NAN; data.len()];
+                if want_max {
+                    let used_block_path = van_herk_extreme_into::<true>(&data, 30, &mut fast);
+                    if !used_block_path {
+                        rolling_extreme_cached::<true>(&data, 30, 29, &mut fast);
+                    }
+                    rolling_extreme_cached::<true>(&data, 30, 29, &mut reference);
+                } else {
+                    let used_block_path = van_herk_extreme_into::<false>(&data, 30, &mut fast);
+                    if !used_block_path {
+                        rolling_extreme_cached::<false>(&data, 30, 29, &mut fast);
+                    }
+                    rolling_extreme_cached::<false>(&data, 30, 29, &mut reference);
+                }
+                let mismatch = (0..data.len()).find(|&i| {
+                    fast[i] != reference[i] && !(fast[i].is_nan() && reference[i].is_nan())
+                });
+                assert_eq!(
+                    mismatch,
+                    None,
+                    "mismatch for want_max={want_max}, with_nan={with_nan}: {:?}",
+                    mismatch.map(|i| (i, fast[i], reference[i]))
+                );
+            }
         }
     }
 

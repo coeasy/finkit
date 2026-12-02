@@ -138,8 +138,29 @@ pub fn rolling_rank_pct_into(data: &[f64], window: usize, output: &mut [f64]) ->
         }
         scratch.clear();
         scratch.extend_from_slice(slice);
-        // The last element of `ranks` is this bar's rank within the window.
-        output[index] = ranks(&scratch, TiePolicy::Average)[window - 1] / scale;
+        scratch.sort_by(f64::total_cmp);
+        let target = data[index];
+        let target_index = scratch
+            .iter()
+            .position(|value| *value == target)
+            .expect("the current window value is present in its sorted copy");
+        let mut start = 0usize;
+        while start < window {
+            let anchor = scratch[start];
+            // Rolling correlations and other incremental operators can differ
+            // by a few ulps for mathematically tied values. Preserve those ties
+            // before their noise is amplified by discrete TS_RANK output.
+            let tolerance = 64.0 * f64::EPSILON * anchor.abs().max(1.0);
+            let mut end = start + 1;
+            while end < window && (scratch[end] - anchor).abs() <= tolerance {
+                end += 1;
+            }
+            if target_index < end {
+                output[index] = (start as f64 + 1.0 + end as f64) * 0.5 / scale;
+                break;
+            }
+            start = end;
+        }
     }
     Ok(())
 }
@@ -171,5 +192,17 @@ mod tests {
         assert_eq!(r[0], 0.0);
         assert!(r[1].is_nan());
         assert_eq!(r[2], 1.0);
+    }
+
+    #[test]
+    fn rolling_rank_treats_ulp_scale_correlation_noise_as_a_tie() {
+        let input = [
+            0.193_688_941_430_452_21,
+            0.285_229_613_124_917_35,
+            0.193_688_941_430_439_88,
+        ];
+        let result = rolling_rank_pct(&input, 3).unwrap();
+
+        assert!((result[2] - 0.5).abs() < f64::EPSILON);
     }
 }

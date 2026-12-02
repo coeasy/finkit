@@ -134,7 +134,7 @@ pub fn supertrend_talib_compat(
     close: PyReadonlyArray1<'_, f64>,
     timeperiod: usize,
     multiplier: f64,
-) -> PyResult<(Py<PyArray1<f64>>, Py<PyArray1<f64>>)> {
+) -> PyResult<(Py<PyArray1<f64>>, Py<PyArray1<i32>>)> {
     let high = high
         .as_slice()
         .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("{}", e)))?;
@@ -145,7 +145,7 @@ pub fn supertrend_talib_compat(
         .as_slice()
         .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("{}", e)))?;
     let (trend, direction) = py.detach(|| {
-        indicators::supertrend_talib_compat(high, low, close, timeperiod, multiplier)
+        indicators::supertrend_talib_compat_i32(high, low, close, timeperiod, multiplier)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("{}", e)))
     })?;
     Ok((

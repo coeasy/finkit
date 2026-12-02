@@ -1,0 +1,313 @@
+{
+  "rounds": 20,
+  "observation_count": 720,
+  "case_count": 12,
+  "grouped_case_count": 36,
+  "geomean_speedup_of_group_medians": 3.749013631557098,
+  "slow_group_medians": 0,
+  "api_errors": [],
+  "parity_failures": [],
+  "environment": {
+    "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+    "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "cpu": "",
+    "numpy": "2.5.3",
+    "finkit": "0.7.0",
+    "finkit_module": "/tmp/finkit-mvec-12ops-tanh-site/finkit/__init__.py",
+    "finkit_source_git_sha": "39de929711e5551ae99ded8d986eeff3d4ff73a3",
+    "git_worktree_clean": false,
+    "rustc": null,
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:22)"
+  },
+  "medians": [
+    {
+      "name": "ACOS",
+      "n": 1000,
+      "finkit_us_median": 1.5438874999999999,
+      "talib_us_median": 3.2638599999999998,
+      "speedup_median": 2.112491050907983,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ACOS",
+      "n": 100000,
+      "finkit_us_median": 131.94633069487253,
+      "talib_us_median": 312.2872569767442,
+      "speedup_median": 2.3610359201179243,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ACOS",
+      "n": 1000000,
+      "finkit_us_median": 1547.5858125,
+      "talib_us_median": 3250.717866071429,
+      "speedup_median": 2.1106972673676134,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ASIN",
+      "n": 1000,
+      "finkit_us_median": 1.5364900000000001,
+      "talib_us_median": 3.0421500000000004,
+      "speedup_median": 1.9741525599169214,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ASIN",
+      "n": 100000,
+      "finkit_us_median": 130.27957851466152,
+      "talib_us_median": 283.8608188131313,
+      "speedup_median": 2.215909662216771,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ASIN",
+      "n": 1000000,
+      "finkit_us_median": 1462.8450347222224,
+      "talib_us_median": 2803.4113749999997,
+      "speedup_median": 2.0087032563999396,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ATAN",
+      "n": 1000,
+      "finkit_us_median": 1.2754750000000001,
+      "talib_us_median": 6.302137500000001,
+      "speedup_median": 4.930229294591438,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ATAN",
+      "n": 100000,
+      "finkit_us_median": 105.79635182926829,
+      "talib_us_median": 626.7528780487805,
+      "speedup_median": 5.925350297861733,
+      "faster_rounds": 20
+    },
+    {
+      "name": "ATAN",
+      "n": 1000000,
+      "finkit_us_median": 1224.25875,
+      "talib_us_median": 6219.749374999999,
+      "speedup_median": 5.073223348461667,
+      "faster_rounds": 19
+    },
+    {
+      "name": "COS",
+      "n": 1000,
+      "finkit_us_median": 0.960155,
+      "talib_us_median": 7.20581,
+      "speedup_median": 7.495446710198248,
+      "faster_rounds": 20
+    },
+    {
+      "name": "COS",
+      "n": 100000,
+      "finkit_us_median": 82.13043246753247,
+      "talib_us_median": 728.3692638888889,
+      "speedup_median": 8.949881711877827,
+      "faster_rounds": 20
+    },
+    {
+      "name": "COS",
+      "n": 1000000,
+      "finkit_us_median": 1423.9978333333333,
+      "talib_us_median": 7907.895166666667,
+      "speedup_median": 5.553168403067273,
+      "faster_rounds": 20
+    },
+    {
+      "name": "COSH",
+      "n": 1000,
+      "finkit_us_median": 1.371025,
+      "talib_us_median": 4.286670000000001,
+      "speedup_median": 3.1253971364147324,
+      "faster_rounds": 20
+    },
+    {
+      "name": "COSH",
+      "n": 100000,
+      "finkit_us_median": 114.49016964285715,
+      "talib_us_median": 436.847271969697,
+      "speedup_median": 3.823213983130154,
+      "faster_rounds": 20
+    },
+    {
+      "name": "COSH",
+      "n": 1000000,
+      "finkit_us_median": 1610.2799166666666,
+      "talib_us_median": 3862.48725,
+      "speedup_median": 2.463329034223876,
+      "faster_rounds": 20
+    },
+    {
+      "name": "EXP",
+      "n": 1000,
+      "finkit_us_median": 0.987835,
+      "talib_us_median": 3.264965,
+      "speedup_median": 3.305152181885169,
+      "faster_rounds": 20
+    },
+    {
+      "name": "EXP",
+      "n": 100000,
+      "finkit_us_median": 73.14718201754386,
+      "talib_us_median": 331.2904370782726,
+      "speedup_median": 4.568030114869403,
+      "faster_rounds": 20
+    },
+    {
+      "name": "EXP",
+      "n": 1000000,
+      "finkit_us_median": 1785.9098000000001,
+      "talib_us_median": 4730.648099999999,
+      "speedup_median": 2.6932462076734685,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LN",
+      "n": 1000,
+      "finkit_us_median": 1.293225,
+      "talib_us_median": 2.6531025,
+      "speedup_median": 2.073295992836098,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LN",
+      "n": 100000,
+      "finkit_us_median": 110.54058083579571,
+      "talib_us_median": 256.7828773567119,
+      "speedup_median": 2.3436866773516116,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LN",
+      "n": 1000000,
+      "finkit_us_median": 1588.8030555555556,
+      "talib_us_median": 2721.308722222222,
+      "speedup_median": 1.8496098037929456,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LOG10",
+      "n": 1000,
+      "finkit_us_median": 1.2972000000000001,
+      "talib_us_median": 4.430555,
+      "speedup_median": 3.4038886067738297,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LOG10",
+      "n": 100000,
+      "finkit_us_median": 104.9891659848042,
+      "talib_us_median": 442.16888427819987,
+      "speedup_median": 4.1630225698217425,
+      "faster_rounds": 20
+    },
+    {
+      "name": "LOG10",
+      "n": 1000000,
+      "finkit_us_median": 1516.8229999999999,
+      "talib_us_median": 4311.400525,
+      "speedup_median": 2.844781394352491,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SIN",
+      "n": 1000,
+      "finkit_us_median": 0.946205,
+      "talib_us_median": 7.2199375,
+      "speedup_median": 7.565463933737449,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SIN",
+      "n": 100000,
+      "finkit_us_median": 69.44659722222221,
+      "talib_us_median": 718.4173042929293,
+      "speedup_median": 10.325503780394133,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SIN",
+      "n": 1000000,
+      "finkit_us_median": 1293.2203333333332,
+      "talib_us_median": 7224.287166666667,
+      "speedup_median": 5.593507265515946,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SINH",
+      "n": 1000,
+      "finkit_us_median": 1.271395,
+      "talib_us_median": 4.669395,
+      "speedup_median": 3.697114061679569,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SINH",
+      "n": 100000,
+      "finkit_us_median": 108.0919537037037,
+      "talib_us_median": 489.6594322974473,
+      "speedup_median": 4.532889704158234,
+      "faster_rounds": 20
+    },
+    {
+      "name": "SINH",
+      "n": 1000000,
+      "finkit_us_median": 1908.8961,
+      "talib_us_median": 5231.2911,
+      "speedup_median": 2.8439098969462813,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TAN",
+      "n": 1000,
+      "finkit_us_median": 1.1136624999999998,
+      "talib_us_median": 9.4246375,
+      "speedup_median": 8.40745797874428,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TAN",
+      "n": 100000,
+      "finkit_us_median": 87.97503846153846,
+      "talib_us_median": 970.3812585185185,
+      "speedup_median": 11.277429890953066,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TAN",
+      "n": 1000000,
+      "finkit_us_median": 1354.3325,
+      "talib_us_median": 9873.40425,
+      "speedup_median": 7.246639282039046,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TANH",
+      "n": 1000,
+      "finkit_us_median": 0.7166175,
+      "talib_us_median": 1.82993,
+      "speedup_median": 2.567769742719239,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TANH",
+      "n": 100000,
+      "finkit_us_median": 42.46157463848721,
+      "talib_us_median": 167.0613008255934,
+      "speedup_median": 3.8811565472076577,
+      "faster_rounds": 20
+    },
+    {
+      "name": "TANH",
+      "n": 1000000,
+      "finkit_us_median": 1193.5015153846155,
+      "talib_us_median": 1734.1629261904764,
+      "speedup_median": 1.4507068724019248,
+      "faster_rounds": 20
+    }
+  ]
+}

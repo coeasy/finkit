@@ -23,27 +23,36 @@ pub fn rank(input: ArrayView1<'_, f64>) -> Array1<f64> {
 
 /// Percentile rank finite values into `[0, 1]`, averaging ties.
 pub fn percentile_rank(input: ArrayView1<'_, f64>) -> Array1<f64> {
-    let finite: Vec<(usize, f64)> = input
+    let mut finite: Vec<(usize, f64)> = input
         .iter()
         .enumerate()
         .filter_map(|(idx, value)| value.is_finite().then_some((idx, *value)))
         .collect();
     let count = finite.len();
-    let mut sorted: Vec<f64> = finite.iter().map(|(_, value)| *value).collect();
-    sorted.sort_by(f64::total_cmp);
     let mut output = Array1::from_elem(input.len(), f64::NAN);
     if count == 0 {
         return output;
     }
-    for (index, value) in finite {
-        let below = sorted.partition_point(|candidate| *candidate < value);
-        let equal_end = sorted.partition_point(|candidate| *candidate <= value);
-        let midpoint = (below + equal_end - 1) as f64 / 2.0;
-        output[index] = if count == 1 {
-            0.0
+    finite.sort_by(|left, right| left.1.total_cmp(&right.1));
+    let mut start = 0;
+    while start < count {
+        let anchor = finite[start].1;
+        let tolerance_scale = anchor.abs().max(1.0);
+        let tolerance = 64.0 * f64::EPSILON * tolerance_scale;
+        let mut end = start + 1;
+        while end < count && (finite[end].1 - anchor).abs() <= tolerance {
+            end += 1;
+        }
+        let midpoint = (start + end - 1) as f64 / 2.0;
+        let rank = if count == 1 {
+            0.5
         } else {
             midpoint / (count - 1) as f64
         };
+        for (index, _) in &finite[start..end] {
+            output[*index] = rank;
+        }
+        start = end;
     }
     output
 }
@@ -159,6 +168,24 @@ mod tests {
         let endpoint = (9.0_f64 / 5.0).sqrt();
         assert!((z[1] + endpoint).abs() < 1e-10);
         assert!((z[3] - endpoint).abs() < 1e-10);
+    }
+
+    #[test]
+    fn percentile_rank_averages_values_that_only_differ_by_roundoff() {
+        let values = array![0.6535947712418214, 0.6535947712418314, 1.0];
+        let ranked = percentile_rank(values.view());
+        assert_eq!(ranked[0], 0.25);
+        assert_eq!(ranked[1], 0.25);
+        assert_eq!(ranked[2], 1.0);
+    }
+
+    #[test]
+    fn percentile_rank_maps_a_single_finite_value_to_the_midpoint() {
+        let ranked = percentile_rank(array![f64::NAN, 3.0, f64::NAN].view());
+
+        assert_eq!(ranked[0].is_nan(), true);
+        assert_eq!(ranked[1], 0.5);
+        assert_eq!(ranked[2].is_nan(), true);
     }
 
     #[test]

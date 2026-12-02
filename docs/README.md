@@ -21,7 +21,13 @@ Choose the path that matches your goal:
 | Track the v0.4.0 panel API release | [v0.4.0 release checklist](release-checklist-0.4.0.md) |
 | Track the v0.5.0 user-supplied factor library release | [v0.5.0 release checklist](release-checklist-0.5.0.md) |
 | Track the v0.6.0 paper-style panel operator release | [v0.6.0 release checklist](release-checklist-0.6.0.md) |
-| Review Alpha158 / Alpha360 / WorldQuant implementation status | [Factor libraries completion plan](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) |
+| Review Alpha158 / Alpha360 / classic library implementation status | [Factor libraries completion plan](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) |
+| Review the earlier Linux TA-Lib strict gate | [Linux 5af7c808 gate report](reports/talib-pr-head-5af7-linux-gate-20-2026-12-02.md) |
+| 盘点经典因子库并查看统一接入路线 | [经典因子库接入范围与实施路线](CLASSIC_FACTOR_LIBRARIES_2026-11.md) |
+| Use the experimental GTJA Alpha191 catalog | [GTJA Alpha191 API and semantics](gtja-alpha191.md) |
+| Fit classic portfolio factor models | [Python guide: portfolio factor-return models](python.md#portfolio-factor-return-models) |
+| Inspect factor-model definitions and data boundaries | [Portfolio factor-return models](factor-models.md) |
+| 查看 TA-Lib 慢项逐项分析与统一优化落地计划 | [因子与公式性能优化计划（2026-11）](factor-formula-optimization-2026-11.md) |
 | Learn the end-to-end APIs | [Complete usage guide](usage.md) |
 | Use Python | [Python guide](python.md) |
 | Use the CLI | [CLI guide](cli.md) |
@@ -31,7 +37,7 @@ Choose the path that matches your goal:
 | Diagnose failures | [Troubleshooting](troubleshooting.md) |
 | 查看当前架构与重构总纲 | [架构、开发细节与分层重构总纲 V5](FINKIT_ARCHITECTURE_AND_REFACTOR_PLAN_V5.md) |
 | 查看历史全链路审查记录（2026-10-13） | [架构审查与发布整改](ARCHITECTURE_REVIEW_AND_REFACTOR_PLAN_2026-10-13.md) |
-| 查看因子库计划、实施进度与授权边界 | [Alpha158 / Alpha360 / WorldQuant101 完整计划](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) |
+| 查看因子库计划、实施进度与授权边界 | [Alpha158 / Alpha360 / 经典因子库实施计划](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) |
 | 查看当前项目功能、架构与重构建议 | [项目功能、架构与重构审查（2026-10-23）](PROJECT_FUNCTIONALITY_ARCHITECTURE_REVIEW_2026-10-23.md) |
 | 查看项目架构、开发细节问题与分阶段优化方案（2026-10-26） | [架构与重构方案（2026-10-26）](PROJECT_ARCHITECTURE_DETAILED_REVIEW_AND_REFACTOR_PLAN_2026-10-26.md) |
 | 查看 TA-Lib 全量兼容、五种公式系统与逐项性能重构路线 | [TA-Lib parity 与公式方言重构方案](TA_LIB_PARITY_AND_FORMULA_DIALECT_REFACTOR_PLAN_2026-10-23.md) |
@@ -79,9 +85,10 @@ The `v0.6.0` GitHub Release is the latest public distribution. It adds
 paper-style conditional expressions, `SIGNEDPOWER`, scalar-window `MIN` /
 `MAX`, sample rolling `STDDEV`, and dotted identifiers to the caller-owned
 panel expression path. It retains the caller-owned factor libraries and
-Qlib-compatible Alpha158 / Alpha360 APIs shipped earlier. The full WorldQuant
-101 formula corpus is not included because redistribution rights have not been
-confirmed.
+Qlib-compatible Alpha158 / Alpha360 APIs shipped earlier. The published
+public source tree and package do not include the WorldQuant 101 formula corpus
+or a built-in catalog. Redistribution rights have not been confirmed. See
+[the WQ101 notice](NOTICE-WQ101.md).
 
 ## Ongoing architecture work
 
@@ -142,6 +149,7 @@ Binding-specific source guides also live with their implementations, including `
 | [formula-templates.md](formula-templates.md) | Reusable formula patterns |
 | [formula-talib-contract.md](formula-talib-contract.md) | The formula runtime / TA-Lib catalog split: what "catalog entry" vs "runtime-registered" vs "numerically verified" each claim |
 | [formula-performance.md](formula-performance.md) | Formula optimization and benchmark notes |
+| [factor-formula-performance.md](factor-formula-performance.md) | **Current plan** — strict per-case TA-Lib target and Alpha158/Alpha360 workload measurements |
 | [migration/pine-to-finkit.md](migration/pine-to-finkit.md) | Pine migration guidance and semantic boundaries |
 
 For exact supported functions and Pine mappings, prefer generated catalogs over hard-coded counts or compatibility percentages.
@@ -174,6 +182,7 @@ For exact supported functions and Pine mappings, prefer generated catalogs over 
 | [benchmark-results.md](benchmark-results.md) | Current benchmark/evidence summary |
 | [BENCHMARK_VS_TALIB.md](BENCHMARK_VS_TALIB.md) | TA-Lib comparison and reproducibility contract |
 | [talib-efficiency-deep-dive-zh.md](talib-efficiency-deep-dive-zh.md) | 效率深度对比：测量方法学、非 ✅ 行分类、负结果目录、仍未解决项 |
+| [ha-avx2-crossover-2026-11-28.md](reports/ha-avx2-crossover-2026-11-28.md) | Heikin–Ashi AVX2 crossover 五轮复测数据 |
 | [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) | Checked-in historical benchmark snapshot |
 | [finkit-outperform-talib-architecture-v3.md](finkit-outperform-talib-architecture-v3.md) | **Live spec** — the speedup semantics `scripts/benchmark_talib_arch_v3_gate.py` encodes |
 | [finkit-vs-talib-performance-optimization-plan.md](finkit-vs-talib-performance-optimization-plan.md) | **Live spec** — backs `scripts/apply_talib_performance_plan.py` |

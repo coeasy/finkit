@@ -1,0 +1,105 @@
+{
+  "family": "release-core",
+  "rounds": 20,
+  "names": [
+    "ATR14"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.6344925,
+      "candidate_median_us": 1.6446899999999998,
+      "candidate_latency_reduction": -0.0052859431966161274,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.765331066227066,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 10.5861975,
+      "candidate_median_us": 10.53617,
+      "candidate_latency_reduction": 0.0050736865448914314,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8054766776474893,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 102.10813982233503,
+      "candidate_median_us": 101.4828575,
+      "candidate_latency_reduction": 0.004322834847344581,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8152479735262438,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1059.7273125000002,
+      "candidate_median_us": 1078.5605333333333,
+      "candidate_latency_reduction": -0.010129971803719662,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8788066554777223,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 1.66097,
+      "candidate_median_us": 1.6572200000000001,
+      "candidate_latency_reduction": 0.0029729434808311583,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.750282346653709,
+      "kind": "indicator",
+      "name": "ATR14"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 10.537745000000001,
+      "candidate_median_us": 10.536845,
+      "candidate_latency_reduction": -0.003994157986809688,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8099220284544548,
+      "kind": "indicator",
+      "name": "ATR14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 104.44771500000002,
+      "candidate_median_us": 103.48849000000001,
+      "candidate_latency_reduction": 0.004577068709426257,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8184520431027777,
+      "kind": "indicator",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1147.7185039525693,
+      "candidate_median_us": 1131.4146432806324,
+      "candidate_latency_reduction": 0.0029111739879255083,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8933028653708467,
+      "kind": "indicator",
+      "name": "ATR14"
+    }
+  ]
+}

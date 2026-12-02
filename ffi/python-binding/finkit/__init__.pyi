@@ -9,7 +9,7 @@ would silently rot. `scripts/check_python_stub.py` asserts that every class and
 function declared below actually exists in the built extension.
 """
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
@@ -19,6 +19,99 @@ Array1D = NDArray[np.floating]
 # The chart-construction indicators return a discrete state column (1 / 0 / -1)
 # alongside their price line; that column crosses the boundary as int32.
 Array1D_INT = NDArray[np.integer]
+
+class OpenAPSource:
+    """Version-pinnable adapter to the separately installed OpenAP client."""
+    release: Optional[str]
+    def __init__(self, release: Optional[Union[int, str]] = ..., *, revision: Optional[str] = ...) -> None: ...
+    def catalog(self, backend: str = ...) -> Any: ...
+    def list_portfolios(self) -> Any: ...
+    def signals(self, names: Optional[Union[str, Sequence[str]]] = ..., *, backend: str = ...) -> Any: ...
+    def portfolio_returns(self, portfolio: str = ..., *, predictors: Optional[Union[str, Sequence[str]]] = ..., backend: str = ...) -> Any: ...
+
+def openap_source(release: Optional[Union[int, str]] = ..., *, revision: Optional[str] = ...) -> OpenAPSource:
+    """Create an OpenAP data client pinned to a release or Hugging Face revision."""
+    ...
+
+def read_factor_dataset(
+    path: Union[str, Any], *, sheet_name: Any = ..., source: Optional[str] = ...,
+    as_of: Optional[str] = ..., **read_options: Any
+) -> Any:
+    """Read a local CSV, ZIP, Excel, Parquet, or Feather factor table with pandas."""
+    ...
+
+def load_aqr_dataset(path: Union[str, Any], *, sheet_name: Any = ..., as_of: Optional[str] = ..., **options: Any) -> Any:
+    """Read a caller-downloaded AQR workbook."""
+    ...
+
+def load_french_factor_data(path: Union[str, Any], *, as_of: Optional[str] = ..., **options: Any) -> Any:
+    """Read a caller-downloaded Ken French factor CSV or ZIP file."""
+    ...
+
+def load_fixed_income_factor_data(
+    path: Union[str, Any], *, factor_family: str, vintage: str,
+    frequency: str = ..., as_of: Optional[str] = ..., source_units: Optional[str] = ...,
+    data_license: Optional[str] = ..., sheet_name: Any = ..., **options: Any
+) -> Any:
+    """Read version-pinned fixed-income factor or predictor series from a local file."""
+    ...
+
+def load_option_factor_data(
+    path: Union[str, Any], *, factor_kind: str, revision: str,
+    frequency: str = ..., maturity_rule: str,
+    surface_convention: Optional[str] = ..., realized_variance_method: Optional[str] = ...,
+    underlying_universe: Optional[str] = ..., as_of: Optional[str] = ...,
+    source: Optional[str] = ..., source_units: Optional[str] = ...,
+    data_license: Optional[str] = ..., sheet_name: Any = ..., **options: Any
+) -> Any:
+    """Read option-factor inputs with pinned surface, maturity, and variance conventions."""
+    ...
+
+def load_goyal_welch_predictors(
+    path: Union[str, Any], *, vintage: str = ..., frequency: str = ...,
+    as_of: Optional[str] = ..., data_license: Optional[str] = ..., sheet_name: Any = ...,
+    **options: Any
+) -> Any:
+    """Read Welch–Goyal market-premium time-series predictors from a local file."""
+    ...
+
+def load_dgtw_dataset(
+    path: Union[str, Any], *, dataset_kind: str = ..., revision: Optional[str] = ...,
+    as_of: Optional[str] = ..., data_license: Optional[str] = ..., **options: Any
+) -> Any:
+    """Read caller-downloaded DGTW benchmark tables with source metadata."""
+    ...
+
+def load_jkp_dataset(
+    path: Union[str, Any], *, dataset_kind: str = ..., revision: Optional[str] = ...,
+    as_of: Optional[str] = ..., data_license: Optional[str] = ..., sheet_name: Any = ...,
+    **options: Any
+) -> Any:
+    """Read a caller-downloaded JKP table and attach source and license metadata."""
+    ...
+
+
+def load_hxz_factor_data(
+    path: Union[str, Any], *, model: str = ..., frequency: str = ...,
+    revision: Optional[str] = ..., as_of: Optional[str] = ...,
+    data_license: Optional[str] = ..., **options: Any
+) -> Any:
+    """Read caller-downloaded Hou–Xue–Zhang Global-q q/q5 factor returns."""
+    ...
+
+
+def load_china_global_q_dataset(
+    path_or_paths: Union[str, Any, Mapping[str, Union[str, Any]]],
+    *, category: Optional[str] = ..., anomaly: Optional[str] = ...,
+    as_of: Optional[str] = ..., sheet_name: Any = ..., **read_options: Any
+) -> Dict[str, Any]:
+    """Read caller-downloaded China Global-q quintile portfolio workbooks."""
+    ...
+
+
+def load_pastor_stambaugh_dataset(path: Union[str, Any], *, as_of: Optional[str] = ...) -> Any:
+    """Read the authors' monthly Pástor–Stambaugh liquidity data file."""
+    ...
 
 def resolve_market_session(
     market: str,
@@ -1465,7 +1558,7 @@ class FactorLibrary:
 
     @property
     def name(self) -> str:
-        """The library's own name (``alpha158`` or ``worldquant101``)."""
+        """The library's own name (for example, ``alpha158`` or ``gtja_alpha191``)."""
         ...
 
     def __len__(self) -> int:
@@ -1478,6 +1571,14 @@ class FactorLibrary:
 
     def names(self) -> List[str]:
         """Factor names, ascending."""
+        ...
+
+    def single_series_names(self) -> List[str]:
+        """Names that can be evaluated from aligned one-dimensional series."""
+        ...
+
+    def panel_only_names(self) -> List[str]:
+        """Names that require cross-sectional or dollar-volume panel inputs."""
         ...
 
     def describe(self, name: str) -> Dict[str, Any]:
@@ -1496,12 +1597,20 @@ class FactorLibrary:
         """External series a factor reads, in the spelling ``evaluate`` accepts."""
         ...
 
+    def missing_series_inputs(self, supplied_fields: List[str]) -> Dict[str, List[str]]:
+        """Missing direct inputs by single-series factor; panel-only factors are excluded."""
+        ...
+
     def evaluate(self, name: str, *args: Any, **kwargs: Any) -> Any:
         """Evaluate one factor over the supplied series."""
         ...
 
     def evaluate_all(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-        """Evaluate every factor in the library, returning ``{name: ndarray}``."""
+        """Evaluate every single-series factor; raise with a complete missing-input report."""
+        ...
+
+    def evaluate_available(self, *args: Any, **kwargs: Any) -> Dict[str, Any]:
+        """Evaluate only single-series factors supported by these inputs; this can be partial."""
         ...
 
     def evaluate_panel(
@@ -1526,9 +1635,49 @@ class FactorLibrary:
 def factor_library(name: str) -> FactorLibrary:
     """Load a built-in factor library by name.
 
-    ``name`` is required and must be ``alpha158`` (158 factors) or
-    ``worldquant101`` (17 factors); anything else raises ``ValueError``.
+    ``name`` must be one of the names returned by
+    ``available_factor_libraries()``; anything else raises ``ValueError``.
     """
+    ...
+
+def available_factor_libraries() -> List[str]:
+    """List names accepted by ``factor_library``."""
+    ...
+
+class FactorModel:
+    """A portfolio factor-return model for estimating asset exposures."""
+    @property
+    def name(self) -> str: ...
+    @property
+    def required_factors(self) -> List[str]: ...
+    def describe(self) -> Dict[str, Any]: ...
+    def fit(
+        self,
+        asset_excess_returns: Array1D,
+        factor_returns: Dict[str, Array1D],
+    ) -> Dict[str, Any]: ...
+
+def factor_model(name: str) -> FactorModel:
+    """Get a Fama-French, Carhart, q/q5, CH3/CH4, Pastor-Stambaugh, Stambaugh-Yuan, or Fung-Hsieh model."""
+    ...
+
+def available_factor_models() -> List[str]:
+    """List canonical portfolio factor-return model names."""
+    ...
+
+def factor_model_catalog() -> List[Dict[str, Any]]:
+    """List factor model metadata, ordered factors, and sources."""
+    ...
+
+def factor_catalog() -> Dict[str, Any]:
+    """List installed feature sets, factor libraries, models, and data adapters."""
+    ...
+
+def fit_factor_exposures(
+    asset_excess_returns: Array1D,
+    factor_returns: Dict[str, Array1D],
+) -> Dict[str, Any]:
+    """Fit OLS exposures for caller-defined or user-licensed factor series."""
     ...
 
 def factor_library_from_expressions(

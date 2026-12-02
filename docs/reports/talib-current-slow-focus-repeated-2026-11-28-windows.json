@@ -1,0 +1,2030 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "Five independent process focus, Windows x86_64 candidate wheel",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "wheel": "D:\\finkit-python-vortex-avx2-candidate-20261128\\qx_finkit-0.6.0-cp38-abi3-win_amd64.whl",
+  "runs": 5,
+  "observation_count": 180,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "summary": [
+    {
+      "name": "ADR",
+      "n": 100000,
+      "median_speedup_x": 1.002513658931799,
+      "min_speedup_x": 0.9967660472033518,
+      "max_speedup_x": 1.0040068994055202,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 121.3685,
+      "median_talib_us": 121.697
+    },
+    {
+      "name": "ADR",
+      "n": 1000000,
+      "median_speedup_x": 0.9864537682304764,
+      "min_speedup_x": 0.9237703060812341,
+      "max_speedup_x": 1.117636561815744,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 1739.875,
+      "median_talib_us": 1716.30625
+    },
+    {
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "median_speedup_x": 1.1024175561574001,
+      "min_speedup_x": 1.0740901185157408,
+      "max_speedup_x": 1.1123507154234404,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 75.3645,
+      "median_talib_us": 83.0385
+    },
+    {
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "median_speedup_x": 1.082432954142802,
+      "min_speedup_x": 1.0460085816672953,
+      "max_speedup_x": 1.1893849646253731,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1050.4833333333333,
+      "median_talib_us": 1124.2041666666667
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 100000,
+      "median_speedup_x": 0.8615082400943547,
+      "min_speedup_x": 0.8603970456055335,
+      "max_speedup_x": 0.8804008019265599,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 190.6946153846154,
+      "median_talib_us": 164.30373134328357
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "median_speedup_x": 1.0283485236932814,
+      "min_speedup_x": 1.0162731699333034,
+      "max_speedup_x": 1.0831226515986543,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1881.2538461538463,
+      "median_talib_us": 1934.5846153846155
+    },
+    {
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "median_speedup_x": 1.0572470828140932,
+      "min_speedup_x": 0.4410334969139376,
+      "max_speedup_x": 1.0787890648265535,
+      "passing_runs": 3,
+      "total_runs": 5,
+      "median_finkit_us": 117.529,
+      "median_talib_us": 125.17842105263158
+    },
+    {
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "median_speedup_x": 1.0113961945711358,
+      "min_speedup_x": 1.0075076441107713,
+      "max_speedup_x": 1.043822187504024,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1555.34375,
+      "median_talib_us": 1580.85
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "median_speedup_x": 0.9825437431331071,
+      "min_speedup_x": 0.9759198500117178,
+      "max_speedup_x": 1.0170678264880806,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 167.4543209876543,
+      "median_talib_us": 165.28689655172414
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "median_speedup_x": 1.2009223065207448,
+      "min_speedup_x": 1.162822865468495,
+      "max_speedup_x": 1.3707111511249173,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1645.223076923077,
+      "median_talib_us": 1959.1384615384616
+    },
+    {
+      "name": "CMF",
+      "n": 100000,
+      "median_speedup_x": 1.0307919799907124,
+      "min_speedup_x": 1.0095955301834083,
+      "max_speedup_x": 1.0464484524604767,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 182.77372262773724,
+      "median_talib_us": 187.02
+    },
+    {
+      "name": "CMF",
+      "n": 1000000,
+      "median_speedup_x": 1.027568259183496,
+      "min_speedup_x": 0.9167235118616974,
+      "max_speedup_x": 1.4190111258072047,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 2570.6,
+      "median_talib_us": 2652.1166666666663
+    },
+    {
+      "name": "CUMSUM",
+      "n": 100000,
+      "median_speedup_x": 1.4425700386620381,
+      "min_speedup_x": 1.4255556306154158,
+      "max_speedup_x": 2.5966191120830295,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 43.2015,
+      "median_talib_us": 62.125
+    },
+    {
+      "name": "CUMSUM",
+      "n": 1000000,
+      "median_speedup_x": 1.1793813990426925,
+      "min_speedup_x": 1.1616365351428186,
+      "max_speedup_x": 1.2237137686484127,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1045.6681818181817,
+      "median_talib_us": 1221.8473684210526
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "median_speedup_x": 1.448551333366276,
+      "min_speedup_x": 0.5005245428771818,
+      "max_speedup_x": 1.7056079857280984,
+      "passing_runs": 3,
+      "total_runs": 5,
+      "median_finkit_us": 349.6714285714286,
+      "median_talib_us": 394.08
+    },
+    {
+      "name": "CVI",
+      "n": 1000000,
+      "median_speedup_x": 1.1344591579434076,
+      "min_speedup_x": 1.112647905340582,
+      "max_speedup_x": 1.1540848952590959,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 4601.15,
+      "median_talib_us": 5218.875
+    },
+    {
+      "name": "ER",
+      "n": 100000,
+      "median_speedup_x": 1.3568776434882743,
+      "min_speedup_x": 1.2120495401404967,
+      "max_speedup_x": 1.4535257368732974,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 112.52743902439025,
+      "median_talib_us": 152.4121794871795
+    },
+    {
+      "name": "ER",
+      "n": 1000000,
+      "median_speedup_x": 0.9643258903725692,
+      "min_speedup_x": 0.8388945544485922,
+      "max_speedup_x": 1.0484798728259621,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 2111.2416666666663,
+      "median_talib_us": 2035.925
+    },
+    {
+      "name": "HA",
+      "n": 100000,
+      "median_speedup_x": 1.0474120163328797,
+      "min_speedup_x": 0.9939773614793139,
+      "max_speedup_x": 1.0841014544016978,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 686.5857142857143,
+      "median_talib_us": 744.3285714285714
+    },
+    {
+      "name": "HA",
+      "n": 1000000,
+      "median_speedup_x": 1.1742103383170892,
+      "min_speedup_x": 0.8721069909854677,
+      "max_speedup_x": 1.2948134985605984,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 4527.4,
+      "median_talib_us": 5542.566666666667
+    },
+    {
+      "name": "MAX",
+      "n": 100000,
+      "median_speedup_x": 0.9337231309990536,
+      "min_speedup_x": 0.9261192805991364,
+      "max_speedup_x": 0.9651391252611626,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 73.172,
+      "median_talib_us": 69.0675
+    },
+    {
+      "name": "MAX",
+      "n": 1000000,
+      "median_speedup_x": 1.050678047000028,
+      "min_speedup_x": 0.9885750216953241,
+      "max_speedup_x": 1.0700715804224756,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 1477.564705882353,
+      "median_talib_us": 1560.7055555555555
+    },
+    {
+      "name": "MIN",
+      "n": 100000,
+      "median_speedup_x": 0.9303447297489005,
+      "min_speedup_x": 0.9232970379130814,
+      "max_speedup_x": 0.9506818720178674,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 73.563,
+      "median_talib_us": 68.174
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "median_speedup_x": 1.0287959846862416,
+      "min_speedup_x": 0.9563143599520083,
+      "max_speedup_x": 1.0462770285070564,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 1511.7125,
+      "median_talib_us": 1555.24375
+    },
+    {
+      "name": "NVI",
+      "n": 100000,
+      "median_speedup_x": 0.8911806911173453,
+      "min_speedup_x": 0.8895238583363231,
+      "max_speedup_x": 0.9306262930461797,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 77.8305,
+      "median_talib_us": 69.422
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "median_speedup_x": 0.9041203988627654,
+      "min_speedup_x": 0.8659783677482793,
+      "max_speedup_x": 0.9317926374944749,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 1471.4055555555556,
+      "median_talib_us": 1330.3277777777778
+    },
+    {
+      "name": "OBV",
+      "n": 100000,
+      "median_speedup_x": 1.00855827246745,
+      "min_speedup_x": 1.0041510739331425,
+      "max_speedup_x": 1.0137032194803073,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 61.7555,
+      "median_talib_us": 62.421
+    },
+    {
+      "name": "OBV",
+      "n": 1000000,
+      "median_speedup_x": 1.0053065486103054,
+      "min_speedup_x": 0.9939283062891082,
+      "max_speedup_x": 1.0856256919796223,
+      "passing_runs": 3,
+      "total_runs": 5,
+      "median_finkit_us": 1270.305,
+      "median_talib_us": 1276.7227272727273
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "median_speedup_x": 1.012464871994439,
+      "min_speedup_x": 1.0038352190310416,
+      "max_speedup_x": 1.048367081854661,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 84.32,
+      "median_talib_us": 85.234
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "median_speedup_x": 0.9642228862569392,
+      "min_speedup_x": 0.951931118943784,
+      "max_speedup_x": 0.9824909292158313,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 1487.911111111111,
+      "median_talib_us": 1436.85
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 100000,
+      "median_speedup_x": 1.2659418309189014,
+      "min_speedup_x": 1.247962234845937,
+      "max_speedup_x": 1.3039177320843878,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 337.37457627118647,
+      "median_talib_us": 431.5262295081967
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "median_speedup_x": 1.3671667559032747,
+      "min_speedup_x": 1.349361962716334,
+      "max_speedup_x": 1.3922955253988631,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 4541.375,
+      "median_talib_us": 6150.325
+    },
+    {
+      "name": "ULTOSC",
+      "n": 100000,
+      "median_speedup_x": 1.01675346369264,
+      "min_speedup_x": 0.9977327476264701,
+      "max_speedup_x": 1.0424526163521493,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 379.24375,
+      "median_talib_us": 387.4234375
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000000,
+      "median_speedup_x": 0.9527784748361913,
+      "min_speedup_x": 0.9067720363462258,
+      "max_speedup_x": 1.008357328151047,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 4601.825,
+      "median_talib_us": 4308.55
+    },
+    {
+      "name": "WAD",
+      "n": 100000,
+      "median_speedup_x": 0.8732471040608613,
+      "min_speedup_x": 0.824183961676835,
+      "max_speedup_x": 0.8965012101396967,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 72.5585,
+      "median_talib_us": 63.3405
+    },
+    {
+      "name": "WAD",
+      "n": 1000000,
+      "median_speedup_x": 0.9576253684546495,
+      "min_speedup_x": 0.9065343937033699,
+      "max_speedup_x": 1.0521303754294364,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 1902.25,
+      "median_talib_us": 1821.642857142857
+    }
+  ],
+  "observations": [
+    {
+      "run": 1,
+      "name": "OBV",
+      "n": 100000,
+      "finkit_us": 61.6755,
+      "talib_us": 62.421,
+      "speedup_x": 1.0120874577425396,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "SUPERTREND",
+      "n": 100000,
+      "finkit_us": 337.37457627118647,
+      "talib_us": 425.36101694915254,
+      "speedup_x": 1.2607974840618734,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 112.52743902439025,
+      "talib_us": 153.31829268292685,
+      "speedup_x": 1.362496951962936,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 122.203,
+      "talib_us": 122.497,
+      "speedup_x": 1.0024058329173589,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 790.8671875,
+      "talib_us": 395.8484375,
+      "speedup_x": 0.5005245428771818,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.0285,
+      "talib_us": 73.546,
+      "speedup_x": 0.9306262930461797,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 86.226,
+      "talib_us": 90.3965,
+      "speedup_x": 1.048367081854661,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 72.5585,
+      "talib_us": 63.3615,
+      "speedup_x": 0.8732471040608613,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CMF",
+      "n": 100000,
+      "finkit_us": 183.19850746268656,
+      "talib_us": 188.83955223880596,
+      "speedup_x": 1.0307919799907124,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CUMSUM",
+      "n": 100000,
+      "finkit_us": 43.2135,
+      "talib_us": 112.209,
+      "speedup_x": 2.5966191120830295,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 686.5857142857143,
+      "talib_us": 744.3285714285714,
+      "speedup_x": 1.0841014544016978,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 72.538,
+      "talib_us": 67.1895,
+      "speedup_x": 0.9262662328710469,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 73.563,
+      "talib_us": 67.9205,
+      "speedup_x": 0.9232970379130814,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 379.24375,
+      "talib_us": 387.4234375,
+      "speedup_x": 1.0215684174096475,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "finkit_us": 76.382,
+      "talib_us": 82.715,
+      "speedup_x": 1.0829122044460737,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.96268656716418,
+      "talib_us": 164.30373134328357,
+      "speedup_x": 0.8603970456055335,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "finkit_us": 116.09,
+      "talib_us": 125.17842105263158,
+      "speedup_x": 1.078287716880279,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 168.22344827586207,
+      "talib_us": 165.28689655172414,
+      "speedup_x": 0.9825437431331071,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "OBV",
+      "n": 1000000,
+      "finkit_us": 1270.305,
+      "talib_us": 1267.795,
+      "speedup_x": 0.998024096575232,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "finkit_us": 4575.85,
+      "talib_us": 6255.95,
+      "speedup_x": 1.3671667559032747,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2111.2416666666663,
+      "talib_us": 2035.925,
+      "speedup_x": 0.9643258903725692,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1845.618181818182,
+      "talib_us": 1704.9272727272728,
+      "speedup_x": 0.9237703060812341,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4690.5,
+      "talib_us": 5218.875,
+      "speedup_x": 1.112647905340582,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1392.16,
+      "talib_us": 1294.155,
+      "speedup_x": 0.9296022008964486,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1473.6384615384616,
+      "talib_us": 1420.1384615384616,
+      "speedup_x": 0.9636953015299651,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1908.0214285714287,
+      "talib_us": 1855.7,
+      "speedup_x": 0.9725781755970095,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CMF",
+      "n": 1000000,
+      "finkit_us": 2527.38,
+      "talib_us": 2586.72,
+      "speedup_x": 1.0234788595304227,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CUMSUM",
+      "n": 1000000,
+      "finkit_us": 1035.4652173913043,
+      "talib_us": 1267.113043478261,
+      "speedup_x": 1.2237137686484127,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 4295.766666666667,
+      "talib_us": 5562.216666666667,
+      "speedup_x": 1.2948134985605984,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1430.05,
+      "talib_us": 1524.825,
+      "speedup_x": 1.0662739065067655,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1598.3176470588237,
+      "talib_us": 1528.4941176470588,
+      "speedup_x": 0.9563143599520083,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4483.125,
+      "talib_us": 4271.425,
+      "speedup_x": 0.9527784748361913,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "finkit_us": 1033.4125,
+      "talib_us": 1124.2041666666667,
+      "speedup_x": 1.0878561723093796,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1877.3,
+      "talib_us": 2033.3461538461538,
+      "speedup_x": 1.0831226515986543,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "finkit_us": 1553.2466666666667,
+      "talib_us": 1621.3133333333333,
+      "speedup_x": 1.043822187504024,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1668.3538461538462,
+      "talib_us": 1940.0,
+      "speedup_x": 1.162822865468495,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "OBV",
+      "n": 100000,
+      "finkit_us": 63.598,
+      "talib_us": 63.862,
+      "speedup_x": 1.0041510739331425,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "SUPERTREND",
+      "n": 100000,
+      "finkit_us": 347.95106382978724,
+      "talib_us": 434.22978723404253,
+      "speedup_x": 1.247962234845937,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 112.14573170731707,
+      "talib_us": 163.00670731707316,
+      "speedup_x": 1.4535257368732974,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 122.0395,
+      "talib_us": 122.5285,
+      "speedup_x": 1.0040068994055202,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 729.8415384615384,
+      "talib_us": 394.08,
+      "speedup_x": 0.5399528243222449,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.044,
+      "talib_us": 69.422,
+      "speedup_x": 0.8895238583363231,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 86.175,
+      "talib_us": 86.5055,
+      "speedup_x": 1.0038352190310416,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 80.1765,
+      "talib_us": 68.653,
+      "speedup_x": 0.8562733469283393,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CMF",
+      "n": 100000,
+      "finkit_us": 179.64,
+      "talib_us": 187.984,
+      "speedup_x": 1.0464484524604767,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CUMSUM",
+      "n": 100000,
+      "finkit_us": 43.0655,
+      "talib_us": 62.125,
+      "speedup_x": 1.4425700386620381,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 676.7105263157895,
+      "talib_us": 708.7947368421053,
+      "speedup_x": 1.0474120163328797,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.97,
+      "talib_us": 69.0675,
+      "speedup_x": 0.9337231309990536,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 74.0145,
+      "talib_us": 68.859,
+      "speedup_x": 0.9303447297489005,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 385.36349206349206,
+      "talib_us": 389.0253968253968,
+      "speedup_x": 1.009502469323953,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "finkit_us": 75.324,
+      "talib_us": 83.0385,
+      "speedup_x": 1.1024175561574001,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 192.10307692307694,
+      "talib_us": 165.58846153846153,
+      "speedup_x": 0.8619771436808763,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "finkit_us": 280.67127659574464,
+      "talib_us": 126.17234042553191,
+      "speedup_x": 0.4495377722860468,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 167.4543209876543,
+      "talib_us": 163.58888888888887,
+      "speedup_x": 0.9769164983264277,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "OBV",
+      "n": 1000000,
+      "finkit_us": 1257.2,
+      "talib_us": 1249.5666666666668,
+      "speedup_x": 0.9939283062891082,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "finkit_us": 4362.4,
+      "talib_us": 6073.75,
+      "speedup_x": 1.3922955253988631,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2407.877777777778,
+      "talib_us": 2019.9555555555555,
+      "speedup_x": 0.8388945544485922,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1739.875,
+      "talib_us": 1716.30625,
+      "speedup_x": 0.9864537682304764,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4601.15,
+      "talib_us": 5171.15,
+      "speedup_x": 1.123882072960021,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1552.2631578947369,
+      "talib_us": 1344.2263157894738,
+      "speedup_x": 0.8659783677482793,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1498.9,
+      "talib_us": 1445.2736842105262,
+      "speedup_x": 0.9642228862569392,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1898.376923076923,
+      "talib_us": 1778.376923076923,
+      "speedup_x": 0.9367881064391038,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CMF",
+      "n": 1000000,
+      "finkit_us": 2570.6,
+      "talib_us": 3647.71,
+      "speedup_x": 1.4190111258072047,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CUMSUM",
+      "n": 1000000,
+      "finkit_us": 1012.8043478260869,
+      "talib_us": 1194.482608695652,
+      "speedup_x": 1.1793813990426925,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 4290.316666666667,
+      "talib_us": 5542.566666666667,
+      "speedup_x": 1.2918782218872733,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1466.5823529411764,
+      "talib_us": 1540.9058823529413,
+      "speedup_x": 1.050678047000028,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1503.858823529412,
+      "talib_us": 1573.4529411764706,
+      "speedup_x": 1.0462770285070564,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4487.08,
+      "talib_us": 4524.58,
+      "speedup_x": 1.008357328151047,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "finkit_us": 1050.4833333333333,
+      "talib_us": 1137.0777777777778,
+      "speedup_x": 1.082432954142802,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1889.5846153846155,
+      "talib_us": 1946.176923076923,
+      "speedup_x": 1.0299496022731898,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "finkit_us": 1555.34375,
+      "talib_us": 1573.06875,
+      "speedup_x": 1.0113961945711358,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1724.6307692307691,
+      "talib_us": 2173.7384615384617,
+      "speedup_x": 1.2604080249061116,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "OBV",
+      "n": 100000,
+      "finkit_us": 61.7555,
+      "talib_us": 62.067,
+      "speedup_x": 1.005044085142214,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "SUPERTREND",
+      "n": 100000,
+      "finkit_us": 341.82758620689657,
+      "talib_us": 442.8758620689655,
+      "speedup_x": 1.295611822858872,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 124.4728,
+      "talib_us": 150.86720000000003,
+      "speedup_x": 1.2120495401404967,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 121.3685,
+      "talib_us": 120.976,
+      "speedup_x": 0.9967660472033518,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 263.93111111111114,
+      "talib_us": 392.93333333333334,
+      "speedup_x": 1.4887723227441503,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 77.353,
+      "talib_us": 68.9355,
+      "speedup_x": 0.8911806911173453,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.32,
+      "talib_us": 85.122,
+      "speedup_x": 1.009511385199241,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 70.653,
+      "talib_us": 63.3405,
+      "speedup_x": 0.8965012101396967,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CMF",
+      "n": 100000,
+      "finkit_us": 185.2425,
+      "talib_us": 187.02,
+      "speedup_x": 1.0095955301834083,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CUMSUM",
+      "n": 100000,
+      "finkit_us": 43.2015,
+      "talib_us": 62.057,
+      "speedup_x": 1.4364547527284932,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 793.2205882352941,
+      "talib_us": 812.3,
+      "speedup_x": 1.0240530970170005,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.172,
+      "talib_us": 67.766,
+      "speedup_x": 0.9261192805991364,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 73.8775,
+      "talib_us": 70.234,
+      "speedup_x": 0.9506818720178674,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 385.9296875,
+      "talib_us": 385.0546875,
+      "speedup_x": 0.9977327476264701,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "finkit_us": 77.3315,
+      "talib_us": 83.061,
+      "speedup_x": 1.0740901185157408,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.1515625,
+      "talib_us": 163.746875,
+      "speedup_x": 0.8611387297961329,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "finkit_us": 117.38031914893617,
+      "talib_us": 124.1,
+      "speedup_x": 1.0572470828140932,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 165.1673469387755,
+      "talib_us": 167.98639455782313,
+      "speedup_x": 1.0170678264880806,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "OBV",
+      "n": 1000000,
+      "finkit_us": 1247.9590909090907,
+      "talib_us": 1276.7227272727273,
+      "speedup_x": 1.023048541072515,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "finkit_us": 4671.35,
+      "talib_us": 6414.2,
+      "speedup_x": 1.3730934312350818,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2081.383333333333,
+      "talib_us": 2042.5166666666667,
+      "speedup_x": 0.9813265216242404,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1720.292857142857,
+      "talib_us": 1711.0357142857142,
+      "speedup_x": 0.9946188564239478,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4649.925,
+      "talib_us": 5275.15,
+      "speedup_x": 1.1344591579434076,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1439.7272727272727,
+      "talib_us": 1341.5272727272727,
+      "speedup_x": 0.9317926374944749,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1462.45625,
+      "talib_us": 1436.85,
+      "speedup_x": 0.9824909292158313,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1902.25,
+      "talib_us": 1821.642857142857,
+      "speedup_x": 0.9576253684546495,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CMF",
+      "n": 1000000,
+      "finkit_us": 2902.62,
+      "talib_us": 2660.9,
+      "speedup_x": 0.9167235118616974,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CUMSUM",
+      "n": 1000000,
+      "finkit_us": 1045.6681818181817,
+      "talib_us": 1214.6863636363635,
+      "speedup_x": 1.1616365351428186,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 5610.94,
+      "talib_us": 4893.34,
+      "speedup_x": 0.8721069909854677,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1477.564705882353,
+      "talib_us": 1581.1,
+      "speedup_x": 1.0700715804224756,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1521.0470588235294,
+      "talib_us": 1537.6470588235295,
+      "speedup_x": 1.0109135347941434,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4751.525,
+      "talib_us": 4308.55,
+      "speedup_x": 0.9067720363462258,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "finkit_us": 1259.1416666666667,
+      "talib_us": 1497.6041666666667,
+      "speedup_x": 1.1893849646253731,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1879.923076923077,
+      "talib_us": 1910.5153846153846,
+      "speedup_x": 1.0162731699333034,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "finkit_us": 1535.5333333333333,
+      "talib_us": 1558.1066666666668,
+      "speedup_x": 1.0147006468979292,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1631.3615384615384,
+      "talib_us": 1959.1384615384616,
+      "speedup_x": 1.2009223065207448,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "OBV",
+      "n": 100000,
+      "finkit_us": 62.98,
+      "talib_us": 63.519,
+      "speedup_x": 1.00855827246745,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "SUPERTREND",
+      "n": 100000,
+      "finkit_us": 330.9459016393443,
+      "talib_us": 431.5262295081967,
+      "speedup_x": 1.3039177320843878,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 113.17820512820512,
+      "talib_us": 152.4121794871795,
+      "speedup_x": 1.3466566227528631,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 121.3445,
+      "talib_us": 121.697,
+      "speedup_x": 1.0029049524288287,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 269.8266666666667,
+      "talib_us": 390.85777777777776,
+      "speedup_x": 1.448551333366276,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 77.8305,
+      "talib_us": 69.4305,
+      "speedup_x": 0.8920731589800913,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.1565,
+      "talib_us": 85.2055,
+      "speedup_x": 1.012464871994439,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 70.34,
+      "talib_us": 62.798,
+      "speedup_x": 0.8927779357406881,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CMF",
+      "n": 100000,
+      "finkit_us": 182.77372262773724,
+      "talib_us": 186.74671532846716,
+      "speedup_x": 1.0217372204472843,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CUMSUM",
+      "n": 100000,
+      "finkit_us": 42.4095,
+      "talib_us": 61.4635,
+      "speedup_x": 1.449286126929108,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 865.7809523809524,
+      "talib_us": 860.5666666666666,
+      "speedup_x": 0.9939773614793139,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 73.514,
+      "talib_us": 69.381,
+      "speedup_x": 0.9437794161656283,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 72.535,
+      "talib_us": 68.174,
+      "speedup_x": 0.9398773006134971,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 375.7661538461539,
+      "talib_us": 382.0615384615384,
+      "speedup_x": 1.01675346369264,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "finkit_us": 75.3645,
+      "talib_us": 83.32,
+      "speedup_x": 1.1055603102256366,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.6946153846154,
+      "talib_us": 167.8876923076923,
+      "speedup_x": 0.8804008019265599,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "finkit_us": 117.529,
+      "talib_us": 126.789,
+      "speedup_x": 1.0787890648265535,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 170.68,
+      "talib_us": 166.57,
+      "speedup_x": 0.9759198500117178,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "OBV",
+      "n": 1000000,
+      "finkit_us": 1272.4619047619049,
+      "talib_us": 1279.2142857142858,
+      "speedup_x": 1.0053065486103054,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "finkit_us": 4541.375,
+      "talib_us": 6150.325,
+      "speedup_x": 1.3542869725578706,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2124.822222222222,
+      "talib_us": 2227.8333333333335,
+      "speedup_x": 1.0484798728259621,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1764.5333333333333,
+      "talib_us": 1737.8333333333333,
+      "speedup_x": 0.9848685204775578,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4535.0,
+      "talib_us": 5233.775,
+      "speedup_x": 1.1540848952590959,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1471.4055555555556,
+      "talib_us": 1330.3277777777778,
+      "speedup_x": 0.9041203988627654,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1507.1,
+      "talib_us": 1461.9222222222222,
+      "speedup_x": 0.9700233708594136,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 2003.792857142857,
+      "talib_us": 1816.507142857143,
+      "speedup_x": 0.9065343937033699,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CMF",
+      "n": 1000000,
+      "finkit_us": 2570.9166666666665,
+      "talib_us": 2652.1166666666663,
+      "speedup_x": 1.031584065346342,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CUMSUM",
+      "n": 1000000,
+      "finkit_us": 1049.057894736842,
+      "talib_us": 1221.8473684210526,
+      "speedup_x": 1.164709187692215,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 5095.22,
+      "talib_us": 5982.86,
+      "speedup_x": 1.1742103383170892,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1515.5944444444444,
+      "talib_us": 1560.7055555555555,
+      "speedup_x": 1.0297646321392047,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1498.0777777777778,
+      "talib_us": 1559.1277777777777,
+      "speedup_x": 1.0407522232193849,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4601.825,
+      "talib_us": 4543.025,
+      "speedup_x": 0.9872224606541969,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "finkit_us": 1060.4,
+      "talib_us": 1109.1875,
+      "speedup_x": 1.0460085816672953,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1888.8,
+      "talib_us": 1923.6166666666668,
+      "speedup_x": 1.0184332203868418,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "finkit_us": 1567.24375,
+      "talib_us": 1580.85,
+      "speedup_x": 1.008681642533269,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1631.9153846153845,
+      "talib_us": 2236.8846153846157,
+      "speedup_x": 1.3707111511249173,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "OBV",
+      "n": 100000,
+      "finkit_us": 61.19,
+      "talib_us": 62.0285,
+      "speedup_x": 1.0137032194803073,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "SUPERTREND",
+      "n": 100000,
+      "finkit_us": 334.85084745762714,
+      "talib_us": 423.90169491525427,
+      "speedup_x": 1.2659418309189014,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ER",
+      "n": 100000,
+      "finkit_us": 111.27784431137725,
+      "talib_us": 150.99041916167664,
+      "speedup_x": 1.3568776434882743,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ADR",
+      "n": 100000,
+      "finkit_us": 120.3425,
+      "talib_us": 120.645,
+      "speedup_x": 1.002513658931799,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 349.6714285714286,
+      "talib_us": 596.4023809523809,
+      "speedup_x": 1.7056079857280984,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 77.4465,
+      "talib_us": 68.982,
+      "speedup_x": 0.8907051964904805,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.1295,
+      "talib_us": 85.234,
+      "speedup_x": 1.0131285696456058,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 76.2985,
+      "talib_us": 62.884,
+      "speedup_x": 0.824183961676835,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CMF",
+      "n": 100000,
+      "finkit_us": 178.6470588235294,
+      "talib_us": 184.83308823529413,
+      "speedup_x": 1.034627099110965,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CUMSUM",
+      "n": 100000,
+      "finkit_us": 44.409,
+      "talib_us": 63.3075,
+      "speedup_x": 1.4255556306154158,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 474.5388888888889,
+      "talib_us": 512.3333333333333,
+      "speedup_x": 1.0796445672407131,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 72.273,
+      "talib_us": 69.7535,
+      "speedup_x": 0.9651391252611626,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 71.887,
+      "talib_us": 66.851,
+      "speedup_x": 0.9299456090809186,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 373.30307692307696,
+      "talib_us": 389.15076923076924,
+      "speedup_x": 1.0424526163521493,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "finkit_us": 74.3965,
+      "talib_us": 82.755,
+      "speedup_x": 1.1123507154234404,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.69774436090225,
+      "talib_us": 162.56466165413534,
+      "speedup_x": 0.8615082400943547,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "finkit_us": 280.6975,
+      "talib_us": 123.797,
+      "speedup_x": 0.4410334969139376,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 164.81523178807944,
+      "talib_us": 163.10860927152316,
+      "speedup_x": 0.9896452378943309,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "OBV",
+      "n": 1000000,
+      "finkit_us": 1276.8045454545454,
+      "talib_us": 1386.131818181818,
+      "speedup_x": 1.0856256919796223,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "finkit_us": 4531.475,
+      "talib_us": 6114.6,
+      "speedup_x": 1.349361962716334,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ER",
+      "n": 1000000,
+      "finkit_us": 2089.746153846154,
+      "talib_us": 2005.2,
+      "speedup_x": 0.959542380929594,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ADR",
+      "n": 1000000,
+      "finkit_us": 1727.85,
+      "talib_us": 1931.1083333333333,
+      "speedup_x": 1.117636561815744,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4492.35,
+      "talib_us": 5164.2,
+      "speedup_x": 1.14955424221176,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1479.7785714285715,
+      "talib_us": 1312.9142857142856,
+      "speedup_x": 0.8872369900902161,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1487.911111111111,
+      "talib_us": 1416.388888888889,
+      "speedup_x": 0.951931118943784,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1865.1461538461538,
+      "talib_us": 1962.376923076923,
+      "speedup_x": 1.0521303754294364,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CMF",
+      "n": 1000000,
+      "finkit_us": 2532.26,
+      "talib_us": 2602.07,
+      "speedup_x": 1.027568259183496,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CUMSUM",
+      "n": 1000000,
+      "finkit_us": 1058.9454545454546,
+      "talib_us": 1279.618181818182,
+      "speedup_x": 1.2083891349884963,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 4527.4,
+      "talib_us": 4807.74,
+      "speedup_x": 1.0619207492158855,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1599.6941176470589,
+      "talib_us": 1581.4176470588236,
+      "speedup_x": 0.9885750216953241,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1511.7125,
+      "talib_us": 1555.24375,
+      "speedup_x": 1.0287959846862416,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4668.425,
+      "talib_us": 4281.45,
+      "speedup_x": 0.9171080182288458,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "finkit_us": 1021.3043478260869,
+      "talib_us": 1100.2391304347827,
+      "speedup_x": 1.0772882077479782,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1881.2538461538463,
+      "talib_us": 1934.5846153846155,
+      "speedup_x": 1.0283485236932814,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "finkit_us": 1580.05625,
+      "talib_us": 1591.91875,
+      "speedup_x": 1.0075076441107713,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1645.223076923077,
+      "talib_us": 1925.0692307692307,
+      "speedup_x": 1.1700961758751443,
+      "parity": true
+    }
+  ]
+}

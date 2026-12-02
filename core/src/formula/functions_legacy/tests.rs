@@ -342,6 +342,50 @@ mod talib_compat_tests {
     }
 }
 
+#[test]
+fn rolling_sum_recovers_after_a_missing_value_leaves_the_window() {
+    let data = Array1::from_vec(vec![1.0, 2.0, f64::NAN, 4.0, 5.0, 6.0, 7.0]);
+    let len = data.len();
+    let axis = Array1::from_iter((0..len).map(|value| value as f64));
+    let ctx = FormulaContext::new(
+        axis.clone(),
+        axis.clone(),
+        axis.clone(),
+        axis.clone(),
+        axis,
+        None,
+    );
+    let period = Array1::from_elem(len, 3.0);
+    let result = fn_sum(&ctx, &[data, period]).unwrap();
+
+    assert!(result.iter().take(5).all(|value| value.is_nan()));
+    assert_eq!(result[5], 15.0);
+    assert_eq!(result[6], 18.0);
+}
+
+#[test]
+fn one_bar_rolling_sum_is_an_exact_identity() {
+    let data = Array1::from_vec(vec![4.0, 0.0, -1.0e-16, f64::NAN, 0.0]);
+    let len = data.len();
+    let axis = Array1::from_iter((0..len).map(|value| value as f64));
+    let ctx = FormulaContext::new(
+        axis.clone(),
+        axis.clone(),
+        axis.clone(),
+        axis.clone(),
+        axis,
+        None,
+    );
+    let period = Array1::from_elem(len, 1.0);
+    let result = fn_sum(&ctx, &[data, period]).unwrap();
+
+    assert_eq!(result[0], 4.0);
+    assert_eq!(result[1], 0.0);
+    assert_eq!(result[2], -1.0e-16);
+    assert!(result[3].is_nan());
+    assert_eq!(result[4], 0.0);
+}
+
 #[cfg(test)]
 mod pr14_semantic_contract_tests {
     use super::*;

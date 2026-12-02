@@ -53,22 +53,6 @@ impl<const N: usize> RollingAverage<N> {
             self.next = 0;
         }
     }
-
-    #[inline(always)]
-    fn push_full(&mut self, value: f64) {
-        self.sum -= self.values[self.next];
-        self.values[self.next] = value;
-        self.sum += value;
-        self.next += 1;
-        if self.next == N {
-            self.next = 0;
-        }
-    }
-
-    #[inline(always)]
-    fn average_full(&self) -> f64 {
-        self.sum / N as f64
-    }
 }
 
 /// Precompute the average true range used by all candles in one pattern.
@@ -928,12 +912,8 @@ pub fn evening_star(
         return Ok(output);
     }
 
-    if open
-        .iter()
-        .zip(close)
-        .any(|(&o, &c)| !body(o, c).is_finite())
-    {
-        let bodies = real_body_values(open, close);
+    let bodies = real_body_values(open, close);
+    if bodies.iter().any(|value| !value.is_finite()) {
         for i in 12..len {
             let Some(long_avg) = previous_average(&bodies, i - 2, 10) else {
                 continue;
@@ -944,12 +924,11 @@ pub fn evening_star(
             let Some(short_avg_last) = previous_average(&bodies, i, 10) else {
                 continue;
             };
-            let first_body = bodies[i - 2];
             if is_bullish(open[i - 2], close[i - 2])
                 && is_bearish(open[i], close[i])
                 && open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
                 && close[i] < close[i - 2]
-                && first_body > long_avg
+                && bodies[i - 2] > long_avg
                 && bodies[i - 1] <= short_avg_star
                 && bodies[i] > short_avg_last
             {
@@ -963,15 +942,15 @@ pub fn evening_star(
     let mut star_sum = 0.0;
     let mut last_sum = 0.0;
     for j in 0..10 {
-        long_sum += body(open[j], close[j]);
-        star_sum += body(open[j + 1], close[j + 1]);
-        last_sum += body(open[j + 2], close[j + 2]);
+        long_sum += bodies[j];
+        star_sum += bodies[j + 1];
+        last_sum += bodies[j + 2];
     }
 
     for i in 12..len {
-        let first_body = body(open[i - 2], close[i - 2]);
-        let star_body = body(open[i - 1], close[i - 1]);
-        let last_body = body(open[i], close[i]);
+        let first_body = bodies[i - 2];
+        let star_body = bodies[i - 1];
+        let last_body = bodies[i];
         if is_bullish(open[i - 2], close[i - 2])
             && is_bearish(open[i], close[i])
             && open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
@@ -984,9 +963,9 @@ pub fn evening_star(
         }
 
         if i + 1 < len {
-            long_sum += body(open[i - 2], close[i - 2]) - body(open[i - 12], close[i - 12]);
-            star_sum += body(open[i - 1], close[i - 1]) - body(open[i - 11], close[i - 11]);
-            last_sum += last_body - body(open[i - 10], close[i - 10]);
+            long_sum += bodies[i - 2] - bodies[i - 12];
+            star_sum += bodies[i - 1] - bodies[i - 11];
+            last_sum += last_body - bodies[i - 10];
         }
     }
 
@@ -1014,28 +993,33 @@ pub fn morning_doji_star(
     let len = open.len();
     let mut output = crate::utils::uninit_output_i32(len);
     output[..12].fill(0);
-    let mut body_long = RollingAverage::<10>::new();
-    let mut body_doji = RollingAverage::<10>::new();
-    let mut body_short = RollingAverage::<10>::new();
-
+    let mut body_long_sum = 0.0;
     for i in 0..9 {
-        body_long.push(body(open[i], close[i]));
+        body_long_sum += body(open[i], close[i]);
     }
+    body_long_sum += body(open[9], close[9]);
+
+    let mut body_doji_sum = 0.0;
     for i in 0..10 {
-        body_doji.push(high[i] - low[i]);
+        body_doji_sum += high[i] - low[i];
     }
+    body_doji_sum -= high[0] - low[0];
+    body_doji_sum += high[10] - low[10];
+
+    let mut body_short_sum = 0.0;
     for i in 2..11 {
-        body_short.push(body(open[i], close[i]));
+        body_short_sum += body(open[i], close[i]);
     }
-    body_long.push(body(open[9], close[9]));
-    body_doji.push(high[10] - low[10]);
-    body_short.push(body(open[11], close[11]));
+    body_short_sum += body(open[11], close[11]);
 
     for i in 12..len {
         if i > 12 {
-            body_long.push_full(body(open[i - 3], close[i - 3]));
-            body_doji.push_full(high[i - 2] - low[i - 2]);
-            body_short.push_full(body(open[i - 1], close[i - 1]));
+            body_long_sum -= body(open[i - 13], close[i - 13]);
+            body_long_sum += body(open[i - 3], close[i - 3]);
+            body_doji_sum -= high[i - 12] - low[i - 12];
+            body_doji_sum += high[i - 2] - low[i - 2];
+            body_short_sum -= body(open[i - 11], close[i - 11]);
+            body_short_sum += body(open[i - 1], close[i - 1]);
         }
 
         let first_body = body(open[i - 2], close[i - 2]);
@@ -1048,9 +1032,9 @@ pub fn morning_doji_star(
         output[i] = if first_black
             && gap_down
             && current_white
-            && first_body > body_long.average_full()
-            && second_body <= body_doji.average_full() * doji_pct
-            && third_body > body_short.average_full()
+            && first_body > body_long_sum / 10.0
+            && second_body <= (body_doji_sum / 10.0) * doji_pct
+            && third_body > body_short_sum / 10.0
             && close[i] > close[i - 2] + first_body * 0.3
         {
             100
@@ -1087,41 +1071,40 @@ pub fn evening_doji_star(
         return Ok(Array1::from_vec(output));
     }
     output[..12].fill(0);
-    let mut body_long = RollingAverage::<10>::new();
-    let mut body_doji = RollingAverage::<10>::new();
-    let mut body_short = RollingAverage::<10>::new();
-
-    // Seed the pre-lookback windows in their original insertion order. The
-    // first eligible bar below completes each body window with the same
-    // subtract/add updates as the streaming loop.
+    let mut body_long_sum = 0.0;
     for i in 0..9 {
-        body_long.push(body(open[i], close[i]));
+        body_long_sum += body(open[i], close[i]);
     }
-    for i in 0..10 {
-        body_doji.push(high[i] - low[i]);
-    }
-    for i in 2..11 {
-        body_short.push(body(open[i], close[i]));
-    }
+    body_long_sum += body(open[9], close[9]);
 
-    // At i=12 each rolling window becomes full. Keep the generic update here
-    // so the sums retain the same floating-point operation order.
-    body_long.push(body(open[9], close[9]));
-    body_doji.push(high[10] - low[10]);
-    body_short.push(body(open[11], close[11]));
+    let mut body_doji_sum = 0.0;
+    for i in 0..10 {
+        body_doji_sum += high[i] - low[i];
+    }
+    body_doji_sum -= high[0] - low[0];
+    body_doji_sum += high[10] - low[10];
+
+    let mut body_short_sum = 0.0;
+    for i in 2..11 {
+        body_short_sum += body(open[i], close[i]);
+    }
+    body_short_sum += body(open[11], close[11]);
     for i in 12..len {
         if i > 12 {
-            body_long.push_full(body(open[i - 3], close[i - 3]));
-            body_doji.push_full(high[i - 2] - low[i - 2]);
-            body_short.push_full(body(open[i - 1], close[i - 1]));
+            body_long_sum -= body(open[i - 13], close[i - 13]);
+            body_long_sum += body(open[i - 3], close[i - 3]);
+            body_doji_sum -= high[i - 12] - low[i - 12];
+            body_doji_sum += high[i - 2] - low[i - 2];
+            body_short_sum -= body(open[i - 11], close[i - 11]);
+            body_short_sum += body(open[i - 1], close[i - 1]);
         }
         output[i] = classify_evening_doji_star(
             i,
             open,
             close,
-            body_long.average_full(),
-            body_doji.average_full(),
-            body_short.average_full(),
+            body_long_sum / 10.0,
+            body_doji_sum / 10.0,
+            body_short_sum / 10.0,
             doji_pct,
         );
     }
@@ -2253,7 +2236,28 @@ pub fn tasuki_gap(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Res
         }
         range_sum += range;
     }
-    for i in 6..len {
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    let mut next_index = 6usize;
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    let next_index = 6usize;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if (65_536..500_000).contains(&len) && std::is_x86_feature_detected!("avx2") {
+        let output_slice = output
+            .as_slice_mut()
+            .expect("PatternResult is contiguous row-major storage");
+        // SAFETY: AVX2 is checked above, and equal-length OHLC inputs were
+        // validated before entering this helper.
+        match unsafe { tasuki_gap_avx2_chunks(open, high, low, close, output_slice, range_sum) } {
+            Some((index, sum)) => {
+                next_index = index;
+                range_sum = sum;
+            }
+            None => return tasuki_gap_reference(open, high, low, close),
+        }
+    }
+
+    for i in next_index..len {
         let near_avg = range_sum / 5.0;
         let gap_up = open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2]);
         let gap_down = open[i - 1].max(close[i - 1]) < open[i - 2].min(close[i - 2]);
@@ -2287,6 +2291,89 @@ pub fn tasuki_gap(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Res
     }
 
     Ok(output)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn tasuki_gap_avx2_chunks(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    output: &mut [i32],
+    mut range_sum: f64,
+) -> Option<(usize, f64)> {
+    use core::arch::x86_64::*;
+
+    let infinity = _mm256_set1_pd(f64::INFINITY);
+    let sign_mask = _mm256_set1_pd(-0.0);
+    let mut index = 6usize;
+    while index + 4 <= open.len() {
+        // SAFETY: four outputs remain; incoming ranges use rows index-1..index+2
+        // and the five-row history has already been initialized.
+        let (incoming, outgoing) = unsafe {
+            (
+                _mm256_sub_pd(
+                    _mm256_loadu_pd(high.as_ptr().add(index - 1)),
+                    _mm256_loadu_pd(low.as_ptr().add(index - 1)),
+                ),
+                _mm256_sub_pd(
+                    _mm256_loadu_pd(high.as_ptr().add(index - 6)),
+                    _mm256_loadu_pd(low.as_ptr().add(index - 6)),
+                ),
+            )
+        };
+        let absolute = _mm256_andnot_pd(sign_mask, incoming);
+        let finite = _mm256_cmp_pd(absolute, infinity, _CMP_LT_OQ);
+        if _mm256_movemask_pd(finite) != 0b1111 {
+            return None;
+        }
+        let mut incoming_values = [0.0; 4];
+        let mut outgoing_values = [0.0; 4];
+        // SAFETY: both stack arrays have four initialized slots.
+        unsafe {
+            _mm256_storeu_pd(incoming_values.as_mut_ptr(), incoming);
+            _mm256_storeu_pd(outgoing_values.as_mut_ptr(), outgoing);
+        }
+
+        for lane in 0..4 {
+            let bar = index + lane;
+            let near_avg = range_sum / 5.0;
+            let previous_low = open[bar - 1].min(close[bar - 1]);
+            let previous_high = open[bar - 1].max(close[bar - 1]);
+            let before_low = open[bar - 2].min(close[bar - 2]);
+            let before_high = open[bar - 2].max(close[bar - 2]);
+            let gap_up = previous_low > before_high;
+            let gap_down = previous_high < before_low;
+            let bullish = gap_up
+                && is_bullish(open[bar - 1], close[bar - 1])
+                && is_bearish(open[bar], close[bar])
+                && open[bar] < close[bar - 1]
+                && open[bar] > open[bar - 1]
+                && close[bar] < open[bar - 1]
+                && close[bar] > before_high
+                && bodies_diff(open[bar - 1], close[bar - 1], open[bar], close[bar])
+                    < near_avg * 0.2;
+            let bearish = gap_down
+                && is_bearish(open[bar - 1], close[bar - 1])
+                && is_bullish(open[bar], close[bar])
+                && open[bar] < open[bar - 1]
+                && open[bar] > close[bar - 1]
+                && close[bar] > open[bar - 1]
+                && close[bar] < before_low
+                && bodies_diff(open[bar - 1], close[bar - 1], open[bar], close[bar])
+                    < near_avg * 0.2;
+            if bullish {
+                output[bar] = 100;
+            } else if bearish {
+                output[bar] = -100;
+            }
+            range_sum -= outgoing_values[lane];
+            range_sum += incoming_values[lane];
+        }
+        index += 4;
+    }
+    Some((index, range_sum))
 }
 
 fn tasuki_gap_reference(
@@ -2420,34 +2507,30 @@ pub fn matching_low(
     // The rule compares against ranges `i-6..i-1` (the five candles before
     // the previous candle). Keep that average in a scalar window instead of
     // allocating a full range vector and summing five values at every bar.
-    // Preserve the reference path for non-finite ranges, where a rolling
-    // subtract/add recurrence would retain an infinity after it leaves.
-    // The legacy vector/slice path is competitive on small inputs; reserve
-    // the finite scan and rolling recurrence for long histories where the
-    // repeated five-element sums dominate.
-    const ROLLING_MIN_LEN: usize = 262_144;
-    let finite_ranges = len >= ROLLING_MIN_LEN
-        && high
-            .iter()
-            .zip(low)
-            .all(|(&bar_high, &bar_low)| (bar_high - bar_low).is_finite());
-    if !finite_ranges {
-        let ranges = high_low_values(high, low);
-        for i in 5..len {
-            let Some(equal_avg) = previous_average(&ranges, i - 1, 5) else {
-                continue;
-            };
-            if is_bearish(open[i - 1], close[i - 1])
-                && is_bearish(open[i], close[i])
-                && (close[i] - close[i - 1]).abs() <= equal_avg * 0.05
-            {
-                output[i] = 100;
-            }
-        }
-        return Ok(output);
+    // Preserve reference summation for non-finite ranges, where a rolling
+    // subtract/add recurrence would retain an infinity after it leaves. Small
+    // inputs stay on that reference path; on long finite histories, keep the
+    // five outgoing ranges in a stack ring so each bar's range is computed once.
+    const ROLLING_MIN_LEN: usize = 65_536;
+    if len < ROLLING_MIN_LEN {
+        return Ok(matching_low_reference(open, high, low, close, output));
     }
 
-    let mut range_sum = (0..5).map(|i| high[i] - low[i]).sum::<f64>();
+    let mut range_ring = [0.0; 5];
+    let mut range_sum = 0.0;
+    for i in 0..5 {
+        let range = high[i] - low[i];
+        if !range.is_finite() {
+            return Ok(matching_low_reference(open, high, low, close, output));
+        }
+        range_ring[i] = range;
+        range_sum += range;
+    }
+    if !range_sum.is_finite() {
+        return Ok(matching_low_reference(open, high, low, close, output));
+    }
+
+    let mut range_cursor = 0usize;
     for i in 6..len {
         let equal_avg = range_sum / 5.0;
         if is_bearish(open[i - 1], close[i - 1])
@@ -2457,11 +2540,45 @@ pub fn matching_low(
             output[i] = 100;
         }
         if i + 1 < len {
-            range_sum += (high[i - 1] - low[i - 1]) - (high[i - 6] - low[i - 6]);
+            let incoming_range = high[i - 1] - low[i - 1];
+            if !incoming_range.is_finite() {
+                return Ok(matching_low_reference(open, high, low, close, output));
+            }
+            range_sum += incoming_range - range_ring[range_cursor];
+            if !range_sum.is_finite() {
+                return Ok(matching_low_reference(open, high, low, close, output));
+            }
+            range_ring[range_cursor] = incoming_range;
+            range_cursor += 1;
+            if range_cursor == range_ring.len() {
+                range_cursor = 0;
+            }
         }
     }
 
     Ok(output)
+}
+
+fn matching_low_reference(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    mut output: PatternResult,
+) -> PatternResult {
+    let ranges = high_low_values(high, low);
+    for i in 5..open.len() {
+        let Some(equal_avg) = previous_average(&ranges, i - 1, 5) else {
+            continue;
+        };
+        if is_bearish(open[i - 1], close[i - 1])
+            && is_bearish(open[i], close[i])
+            && (close[i] - close[i - 1]).abs() <= equal_avg * 0.05
+        {
+            output[i] = 100;
+        }
+    }
+    output
 }
 
 /// Identical Three Crows (IDENTICAL3CROWS)
@@ -2933,40 +3050,59 @@ pub fn in_neck(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Result
 
     let len = open.len();
     let mut output = Array1::zeros(len);
+    if len <= 11 {
+        return Ok(output);
+    }
 
     // At candle i, these sums represent BodyLong [i-11..i-2] and Equal
     // [i-6..i-2]. Subtracting the expired source bar before adding the new one
-    // preserves RollingAverage's update order without its ring-index branches.
+    // preserves RollingAverage's update order. Build the warm-up state once,
+    // then run a branch-free steady-state loop for the long input path.
     let mut equal_sum = 0.0;
     let mut body_long_sum = 0.0;
-    for i in 0..len {
-        if i >= 2 {
-            if i >= 7 {
-                equal_sum -= high[i - 7] - low[i - 7];
-            }
-            equal_sum += high[i - 2] - low[i - 2];
-            if i >= 12 {
-                body_long_sum -= body(open[i - 12], close[i - 12]);
-            }
-            body_long_sum += body(open[i - 2], close[i - 2]);
+    for i in 2..=10 {
+        if i >= 7 {
+            equal_sum -= high[i - 7] - low[i - 7];
         }
-        if i < 11 {
-            continue;
-        }
-        let equal_average = equal_sum / 5.0;
-        let body_long_average = body_long_sum / 10.0;
-        if close[i - 1] < open[i - 1]
-            && close[i] >= open[i]
-            && body(open[i - 1], close[i - 1]) > body_long_average
-            && open[i] < low[i - 1]
-            && close[i] >= close[i - 1]
-            && close[i] <= close[i - 1] + equal_average
-        {
+        equal_sum += high[i - 2] - low[i - 2];
+        body_long_sum += body(open[i - 2], close[i - 2]);
+    }
+
+    equal_sum -= high[4] - low[4];
+    equal_sum += high[9] - low[9];
+    body_long_sum += body(open[9], close[9]);
+    if in_neck_matches_at(11, open, low, close, equal_sum, body_long_sum) {
+        output[11] = -100;
+    }
+
+    for i in 12..len {
+        equal_sum -= high[i - 7] - low[i - 7];
+        equal_sum += high[i - 2] - low[i - 2];
+        body_long_sum -= body(open[i - 12], close[i - 12]);
+        body_long_sum += body(open[i - 2], close[i - 2]);
+        if in_neck_matches_at(i, open, low, close, equal_sum, body_long_sum) {
             output[i] = -100;
         }
     }
 
     Ok(output)
+}
+
+#[inline(always)]
+fn in_neck_matches_at(
+    i: usize,
+    open: &[f64],
+    low: &[f64],
+    close: &[f64],
+    equal_sum: f64,
+    body_long_sum: f64,
+) -> bool {
+    close[i - 1] < open[i - 1]
+        && close[i] >= open[i]
+        && body(open[i - 1], close[i - 1]) > body_long_sum / 10.0
+        && open[i] < low[i - 1]
+        && close[i] >= close[i - 1]
+        && close[i] <= close[i - 1] + equal_sum / 5.0
 }
 
 /// On Neck Pattern (ONNECK)
@@ -4257,6 +4393,114 @@ mod tests {
     use super::*;
 
     #[test]
+    fn in_neck_matches_patterns_and_handles_missing_values() {
+        let n = 128;
+        let mut open: Vec<f64> = (0..n).map(|i| 100.0 + i as f64 * 0.01).collect();
+        let mut close: Vec<f64> = open.iter().map(|value| value + 0.1).collect();
+        let mut high: Vec<f64> = open.iter().map(|value| value + 1.0).collect();
+        let mut low: Vec<f64> = open.iter().map(|value| value - 1.0).collect();
+
+        open[99] = 102.0;
+        close[99] = 100.0;
+        high[99] = 102.2;
+        low[99] = 99.8;
+        open[100] = 99.5;
+        close[100] = 100.5;
+        high[100] = 100.8;
+        low[100] = 99.3;
+
+        let actual = in_neck(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual[100], -100);
+
+        high[47] = f64::NAN;
+        let with_missing = in_neck(&open, &high, &low, &close).unwrap();
+        assert_eq!(with_missing.len(), n);
+    }
+
+    #[test]
+    fn long_in_neck_dispatch_and_inverted_hammer_keep_their_own_patterns() {
+        let len = 32_768;
+        let mut open = vec![100.0; len];
+        let mut close = vec![100.05; len];
+        let mut high = vec![100.5; len];
+        let mut low = vec![99.5; len];
+        open[len - 2] = 101.0;
+        close[len - 2] = 99.0;
+        high[len - 2] = 101.5;
+        low[len - 2] = 98.0;
+        open[len - 1] = 97.0;
+        close[len - 1] = 99.5;
+        high[len - 1] = 100.0;
+        low[len - 1] = 96.0;
+
+        let actual = in_neck(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual[len - 1], -100);
+
+        let mut open = vec![100.0; len];
+        let mut close = vec![99.9; len];
+        let mut high = vec![100.1; len];
+        let mut low = vec![99.7; len];
+        open[len - 1] = 98.4;
+        close[len - 1] = 98.45;
+        high[len - 1] = 100.0;
+        low[len - 1] = 98.39;
+
+        let actual = inverted_hammer(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual[len - 1], 100);
+    }
+
+    #[test]
+    fn matching_low_rolling_dispatch_matches_the_reference_rule() {
+        let len = 65_536;
+        let mut open = Vec::with_capacity(len);
+        let mut close = Vec::with_capacity(len);
+        let mut high = Vec::with_capacity(len);
+        let mut low = Vec::with_capacity(len);
+        for i in 0..len {
+            let base = 80.0 + i as f64 * 0.001 + (i as f64 * 0.17).sin();
+            let span = 0.1 + (i as f64 * 0.13).sin().abs();
+            let is_down = i % 3 != 0;
+            open.push(if is_down { base + 0.2 } else { base - 0.2 });
+            close.push(if is_down { base - 0.2 } else { base + 0.2 });
+            high.push(base + span);
+            low.push(base - span);
+        }
+        // Include deterministic true signals and near-window boundaries.
+        for i in [6usize, 7, 65_529, 65_535] {
+            open[i - 1] = 101.0;
+            close[i - 1] = 100.0;
+            open[i] = 101.0;
+            close[i] = 100.0;
+        }
+
+        let actual = matching_low(&open, &high, &low, &close).unwrap();
+        let ranges = high_low_values(&high, &low);
+        for i in 0..len {
+            let mut expected = 0;
+            if i >= 6 {
+                if let Some(equal_average) = previous_average(&ranges, i - 1, 5) {
+                    if is_bearish(open[i - 1], close[i - 1])
+                        && is_bearish(open[i], close[i])
+                        && (close[i] - close[i - 1]).abs() <= equal_average * 0.05
+                    {
+                        expected = 100;
+                    }
+                }
+            }
+            assert_eq!(actual[i], expected, "index {i}");
+        }
+
+        for (index, value) in [(12_345, f64::NAN), (54_321, f64::INFINITY)] {
+            let mut exceptional_high = high.clone();
+            exceptional_high[index] = value;
+            let actual = matching_low(&open, &exceptional_high, &low, &close).unwrap();
+            let expected =
+                matching_low_reference(&open, &exceptional_high, &low, &close, Array1::zeros(len));
+            assert_eq!(actual, expected, "non-finite high at index {index}");
+        }
+    }
+
+    #[test]
     fn test_doji() {
         let open = vec![
             10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
@@ -4786,6 +5030,19 @@ mod tests {
         let (open, high, low, close) = make_ohlc(5, 10.0, 1.0);
         let result = cdl_tasukigap(&open, &high, &low, &close).unwrap();
         assert_eq!(result.len(), 5);
+    }
+
+    #[test]
+    fn tasuki_avx2_chunks_match_reference_and_nonfinite_fallback() {
+        let (open, mut high, low, close) = make_ohlc(65_537, 100.0, 2.0);
+        let actual = tasuki_gap(&open, &high, &low, &close).unwrap();
+        let expected = tasuki_gap_reference(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual.as_slice().unwrap(), expected.as_slice().unwrap());
+
+        high[32_768] = f64::NAN;
+        let actual = tasuki_gap(&open, &high, &low, &close).unwrap();
+        let expected = tasuki_gap_reference(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual.as_slice().unwrap(), expected.as_slice().unwrap());
     }
 
     #[test]

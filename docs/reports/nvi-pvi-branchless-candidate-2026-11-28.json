@@ -1,0 +1,137 @@
+{
+  "environment": {
+    "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "numpy": "2.5.3",
+    "finkit": "0.6.0",
+    "finkit_module": "D:\\finkit-python-nvi-branchless-candidate-20261128\\finkit\\__init__.py",
+    "finkit_source_git_sha": "00c4b68b6771d649284610693645d9d9e8e7bad7",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:26)"
+  },
+  "sizes": [
+    100000,
+    1000000
+  ],
+  "case_count": 2,
+  "observation_count": 4,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 2,
+    "observed_function_count": 2,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [
+      {
+        "name": "NVI",
+        "n": 100000,
+        "finkit_speedup_x": 0.22220218270429284
+      },
+      {
+        "name": "PVI",
+        "n": 100000,
+        "finkit_speedup_x": 0.2738325876196574
+      },
+      {
+        "name": "NVI",
+        "n": 1000000,
+        "finkit_speedup_x": 0.35996795395573344
+      },
+      {
+        "name": "PVI",
+        "n": 1000000,
+        "finkit_speedup_x": 0.39503266226977224
+      }
+    ],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": false,
+    "aggregate_geomean_finkit_speedup": 0.3049878750359319,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": false,
+    "observation_count": 4,
+    "expected_observation_count": 4
+  },
+  "all_current_geomean_exceeds_speed_floor": false,
+  "all_matched_observations_faster": false,
+  "strict_slow_observations": [
+    {
+      "name": "NVI",
+      "n": 100000,
+      "finkit_speedup_x": 0.22220218270429284
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "finkit_speedup_x": 0.2738325876196574
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_speedup_x": 0.35996795395573344
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_speedup_x": 0.39503266226977224
+    }
+  ],
+  "geomean_finkit_speedup": 0.3049878750359319,
+  "rows": [
+    {
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 315.83164556962026,
+      "talib_us": 70.17848101265822,
+      "finkit_speedup_x": 0.22220218270429284,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 3.0468072509393096e-11,
+      "max_rel": 1.6640278097733466e-14,
+      "loops": 79
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 314.33205128205134,
+      "talib_us": 86.07435897435897,
+      "finkit_speedup_x": 0.2738325876196574,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.8599166651256382e-10,
+      "max_rel": 6.123090714984972e-14,
+      "loops": 78
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 3584.1285714285714,
+      "talib_us": 1290.1714285714286,
+      "finkit_speedup_x": 0.35996795395573344,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 5.156834959052503e-10,
+      "max_rel": 1.0443729769083813e-13,
+      "loops": 7
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 3634.6,
+      "talib_us": 1435.7857142857142,
+      "finkit_speedup_x": 0.39503266226977224,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.3151293387636542e-09,
+      "max_rel": 1.2172933055502588e-13,
+      "loops": 7
+    }
+  ]
+}

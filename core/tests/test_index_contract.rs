@@ -10,7 +10,7 @@
 //! (`alpha158_parity`, `formula_dialect_coverage`, `formula_registry_signature`,
 //! `formula_talib_081_surface`, `multi_period_resonance_smoke`,
 //! `rolling_volatility_consistency`, `runtime_convergence`,
-//! `worldquant101_library`) — which is a documentation problem and a
+//! factor library tests — which is a documentation problem and a
 //! discoverability problem at the same time, because the index is how a reader
 //! finds out which target covers what.
 //!

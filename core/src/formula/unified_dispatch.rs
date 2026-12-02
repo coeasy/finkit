@@ -1324,8 +1324,7 @@ enum UnaryMathKernel {
     Log10,
     Sin,
     Tan,
-    /// `sign(x)` — `-1`, `0` or `1`. Needed by the `WorldQuant` alphas, which
-    /// use it to re-attach the direction of a differenced series.
+    /// `sign(x)` — `-1`, `0` or `1`, including an explicit zero result.
     ///
     /// Not `f64::signum`: see `math::three_way_sign`.
     Sign,
@@ -1720,6 +1719,14 @@ fn dispatch_reference_rolling_call(
             FormulaKernelDispatcher::ERR_PARAMETER,
         ));
     }
+    // A rolling window longer than the available series is a normal warm-up
+    // case for formula evaluation. Several low-level kernels reject that shape
+    // as invalid input, so handle it here and preserve the expression
+    // semantics: the result exists, but no row has enough history yet.
+    if period > input_len {
+        buffers[output_slot].fill(f64::NAN);
+        return Ok(());
+    }
 
     let input_ptr = buffers[input_slot].as_ptr();
     let output_ptr = buffers[output_slot].as_mut_ptr();
@@ -1756,9 +1763,8 @@ fn dispatch_reference_rolling_call(
     };
 
     // A rejected argument is a hard error, matching `dispatch_periodic_call`'s
-    // contract for the period slot; a *valid* period longer than the series is
-    // not an error at all -- the kernels leave the output all-NaN, which is what
-    // the reference path produces too.
+    // contract for the period slot. A valid period longer than the series was
+    // handled above as a successful all-NaN warm-up result.
     result.map_err(|_| KernelDispatchError::new(FormulaKernelDispatcher::ERR_PARAMETER))
 }
 

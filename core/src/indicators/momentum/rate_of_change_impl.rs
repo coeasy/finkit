@@ -32,9 +32,17 @@ pub fn mom(input: &[f64], period: usize) -> Result<Array1<f64>> {
     validate_input(input.len(), period + 1)?;
 
     let len = input.len();
-    // 直接分配 Array1 并写入，避免中间 Vec 分配
-    let mut output = Array1::<f64>::zeros(len);
-    simd_ops::simd_mom(input, period, output.as_slice_mut().unwrap());
+    // `simd_mom{,10}` writes the warm-up prefix and every value after it, so
+    // zero-initializing the full output would only add a pass that is
+    // immediately overwritten (especially costly for million-row inputs).
+    let mut output = Array1::from(crate::utils::uninit_output(len));
+    if period == 10 {
+        // The fixed-period dispatcher uses a constant-offset AVX2/SSE2 path;
+        // the generic dispatcher retains runtime-period handling.
+        simd_ops::simd_mom10(input, output.as_slice_mut().unwrap());
+    } else {
+        simd_ops::simd_mom(input, period, output.as_slice_mut().unwrap());
+    }
 
     Ok(output)
 }

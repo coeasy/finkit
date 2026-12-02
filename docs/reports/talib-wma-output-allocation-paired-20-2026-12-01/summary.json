@@ -1,0 +1,61 @@
+{
+  "family": "release-core",
+  "rounds": 20,
+  "names": [
+    "WMA20"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.80225,
+      "candidate_median_us": 1.511,
+      "candidate_latency_reduction": 0.16226222826349646,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0091459730095242,
+      "kind": "indicator",
+      "name": "WMA20"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 8.435749999999999,
+      "candidate_median_us": 8.217,
+      "candidate_latency_reduction": 0.025672387792109952,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.5516642942380203,
+      "kind": "indicator",
+      "name": "WMA20"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 76.91600933962744,
+      "candidate_median_us": 75.662,
+      "candidate_latency_reduction": 0.014452547170175079,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.6636038549967527,
+      "kind": "indicator",
+      "name": "WMA20"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1328.712564102564,
+      "candidate_median_us": 1309.1165178571428,
+      "candidate_latency_reduction": 0.01927136752030606,
+      "candidate_faster_rounds": 13,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.3112683531235758,
+      "kind": "indicator",
+      "name": "WMA20"
+    }
+  ]
+}

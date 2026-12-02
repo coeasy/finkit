@@ -1,5 +1,81 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Added Alpha360 feature-matrix execution and the complete 191-entry
+  experimental GTJA Alpha191 catalog for Rust and Python. The WorldQuant 101
+  formula catalog is excluded while redistribution rights remain unconfirmed;
+  generic caller-supplied formula APIs remain available.
+- Added portfolio factor-model schemas and exposure fitting for Fama–French,
+  Carhart, q-factor, Stambaugh–Yuan, and Fung–Hsieh families, plus OpenAP and
+  French/AQR data readers.
+- Added Liu–Stambaugh–Yuan China CH3/CH4 model specifications with canonical
+  `mkt/smb/vmg[/pmo]` columns and OLS exposure fitting. Portfolio formation and
+  source-specific China factor-data loading remain separate follow-up work.
+- Added a local JKP table reader that records dataset kind, revision, source,
+  and license metadata without fetching or bundling upstream data.
+- Added versioned local-file connectors for classic fixed-income factor series
+  (Fama–French term/default, Cochrane–Piazzesi, Ludvigson–Ng, and ACM) and
+  option-factor inputs (variance risk premium, risk-neutral skew/kurtosis, and
+  option returns). Option surface, maturity, and realized-variance conventions
+  are recorded explicitly; the connectors do not estimate or download data.
+- Added a namespaced `factor_catalog()` inventory for installed feature sets,
+  factor libraries, portfolio models, and source adapters. It reports required
+  fields, sources, and data terms without embedding formula text or dataset rows.
+- Added the `classic_fundamental` panel library with accrual, gross-profitability,
+  asset-growth, and one-year share-issuance characteristic proxies. Callers must
+  supply financial fields aligned to their public availability dates.
+- Added the `classic_value` point-in-time panel catalog for book-to-market,
+  earnings-to-price, cash-flow-to-price, sales-to-price, and dividend-yield
+  characteristics. These stock-level signals do not rebuild factor portfolios.
+- Added a `classic_risk` daily panel catalog for 21/63/252-session realized
+  volatility, 252-session market beta, and the 21-session maximum daily return
+  proxy, with explicit return, warm-up, and annualization conventions.
+- Added an Amihud illiquidity panel library with 21- and 252-session rolling
+  averages of absolute returns divided by dollar volume. Missing returns and
+  non-positive dollar volume are excluded from the rolling average.
+- Added the Amihud source, input-unit, missing-data, and horizon definitions to
+  the factor-library documentation.
+
+### Changed
+
+- Optimized the steady-state paths for `CDLINNECK` and `CDLMATCHINGLOW`; five
+  independent release-wheel measurements now exceed TA-Lib at 100K and 1M.
+- Optimized WAD's ordered AVX2 hot loop and the long-series 14-period CMOU
+  rolling window. Five-round parity and performance measurements pass for both.
+- Rejected two large-input OBV AVX2 candidates after benchmarks showed no
+  stable improvement; the fused scalar path remains enabled.
+- Rejected a const-specialized ULTOSC ring candidate after a 20-round focus
+  benchmark showed no stable gain; the general-period ring implementation is
+  retained.
+- Added an ULTOSC ordinary-input hot path that skips per-bar empty-window
+  reseeding work and recomputes through the canonical path when a flat window
+  appears.
+- Added an AVX2+FMA ATR/NATR path using TA-Lib's two-coefficient Wilder update;
+  NATR batches four output normalizations and uses TA-Lib's exact-zero divisor
+  contract.
+- Fused KAMA non-finite input checks into the existing seed and recurrence
+  reads, preserving the reported invalid-input index while avoiding a separate
+  full-length scan on finite inputs.
+- Optimized the default `AC(5, 34, 5)` fused kernel with a rolling median-price
+  ring and a parameter-specialized path. Focused 20-round paired measurements
+  pass at 1K/100K/1M; the full multi-round gate still needs to be repeated after
+  performance work converges.
+
+### Release status
+
+- This work remains unreleased. The latest completed Linux strict gate at head
+  `55907b7d` measured 140/603
+  public-overlap and 30/160 core/formula medians slower than TA-Lib (0 API or
+  parity failures). Head `70b9cad4` has passed workspace compile, Clippy,
+  Python build-state, docs, binding SSOT, and TA-Lib C comparison checks; its
+  installed-wheel strict gate is still running. No release
+  or tag has been created; the strict per-case Linux gate remains required.
+
 ## [0.6.0] - 2026-11-26
 
 ### Added

@@ -303,9 +303,35 @@ pub fn tsi(input: &[f64], long_period: usize, short_period: usize) -> Result<Arr
     validate_period("long_period", long_period)?;
     validate_period("short_period", short_period)?;
     validate_input(input.len(), long_period + short_period)?;
+    let _warmup = long_period + short_period - 1;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if input.len() - _warmup >= 256 && std::is_x86_feature_detected!("fma") {
+        // SAFETY: runtime detection establishes FMA support; the recurrence
+        // helper uses the same seed and writes every output slot.
+        return Ok(unsafe { tsi_fma(input, long_period, short_period) });
+    }
+    Ok(tsi_compute::<false>(input, long_period, short_period))
+}
 
+#[inline(always)]
+fn tsi_ema_update<const USE_FMA: bool>(input: f64, previous: f64, alpha: f64, decay: f64) -> f64 {
+    if USE_FMA {
+        previous.mul_add(decay, input * alpha)
+    } else {
+        input * alpha + previous * decay
+    }
+}
+
+#[inline(always)]
+fn tsi_compute<const USE_FMA: bool>(
+    input: &[f64],
+    long_period: usize,
+    short_period: usize,
+) -> Array1<f64> {
     let len = input.len();
-    let mut output = init_output(len);
+    let warmup = long_period + short_period - 1;
+    let mut output = crate::utils::uninit_output(len);
+    output[..warmup].fill(f64::NAN);
 
     let long_k = smoothing_factor(long_period);
     let long_ok = 1.0 - long_k;
@@ -346,7 +372,7 @@ pub fn tsi(input: &[f64], long_period: usize, short_period: usize) -> Result<Arr
                 }
             }
         } else {
-            mom_long_ema = mom * long_k + mom_long_ema * long_ok;
+            mom_long_ema = tsi_ema_update::<USE_FMA>(mom, mom_long_ema, long_k, long_ok);
             // Feed into short EMA
             if mom_short_count < short_period {
                 mom_short_sum += mom_long_ema;
@@ -355,7 +381,8 @@ pub fn tsi(input: &[f64], long_period: usize, short_period: usize) -> Result<Arr
                     mom_short_ema = mom_short_sum / short_period as f64;
                 }
             } else {
-                mom_short_ema = mom_long_ema * short_k + mom_short_ema * short_ok;
+                mom_short_ema =
+                    tsi_ema_update::<USE_FMA>(mom_long_ema, mom_short_ema, short_k, short_ok);
             }
         }
 
@@ -373,7 +400,7 @@ pub fn tsi(input: &[f64], long_period: usize, short_period: usize) -> Result<Arr
                 }
             }
         } else {
-            abs_long_ema = abs_mom * long_k + abs_long_ema * long_ok;
+            abs_long_ema = tsi_ema_update::<USE_FMA>(abs_mom, abs_long_ema, long_k, long_ok);
             // Feed into short EMA
             if abs_short_count < short_period {
                 abs_short_sum += abs_long_ema;
@@ -382,20 +409,32 @@ pub fn tsi(input: &[f64], long_period: usize, short_period: usize) -> Result<Arr
                     abs_short_ema = abs_short_sum / short_period as f64;
                 }
             } else {
-                abs_short_ema = abs_long_ema * short_k + abs_short_ema * short_ok;
+                abs_short_ema =
+                    tsi_ema_update::<USE_FMA>(abs_long_ema, abs_short_ema, short_k, short_ok);
             }
         }
 
-        // Compute TSI when both pipelines have valid values
-        if !mom_short_ema.is_nan()
-            && !abs_short_ema.is_nan()
-            && !crate::utils::is_zero(abs_short_ema)
-        {
-            output[i] = 100.0 * mom_short_ema / abs_short_ema;
+        // Every post-warmup slot is written, including NaN for a flat or
+        // non-finite denominator; the prefix alone needs explicit NaN fill.
+        if i >= warmup {
+            output[i] = if !mom_short_ema.is_nan()
+                && !abs_short_ema.is_nan()
+                && !crate::utils::is_zero(abs_short_ema)
+            {
+                100.0 * mom_short_ema / abs_short_ema
+            } else {
+                f64::NAN
+            };
         }
     }
 
-    Ok(output)
+    Array1::from_vec(output)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn tsi_fma(input: &[f64], long_period: usize, short_period: usize) -> Array1<f64> {
+    tsi_compute::<true>(input, long_period, short_period)
 }
 
 /// Coppock Curve
@@ -515,8 +554,10 @@ fn coppock_ring_fixed<const WMA: usize, const LONG: usize, const SHORT: usize>(
         long_value + short_value
     }
 
-    let mut output = Vec::with_capacity(len);
-    output.resize(first_output, f64::NAN);
+    // Every output slot is written below. Avoid `Vec::push`'s length/capacity
+    // bookkeeping in the million-row recurrence; the prefix is the only fill.
+    let mut output = crate::utils::uninit_output(len);
+    output[..first_output].fill(f64::NAN);
     let mut ring = [0.0; WMA];
     let mut window_sum = 0.0;
     let mut weighted_sum = 0.0;
@@ -527,7 +568,7 @@ fn coppock_ring_fixed<const WMA: usize, const LONG: usize, const SHORT: usize>(
         weighted_sum += (offset + 1) as f64 * combined;
     }
     let inv_weight_sum = 1.0 / (WMA * (WMA + 1) / 2) as f64;
-    output.push(weighted_sum * inv_weight_sum);
+    output[first_output] = weighted_sum * inv_weight_sum;
     let mut head = 0;
     for index in first_output + 1..len {
         let old = ring[head];
@@ -539,7 +580,7 @@ fn coppock_ring_fixed<const WMA: usize, const LONG: usize, const SHORT: usize>(
         if head == WMA {
             head = 0;
         }
-        output.push(weighted_sum * inv_weight_sum);
+        output[index] = weighted_sum * inv_weight_sum;
     }
     Some(Array1::from_vec(output))
 }
@@ -2161,52 +2202,57 @@ pub fn vortex(high: &[f64], low: &[f64], close: &[f64], period: usize) -> Result
     }
     validate_input(high.len(), period + 1)?;
 
+    // The ordinary recurrence re-derives each outgoing term when it leaves
+    // the window. For the common short periods, keep those terms in a tiny
+    // stack ring and calculate four incoming bars at once with AVX2. The
+    // scalar accumulation order remains unchanged, so this fast path keeps the
+    // reference rounding while avoiding half of the term-generation work.
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if (2..=VORTEX_STACK_RING).contains(&period)
+        && high.len() >= 32
+        && std::arch::is_x86_feature_detected!("avx2")
+    {
+        return Ok(unsafe { vortex_avx2(high, low, close, period) });
+    }
+
     let len = high.len();
-    // The rolling loop writes every slot from `period` through `len`; only
-    // the lookback prefix needs explicit NaNs. Avoid clearing both complete
-    // result arrays before overwriting almost all of their elements.
+    // Only the lookback prefix needs explicit NaNs. The sliding window keeps
+    // its three running sums and recomputes the outgoing terms from their
+    // original input bars, avoiding a separate ring buffer and its traffic.
     let mut vi_plus = uninit_output(len);
     let mut vi_minus = uninit_output(len);
     vi_plus[..period].fill(f64::NAN);
     vi_minus[..period].fill(f64::NAN);
 
-    let mut vm_plus_sum: f64 = 0.0;
-    let mut vm_minus_sum: f64 = 0.0;
-    let mut tr_sum: f64 = 0.0;
+    let mut vm_plus_sum = 0.0;
+    let mut vm_minus_sum = 0.0;
+    let mut tr_sum = 0.0;
+    for index in 1..period {
+        let terms = vortex_terms_at(high, low, close, index);
+        vm_plus_sum += terms.plus;
+        vm_minus_sum += terms.minus;
+        tr_sum += terms.true_range;
+    }
 
-    let mut vm_plus_ring = vec![0.0_f64; period];
-    let mut vm_minus_ring = vec![0.0_f64; period];
-    let mut tr_ring = vec![0.0_f64; period];
-    let mut ring_idx: usize = 0;
-
-    for i in 1..len {
-        let vm_p = (high[i] - low[i - 1]).abs();
-        let vm_m = (low[i] - high[i - 1]).abs();
-        let hl = high[i] - low[i];
-        let hc = (high[i] - close[i - 1]).abs();
-        let lc = (low[i] - close[i - 1]).abs();
-        let tr = hl.max(hc).max(lc);
-
-        vm_plus_sum += vm_p - vm_plus_ring[ring_idx];
-        vm_minus_sum += vm_m - vm_minus_ring[ring_idx];
-        tr_sum += tr - tr_ring[ring_idx];
-        vm_plus_ring[ring_idx] = vm_p;
-        vm_minus_ring[ring_idx] = vm_m;
-        tr_ring[ring_idx] = tr;
-        ring_idx += 1;
-        if ring_idx == period {
-            ring_idx = 0;
+    for index in period..len {
+        let terms = vortex_terms_at(high, low, close, index);
+        vm_plus_sum += terms.plus;
+        vm_minus_sum += terms.minus;
+        tr_sum += terms.true_range;
+        if tr_sum > crate::utils::TA_IS_ZERO_BANDWIDTH {
+            let inverse_tr = 1.0 / tr_sum;
+            vi_plus[index] = vm_plus_sum * inverse_tr;
+            vi_minus[index] = vm_minus_sum * inverse_tr;
+        } else {
+            vi_plus[index] = 0.0;
+            vi_minus[index] = 0.0;
         }
 
-        if i >= period {
-            if tr_sum > crate::utils::TA_IS_ZERO_BANDWIDTH {
-                vi_plus[i] = vm_plus_sum / tr_sum;
-                vi_minus[i] = vm_minus_sum / tr_sum;
-            } else {
-                vi_plus[i] = 0.0;
-                vi_minus[i] = 0.0;
-            }
-        }
+        let trailing = index - period + 1;
+        let outgoing = vortex_terms_at(high, low, close, trailing);
+        vm_plus_sum -= outgoing.plus;
+        vm_minus_sum -= outgoing.minus;
+        tr_sum -= outgoing.true_range;
     }
 
     Ok(VortexResult {
@@ -2215,9 +2261,257 @@ pub fn vortex(high: &[f64], low: &[f64], close: &[f64], period: usize) -> Result
     })
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+const VORTEX_STACK_RING: usize = 32;
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn vortex_terms4_avx2(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    index: usize,
+) -> [VortexTerms; 4] {
+    use core::arch::x86_64::*;
+
+    let mut plus = [0.0; 4];
+    let mut minus = [0.0; 4];
+    let mut true_range = [0.0; 4];
+    // SAFETY: the caller checked AVX2 and guarantees four input rows remain.
+    // The ordered comparisons and blends mirror `vortex_terms_at` so NaNs
+    // follow the same comparison semantics as the scalar implementation.
+    unsafe {
+        let sign = _mm256_castsi256_pd(_mm256_set1_epi64x(i64::MIN));
+        let abs = |value| _mm256_andnot_pd(sign, value);
+        let current_high = _mm256_loadu_pd(high.as_ptr().add(index));
+        let current_low = _mm256_loadu_pd(low.as_ptr().add(index));
+        let previous_low = _mm256_loadu_pd(low.as_ptr().add(index - 1));
+        let previous_high = _mm256_loadu_pd(high.as_ptr().add(index - 1));
+        let previous_close = _mm256_loadu_pd(close.as_ptr().add(index - 1));
+
+        let vm_plus = abs(_mm256_sub_pd(current_high, previous_low));
+        let vm_minus = abs(_mm256_sub_pd(current_low, previous_high));
+        let range = _mm256_sub_pd(current_high, current_low);
+        let high_gap = abs(_mm256_sub_pd(previous_close, current_high));
+        let high_wins = _mm256_cmp_pd(high_gap, range, _CMP_GT_OQ);
+        let range = _mm256_blendv_pd(range, high_gap, high_wins);
+        let low_gap = abs(_mm256_sub_pd(previous_close, current_low));
+        let low_wins = _mm256_cmp_pd(low_gap, range, _CMP_GT_OQ);
+        let vm_range = _mm256_blendv_pd(range, low_gap, low_wins);
+
+        _mm256_storeu_pd(plus.as_mut_ptr(), vm_plus);
+        _mm256_storeu_pd(minus.as_mut_ptr(), vm_minus);
+        _mm256_storeu_pd(true_range.as_mut_ptr(), vm_range);
+    }
+
+    core::array::from_fn(|lane| VortexTerms {
+        plus: plus[lane],
+        minus: minus[lane],
+        true_range: true_range[lane],
+    })
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn vortex_avx2(high: &[f64], low: &[f64], close: &[f64], period: usize) -> VortexResult {
+    let len = high.len();
+    let mut vi_plus = uninit_output(len);
+    let mut vi_minus = uninit_output(len);
+    vi_plus[..period].fill(f64::NAN);
+    vi_minus[..period].fill(f64::NAN);
+
+    let ring_len = period - 1;
+    let mut plus_ring = [0.0; VORTEX_STACK_RING - 1];
+    let mut minus_ring = [0.0; VORTEX_STACK_RING - 1];
+    let mut range_ring = [0.0; VORTEX_STACK_RING - 1];
+    let mut vm_plus_sum = 0.0;
+    let mut vm_minus_sum = 0.0;
+    let mut tr_sum = 0.0;
+    for index in 1..period {
+        let terms = vortex_terms_at(high, low, close, index);
+        let slot = index - 1;
+        plus_ring[slot] = terms.plus;
+        minus_ring[slot] = terms.minus;
+        range_ring[slot] = terms.true_range;
+        vm_plus_sum += terms.plus;
+        vm_minus_sum += terms.minus;
+        tr_sum += terms.true_range;
+    }
+
+    let (plus_output, minus_output) = (vi_plus.as_mut_ptr(), vi_minus.as_mut_ptr());
+    let mut index = period;
+    while index + 4 <= len {
+        // SAFETY: this function is entered only after runtime AVX2 dispatch,
+        // and the loop guard leaves four rows for the vector load.
+        let terms = unsafe { vortex_terms4_avx2(high, low, close, index) };
+        for incoming in terms {
+            vm_plus_sum += incoming.plus;
+            vm_minus_sum += incoming.minus;
+            tr_sum += incoming.true_range;
+            if tr_sum > crate::utils::TA_IS_ZERO_BANDWIDTH {
+                let inverse_tr = 1.0 / tr_sum;
+                // SAFETY: `index` advances from `period` to `len - 1`.
+                unsafe {
+                    plus_output.add(index).write(vm_plus_sum * inverse_tr);
+                    minus_output.add(index).write(vm_minus_sum * inverse_tr);
+                }
+            } else {
+                unsafe {
+                    plus_output.add(index).write(0.0);
+                    minus_output.add(index).write(0.0);
+                }
+            }
+
+            let slot = (index - period) % ring_len;
+            vm_plus_sum -= plus_ring[slot];
+            vm_minus_sum -= minus_ring[slot];
+            tr_sum -= range_ring[slot];
+            plus_ring[slot] = incoming.plus;
+            minus_ring[slot] = incoming.minus;
+            range_ring[slot] = incoming.true_range;
+            index += 1;
+        }
+    }
+
+    while index < len {
+        let terms = vortex_terms_at(high, low, close, index);
+        vm_plus_sum += terms.plus;
+        vm_minus_sum += terms.minus;
+        tr_sum += terms.true_range;
+        if tr_sum > crate::utils::TA_IS_ZERO_BANDWIDTH {
+            let inverse_tr = 1.0 / tr_sum;
+            vi_plus[index] = vm_plus_sum * inverse_tr;
+            vi_minus[index] = vm_minus_sum * inverse_tr;
+        } else {
+            vi_plus[index] = 0.0;
+            vi_minus[index] = 0.0;
+        }
+        let slot = (index - period) % ring_len;
+        vm_plus_sum -= plus_ring[slot];
+        vm_minus_sum -= minus_ring[slot];
+        tr_sum -= range_ring[slot];
+        plus_ring[slot] = terms.plus;
+        minus_ring[slot] = terms.minus;
+        range_ring[slot] = terms.true_range;
+        index += 1;
+    }
+
+    VortexResult {
+        vi_plus: Array1::from_vec(vi_plus),
+        vi_minus: Array1::from_vec(vi_minus),
+    }
+}
+
+#[derive(Clone, Copy)]
+struct VortexTerms {
+    plus: f64,
+    minus: f64,
+    true_range: f64,
+}
+
+#[inline(always)]
+fn vortex_terms_at(high: &[f64], low: &[f64], close: &[f64], index: usize) -> VortexTerms {
+    let previous_close = close[index - 1];
+    let mut true_range = high[index] - low[index];
+    let candidate = (previous_close - high[index]).abs();
+    if candidate > true_range {
+        true_range = candidate;
+    }
+    let candidate = (previous_close - low[index]).abs();
+    if candidate > true_range {
+        true_range = candidate;
+    }
+
+    VortexTerms {
+        plus: (high[index] - low[index - 1]).abs(),
+        minus: (low[index] - high[index - 1]).abs(),
+        true_range,
+    }
+}
+
 #[cfg(test)]
 mod vortex_tests {
     use super::*;
+
+    fn scalar_vortex_reference(
+        high: &[f64],
+        low: &[f64],
+        close: &[f64],
+        period: usize,
+    ) -> VortexResult {
+        let mut vi_plus = vec![f64::NAN; high.len()];
+        let mut vi_minus = vec![f64::NAN; high.len()];
+        let mut plus_sum = 0.0;
+        let mut minus_sum = 0.0;
+        let mut tr_sum = 0.0;
+        for index in 1..period {
+            let terms = vortex_terms_at(high, low, close, index);
+            plus_sum += terms.plus;
+            minus_sum += terms.minus;
+            tr_sum += terms.true_range;
+        }
+        for index in period..high.len() {
+            let terms = vortex_terms_at(high, low, close, index);
+            plus_sum += terms.plus;
+            minus_sum += terms.minus;
+            tr_sum += terms.true_range;
+            if tr_sum > crate::utils::TA_IS_ZERO_BANDWIDTH {
+                let inverse_tr = 1.0 / tr_sum;
+                vi_plus[index] = plus_sum * inverse_tr;
+                vi_minus[index] = minus_sum * inverse_tr;
+            } else {
+                vi_plus[index] = 0.0;
+                vi_minus[index] = 0.0;
+            }
+            let outgoing = vortex_terms_at(high, low, close, index - period + 1);
+            plus_sum -= outgoing.plus;
+            minus_sum -= outgoing.minus;
+            tr_sum -= outgoing.true_range;
+        }
+        VortexResult {
+            vi_plus: Array1::from_vec(vi_plus),
+            vi_minus: Array1::from_vec(vi_minus),
+        }
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    #[test]
+    fn vortex_avx2_ring_matches_scalar_recurrence() {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return;
+        }
+        let mut close: Vec<f64> = (0..320)
+            .map(|index| 80.0 + ((index * 17 % 23) as f64 - 11.0) * 0.13)
+            .collect();
+        let mut high: Vec<f64> = close.iter().map(|value| value + 0.4).collect();
+        let mut low: Vec<f64> = close.iter().map(|value| value - 0.3).collect();
+
+        for period in [2, 14, 31, 32] {
+            let expected = scalar_vortex_reference(&high, &low, &close, period);
+            // SAFETY: the test checks runtime AVX2 support and uses equal-length
+            // arrays with at least four rows after the lookback.
+            let actual = unsafe { vortex_avx2(&high, &low, &close, period) };
+            for (expected, actual) in expected.vi_plus.iter().zip(actual.vi_plus.iter()) {
+                assert_eq!(expected.to_bits(), actual.to_bits());
+            }
+            for (expected, actual) in expected.vi_minus.iter().zip(actual.vi_minus.iter()) {
+                assert_eq!(expected.to_bits(), actual.to_bits());
+            }
+        }
+
+        high[57] = f64::NAN;
+        low[113] = f64::INFINITY;
+        close[201] = f64::NAN;
+        let expected = scalar_vortex_reference(&high, &low, &close, 14);
+        // SAFETY: see the runtime CPU and shape checks above.
+        let actual = unsafe { vortex_avx2(&high, &low, &close, 14) };
+        for (expected, actual) in expected.vi_plus.iter().zip(actual.vi_plus.iter()) {
+            assert_eq!(expected.to_bits(), actual.to_bits());
+        }
+        for (expected, actual) in expected.vi_minus.iter().zip(actual.vi_minus.iter()) {
+            assert_eq!(expected.to_bits(), actual.to_bits());
+        }
+    }
 
     #[test]
     fn test_vortex_basic() {

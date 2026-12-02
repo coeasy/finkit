@@ -9,20 +9,20 @@ materialisation, argument copies, and package wrappers).
 from __future__ import annotations
 
 import argparse
-import gc
 import importlib.metadata
 import json
 import math
 import platform
 import statistics
 import sys
-import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import talib
 import finkit
+
+from benchmark_talib_full_current_gate import measure
 
 
 def data(n: int):
@@ -71,47 +71,6 @@ def parity(
             if not np.allclose(x[mask], y[mask], rtol=rtol, atol=atol):
                 numerical = False
     return mask_equal and numerical, mask_equal, max_abs, max_rel
-
-
-def one_ns(fn: Callable[[], Any]) -> int:
-    t0 = time.perf_counter_ns()
-    value = fn()
-    dt = time.perf_counter_ns() - t0
-    if value is None:
-        raise RuntimeError("benchmark returned None")
-    return max(1, dt)
-
-
-def loops_time(fn: Callable[[], Any], loops: int) -> float:
-    last = None
-    t0 = time.perf_counter_ns()
-    for _ in range(loops):
-        last = fn()
-    elapsed = time.perf_counter_ns() - t0
-    if last is None:
-        raise RuntimeError("benchmark returned None")
-    return elapsed / loops / 1_000.0
-
-
-def measure(a: Callable[[], Any], b: Callable[[], Any]) -> tuple[float, float, int]:
-    for _ in range(2):
-        a(); b()
-    probe = max(one_ns(a), one_ns(b)) / 1e9
-    loops = max(1, min(200, int(0.025 / max(probe, 1e-9))))
-    av: list[float] = []
-    bv: list[float] = []
-    enabled = gc.isenabled()
-    gc.disable()
-    try:
-        for i in range(5):
-            if i % 2:
-                bv.append(loops_time(b, loops)); av.append(loops_time(a, loops))
-            else:
-                av.append(loops_time(a, loops)); bv.append(loops_time(b, loops))
-    finally:
-        if enabled:
-            gc.enable()
-    return statistics.median(av), statistics.median(bv), loops
 
 
 def indicator_cases(o, h, l, c, v):
@@ -182,10 +141,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     errors: list[str] = []
     parity_failures: list[str] = []
+    selected = set(args.only) if args.only else None
 
     for n in args.sizes:
         o, h, l, c, v = data(n)
         for name, ff, tf in indicator_cases(o, h, l, c, v):
+            if selected is not None and name not in selected:
+                continue
             try:
                 fa = ff(); ta = tf()
                 # Long ADOSC runs subtract two EMAs of a cumulative volume
@@ -199,14 +161,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     parity_failures.append(f"indicator:{name}:n={n}:mask={mask}:abs={abs_err:.3e}:rel={rel_err:.3e}")
                 f_us, t_us, loops = measure(ff, tf)
                 ratio = f_us / t_us
-                row = {"kind":"indicator","name":name,"n":n,"finkit_us":f_us,"talib_us":t_us,"talib_faster_x":ratio,"parity":ok,"mask_equal":mask,"max_abs":abs_err,"max_rel":rel_err,"loops":loops}
+                row = {"kind":"indicator","name":name,"n":n,"finkit_us":f_us,"talib_us":t_us,"finkit_over_talib_x":ratio,"parity":ok,"mask_equal":mask,"max_abs":abs_err,"max_rel":rel_err,"loops":loops}
                 rows.append(row)
-                print(f"IND {name:12s} n={n:8d} f={f_us:10.2f}us ta={t_us:9.2f}us ta_faster={ratio:7.2f}x parity={ok}")
+                print(f"IND {name:12s} n={n:8d} f={f_us:10.2f}us ta={t_us:9.2f}us finkit/ta={ratio:7.2f}x parity={ok}")
             except Exception as exc:
                 msg = f"indicator:{name}:n={n}:{type(exc).__name__}:{exc}"
                 errors.append(msg); print("ERROR", msg)
 
         for name, ff, tf in formula_cases(o, h, l, c, v):
+            if selected is not None and name not in selected:
+                continue
             try:
                 fa = ff(); ta = tf()
                 ok, mask, abs_err, rel_err = parity(fa, ta)
@@ -214,54 +178,71 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     parity_failures.append(f"formula:{name}:n={n}:mask={mask}:abs={abs_err:.3e}:rel={rel_err:.3e}")
                 f_us, t_us, loops = measure(ff, tf)
                 ratio = f_us / t_us
-                rows.append({"kind":"formula","name":name,"n":n,"finkit_us":f_us,"talib_us":t_us,"talib_faster_x":ratio,"parity":ok,"mask_equal":mask,"max_abs":abs_err,"max_rel":rel_err,"loops":loops})
-                print(f"FORM {name:11s} n={n:8d} f={f_us:10.2f}us ref={t_us:9.2f}us ref_faster={ratio:7.2f}x parity={ok}")
+                rows.append({"kind":"formula","name":name,"n":n,"finkit_us":f_us,"talib_us":t_us,"finkit_over_reference_x":ratio,"parity":ok,"mask_equal":mask,"max_abs":abs_err,"max_rel":rel_err,"loops":loops})
+                print(f"FORM {name:11s} n={n:8d} f={f_us:10.2f}us ref={t_us:9.2f}us finkit/ref={ratio:7.2f}x parity={ok}")
             except Exception as exc:
                 msg = f"formula:{name}:n={n}:{type(exc).__name__}:{exc}"
                 errors.append(msg); print("ERROR", msg)
 
-    ind_ratios = [r["talib_faster_x"] for r in rows if r["kind"] == "indicator"]
-    form_ratios = [r["talib_faster_x"] for r in rows if r["kind"] == "formula"]
+    ind_ratios = [r["finkit_over_talib_x"] for r in rows if r["kind"] == "indicator"]
+    form_ratios = [r["finkit_over_reference_x"] for r in rows if r["kind"] == "formula"]
     ind_geo = math.exp(statistics.mean(math.log(x) for x in ind_ratios)) if ind_ratios else math.inf
     form_geo = math.exp(statistics.mean(math.log(x) for x in form_ratios)) if form_ratios else math.inf
     summary = {
         "environment": env,
         "indicator_observations": len(ind_ratios),
         "formula_observations": len(form_ratios),
-        "indicator_geomean_talib_faster_x": ind_geo,
-        "formula_geomean_reference_faster_x": form_geo,
-        "max_indicator_talib_faster_x": max(ind_ratios, default=math.inf),
+        "indicator_geomean_finkit_over_talib_x": ind_geo,
+        "formula_geomean_finkit_over_reference_x": form_geo,
+        "max_indicator_finkit_over_talib_x": max(ind_ratios, default=math.inf),
+        "strict_speed_gate_pass": bool(rows)
+        and all(row["finkit_us"] < row["talib_us"] for row in rows),
+        "strict_slow_observations": [
+            {
+                "kind": row["kind"],
+                "name": row["name"],
+                "n": row["n"],
+                "finkit_us": row["finkit_us"],
+                "talib_us": row["talib_us"],
+            }
+            for row in rows
+            if row["finkit_us"] >= row["talib_us"]
+        ],
         "errors": errors,
         "parity_failures": parity_failures,
         "rows": rows,
     }
     print("SUMMARY", json.dumps({k:v for k,v in summary.items() if k != "rows"}, ensure_ascii=False))
 
-    out = Path("dist/bench")
+    out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     (out / "talib-release-gate.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     md = [
         "# Installed-wheel TA-Lib release gate",
         "",
         f"- indicator observations: **{len(ind_ratios)}**",
-        f"- indicator geometric mean TA-Lib/Finkit latency ratio: **{ind_geo:.3f}x**",
+        f"- indicator geometric mean Finkit/TA-Lib latency ratio (below 1 means Finkit is faster): **{ind_geo:.3f}x**",
         f"- formula observations: **{len(form_ratios)}**",
-        f"- formula geometric mean reference/Finkit latency ratio: **{form_geo:.3f}x**",
+        f"- formula geometric mean Finkit/reference latency ratio (below 1 means Finkit is faster): **{form_geo:.3f}x**",
         f"- API errors: **{len(errors)}**",
         f"- parity failures: **{len(parity_failures)}**",
     ]
     (out / "talib-release-gate.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
-    if args.gate:
+    if args.gate or args.require_each_faster:
         failures = []
         if errors:
             failures.append(f"{len(errors)} API errors")
         if parity_failures:
             failures.append(f"{len(parity_failures)} parity failures")
-        if ind_geo > args.max_indicator_geomean:
+        if args.gate and ind_geo > args.max_indicator_geomean:
             failures.append(f"indicator geomean {ind_geo:.2f}x > {args.max_indicator_geomean:.2f}x")
-        if form_geo > args.max_formula_geomean:
+        if args.gate and form_geo > args.max_formula_geomean:
             failures.append(f"formula geomean {form_geo:.2f}x > {args.max_formula_geomean:.2f}x")
+        if args.require_each_faster and not summary["strict_speed_gate_pass"]:
+            failures.append(
+                f"{len(summary['strict_slow_observations'])} matched observations are not strictly faster"
+            )
         if failures:
             raise SystemExit("release gate failed: " + "; ".join(failures))
     return summary
@@ -270,9 +251,25 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sizes", type=int, nargs="+", default=[10_000, 100_000, 1_000_000])
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        help="benchmark selected core indicator/formula names during optimization",
+    )
     parser.add_argument("--gate", action="store_true")
+    parser.add_argument(
+        "--require-each-faster",
+        action="store_true",
+        help="fail unless every matched indicator and formula is strictly faster than TA-Lib",
+    )
     parser.add_argument("--max-indicator-geomean", type=float, default=5.0)
     parser.add_argument("--max-formula-geomean", type=float, default=3.0)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("dist/bench"),
+        help="directory for the JSON and Markdown reports",
+    )
     args = parser.parse_args()
     run(args)
     return 0

@@ -1,0 +1,257 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "VORTEX AVX2 short-period ring vs finite no-ring; public Python API repeated process comparison",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "candidate_wheel": "D:\\finkit-python-vortex-avx2-candidate-20261128\\qx_finkit-0.6.0-cp38-abi3-win_amd64.whl",
+  "baseline_stage": "D:\\finkit-python-current-vortex-no-ring-20261128\\stage",
+  "runs_per_path": 5,
+  "parity_failures": 0,
+  "summary": [
+    {
+      "path": "baseline",
+      "n": 100000,
+      "median_speedup_x": 0.948165149035665,
+      "min_speedup_x": 0.9084367343023813,
+      "max_speedup_x": 1.0034835025522582,
+      "passing_runs": 1,
+      "total_runs": 5,
+      "median_finkit_us": 437.4326732673267,
+      "median_talib_us": 414.75841584158417
+    },
+    {
+      "path": "baseline",
+      "n": 1000000,
+      "median_speedup_x": 0.9306957689214701,
+      "min_speedup_x": 0.8481781073847582,
+      "max_speedup_x": 0.97437754425826,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 4291.24,
+      "median_talib_us": 3908.48
+    },
+    {
+      "path": "candidate",
+      "n": 100000,
+      "median_speedup_x": 1.0894889327238588,
+      "min_speedup_x": 0.913312718093547,
+      "max_speedup_x": 1.2304977624977813,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 385.72612612612613,
+      "median_talib_us": 421.8926605504587
+    },
+    {
+      "path": "candidate",
+      "n": 1000000,
+      "median_speedup_x": 1.071547215996694,
+      "min_speedup_x": 0.9491603983956147,
+      "max_speedup_x": 1.1322799818816447,
+      "passing_runs": 4,
+      "total_runs": 5,
+      "median_finkit_us": 3753.1,
+      "median_talib_us": 4026.2
+    }
+  ],
+  "observations": [
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 422.268,
+      "talib_us": 414.132,
+      "speedup_x": 0.9807326153059195,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4225.2,
+      "talib_us": 4116.94,
+      "speedup_x": 0.97437754425826,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 379.98558558558557,
+      "talib_us": 413.9900900900901,
+      "speedup_x": 1.0894889327238588,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 3594.114285714286,
+      "talib_us": 4026.2,
+      "speedup_x": 1.120220360271555,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 255.885,
+      "talib_us": 235.685,
+      "speedup_x": 0.9210582879027689,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4291.24,
+      "talib_us": 3908.48,
+      "speedup_x": 0.9108043362757618,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 461.93669724770643,
+      "talib_us": 421.8926605504587,
+      "speedup_x": 0.913312718093547,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 3806.1857142857143,
+      "talib_us": 3939.3,
+      "speedup_x": 1.0349731452184978,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 458.732,
+      "talib_us": 416.729,
+      "speedup_x": 0.9084367343023813,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4828.95,
+      "talib_us": 4494.283333333333,
+      "speedup_x": 0.9306957689214701,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 596.2724770642202,
+      "talib_us": 600.7541284403669,
+      "speedup_x": 1.0075161131001926,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 5479.98,
+      "talib_us": 5201.38,
+      "speedup_x": 0.9491603983956147,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 437.4326732673267,
+      "talib_us": 414.75841584158417,
+      "speedup_x": 0.948165149035665,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4458.733333333333,
+      "talib_us": 3781.8,
+      "speedup_x": 0.8481781073847582,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 191.83727272727273,
+      "talib_us": 233.38090909090909,
+      "speedup_x": 1.216556646021012,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 3753.1,
+      "talib_us": 4249.56,
+      "speedup_x": 1.1322799818816447,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 447.251,
+      "talib_us": 448.809,
+      "speedup_x": 1.0034835025522582,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 4130.75,
+      "talib_us": 3859.1833333333334,
+      "speedup_x": 0.9342572979079666,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "VORTEX",
+      "n": 100000,
+      "finkit_us": 385.72612612612613,
+      "talib_us": 474.63513513513516,
+      "speedup_x": 1.2304977624977813,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "VORTEX",
+      "n": 1000000,
+      "finkit_us": 3595.0285714285715,
+      "talib_us": 3852.2428571428572,
+      "speedup_x": 1.071547215996694,
+      "parity": true
+    }
+  ]
+}

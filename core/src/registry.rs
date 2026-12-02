@@ -2410,9 +2410,8 @@ pub fn builtin_function_registry() -> FunctionRegistry {
             deterministic: true,
         },
         // `sign(x)` is `-1`, `0` or `1`, deliberately *not* `f64::signum`
-        // (which maps both zeros to `1`/`-1`). The WorldQuant alphas use it to
-        // re-attach the direction of a differenced series, so `sign(0) == 0`
-        // matters: a flat window must not acquire a direction.
+        // (which maps both zeros to `1`/`-1`); a flat input must not acquire
+        // a direction.
         FunctionSpec {
             name: "SIGN",
             aliases: &[],

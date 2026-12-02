@@ -239,18 +239,43 @@ pub(crate) fn fn_sum(
     let data_len = ctx.data_len;
     let mut result = nan_vec(data_len);
 
-    // `SUM` has no math-layer counterpart, so it carries the same warm-up rule
-    // locally: seed the running total at the first finite value instead of
-    // letting a leading `NaN` run (an upstream indicator's warm-up prefix)
-    // absorb the accumulator for the whole series.
-    let start = crate::math::leading_warmup(input.as_slice().unwrap_or_default());
+    // A one-bar sum is the input itself. Use the identity directly instead
+    // of adding the new sample and subtracting the expired one; that rolling
+    // recurrence can leave roundoff residue when a zero replaces a nonzero
+    // value, which changes downstream LOG/RANK behavior.
+    if n == 1 {
+        for (output, value) in result.iter_mut().zip(input.iter()) {
+            if value.is_finite() {
+                *output = *value;
+            }
+        }
+        return Ok(result);
+    }
+
+    // Keep a validity count alongside the rolling total. A missing sample
+    // invalidates only windows that contain it; once it leaves the window,
+    // output resumes. Seeding at the first finite sample alone lets one
+    // internal NaN poison the accumulator for the rest of the series.
     let mut running_sum = 0.0;
-    for i in start..data_len {
-        running_sum += input[i];
-        if i >= start + n {
-            running_sum -= input[i - n];
-            result[i] = running_sum;
-        } else if i == start + n - 1 {
+    let mut invalid_count = 0usize;
+    for i in 0..data_len {
+        let current = input[i];
+        if current.is_finite() {
+            running_sum += current;
+        } else {
+            invalid_count += 1;
+        }
+
+        if i >= n {
+            let expired = input[i - n];
+            if expired.is_finite() {
+                running_sum -= expired;
+            } else {
+                invalid_count -= 1;
+            }
+        }
+
+        if i + 1 >= n && invalid_count == 0 {
             result[i] = running_sum;
         }
     }

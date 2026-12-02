@@ -879,29 +879,21 @@ pub fn neutralize(values: &[f64], exposure: &[f64]) -> FactorResult<Vec<f64>> {
 ///
 /// # Composition
 ///
-/// Three sources, kept as three so the total is auditable rather than asserted:
+/// Two registered sources, kept separate so the total is auditable:
 ///
 /// | source | names |
 /// |---|---|
 /// | [`demo_factor_registry`] — `momentum_5/20/60`, `volatility_20`, `reversal_5`, `cross_*` | 9 |
 /// | [`crate::factors::builtin::alpha158`] — Qlib's Alpha158 | 158 |
-/// | [`crate::factors::builtin::worldquant101`] — the computable alphas | 17 |
-/// | **total** | **184** |
+/// | **total** | **167** |
 ///
-/// The competitive analysis set this criterion at "9 -> >= 240", from the
-/// arithmetic `158 + ~85 + 9`. Both of its middle terms are larger than the
-/// sources support: the checked-in `WorldQuant` transcription has 71 entries,
-/// with 30 numbers missing from that corpus; those are not paper-reserved
-/// numbers. Fifty-four transcribed entries are not registered in this
-/// single-series library because they require cross-sectional semantics. The
-/// generic panel evaluator now provides those axes, but the formulas remain
-/// outside the built-in registry. `184` is the
-/// measured sum, not a target that was rounded to; see
-/// [`crate::factors::builtin::worldquant101`] for the per-alpha classification.
+/// GTJA Alpha191, Amihud, and the classic signal libraries are panel-only
+/// catalogs. `167` is the measured sum: 9 demo factors and 158 Alpha158
+/// definitions.
 ///
 /// # Why it is cached
 ///
-/// Building this compiles one [`FactorGraphPlan`](crate::factor_graph::FactorGraphPlan) per expression — 184 of them.
+/// Building this compiles one [`FactorGraphPlan`](crate::factor_graph::FactorGraphPlan) per one-series expression — 167 registry entries including demo factors.
 /// The registry is immutable once built, so recompiling per call would make
 /// `FactorEngine::new` cost more than the evaluation it exists to set up, and
 /// `FactorEngine::new(builtin_factor_registry())` is the documented entry point.
@@ -937,8 +929,8 @@ pub fn builtin_factor_registry() -> FactorRegistry {
 
 /// The hand-written demo factors, without the expression libraries.
 ///
-/// This is what [`builtin_factor_registry`] returned before the Alpha158 and
-/// `WorldQuant101` libraries existed. It is kept separate — and public — so the
+/// This is what [`builtin_factor_registry`] returned before the Alpha158
+/// library existed. It is kept separate — and public — so the
 /// library totals can be reconciled against it instead of being folded into one
 /// unexplained number.
 ///
@@ -1289,7 +1281,7 @@ mod tests {
     /// The shipped registry must be the sum of its parts, and the sum must be
     /// the number the docs state.
     ///
-    /// Written as a reconciliation rather than a bare `assert_eq!(len, 184)`
+    /// Written as a reconciliation rather than a bare `assert_eq!(len, 167)`
     /// because the interesting failure is not "the total moved" but "a library
     /// silently stopped contributing": a single pinned total would stay green if
     /// Alpha158 lost 100 factors while some other library gained 100.
@@ -1305,7 +1297,7 @@ mod tests {
                 !library.is_empty(),
                 "advertised library `{name}` contributes nothing to the shipped registry"
             );
-            expected += library.len();
+            expected += library.registry().names().count();
         }
 
         assert_eq!(
@@ -1316,8 +1308,8 @@ mod tests {
             crate::factors::builtin::LIBRARY_NAMES.len()
         );
 
-        // The three components, spelled out. Update these deliberately: they are
-        // quoted in `builtin_factor_registry`'s doc comment.
+        // Alpha158 contributes one-dimensional definitions; Amihud, GTJA,
+        // and classic signal catalogs are panel-only.
         assert_eq!(demo.names().count(), 9, "demo factors");
         assert_eq!(
             crate::factors::builtin::factor_library("alpha158")
@@ -1326,14 +1318,7 @@ mod tests {
             158,
             "Qlib Alpha158"
         );
-        assert_eq!(
-            crate::factors::builtin::factor_library("worldquant101")
-                .unwrap()
-                .len(),
-            17,
-            "computable WorldQuant alphas"
-        );
-        assert_eq!(registry.names().count(), 184, "shipped total");
+        assert_eq!(registry.names().count(), 167, "shipped total");
     }
 
     /// Building the registry twice must not recompile the plans.
@@ -1368,10 +1353,8 @@ mod tests {
         let close: Vec<f64> = (0..len)
             .map(|i| 100.0 + (i as f64 * 0.7).sin() * 5.0)
             .collect();
-        // Volume must actually vary: `Alpha6` is `-1*CORREL(OPEN, VOLUME, 10)`,
-        // and a constant volume has no variance, so the correlation kernel
-        // returns `NaN` by design. A flat fixture would report that correct
-        // answer as a broken factor.
+        // Volume must vary so every price/volume feature has a meaningful
+        // fixture and does not collapse to an all-NaN result.
         let volume: Vec<f64> = (0..len)
             .map(|i| 10_000.0 + (i as f64 * 0.31).cos() * 800.0)
             .collect();
@@ -1389,9 +1372,9 @@ mod tests {
             .with_series("vwap", close.clone())
             .unwrap();
 
-        // One representative from each source, so a library that registered
-        // under a name nothing can resolve is caught.
-        for name in ["momentum_5", "MA20", "Alpha6"] {
+        // One representative from the demo registry and Alpha158 ensures both
+        // sources are reachable through the shipped one-series registry.
+        for name in ["momentum_5", "MA20"] {
             let values = engine.evaluate(name, &context).unwrap_or_else(|error| {
                 panic!("`{name}` is registered but not evaluable: {error}")
             });
@@ -1402,7 +1385,8 @@ mod tests {
             );
         }
 
-        // ...and then all 175 of them. The count gate would stay green if the
+        // ...and then every one-series expression from Alpha158.
+        // The count gate would stay green if the
         // libraries registered names nothing could compute, and the failure mode
         // here is per-factor rather than per-library: the definitions declared
         // canonical upper-case dependencies (`CLOSE`) while the engine validates
@@ -1413,7 +1397,7 @@ mod tests {
         let mut evaluated = 0;
         for library_name in crate::factors::builtin::LIBRARY_NAMES {
             let library = crate::factors::builtin::factor_library(library_name).unwrap();
-            for factor_name in library.names() {
+            for factor_name in library.single_series_names() {
                 let values = engine.evaluate(factor_name, &context).unwrap_or_else(|error| {
                     panic!("`{library_name}/{factor_name}` is registered but not evaluable: {error}")
                 });
@@ -1425,7 +1409,7 @@ mod tests {
                 evaluated += 1;
             }
         }
-        assert_eq!(evaluated, 175, "158 Alpha158 + 17 WorldQuant101");
+        assert_eq!(evaluated, 158, "Alpha158 one-dimensional entries");
     }
 
     #[test]

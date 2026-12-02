@@ -83,6 +83,10 @@ EXEMPT_STEMS = {"__init__"}
 
 # Intentionally invoked by a human, not by CI or another script.
 MANUAL_TOOLS = {
+    "scripts/audit_gtja_alpha191_reference.py": (
+        "manual audit: compares the checked-in GTJA Alpha191 manifest against a caller-"
+        "supplied external reference module; no upstream formula corpus is bundled"
+    ),
     "scripts/bench-vs-talib.dockerfile": (
         "manual tool: documented for `docker build -f scripts/bench-vs-talib.dockerfile`; "
         "docker-compose.yml and the Makefile use the root Dockerfile instead"

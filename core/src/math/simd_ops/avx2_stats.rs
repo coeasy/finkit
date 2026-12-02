@@ -368,6 +368,11 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
     let sum_x2 = p * p1 * (2.0 * p - 1.0) / 6.0;
     let divisor = sum_x * sum_x - p * sum_x2;
     let inv_divisor = 1.0 / divisor;
+    // Fold the shared denominator into each coefficient once. The output
+    // recurrence then needs two multiplies and one subtraction instead of
+    // three multiplies and a subtraction per bar.
+    let slope_weight = p * inv_divisor;
+    let level_weight = sum_x * inv_divisor;
 
     let mut sum_y: f64 = 0.0;
     let mut sum_xy: f64 = 0.0;
@@ -396,7 +401,7 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
         sum_abs += val.abs();
     }
 
-    result[period - 1] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+    result[period - 1] = sum_xy * slope_weight - sum_y * level_weight;
 
     // Re-anchor the rolling sums periodically. Without this, low-order error
     // accumulates across long series even though each window only changes by
@@ -426,7 +431,7 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
                 weight -= 1.0;
             }
         }
-        result[i] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+        result[i] = sum_xy * slope_weight - sum_y * level_weight;
     }
 
     for r in result.iter_mut().take(period - 1) {

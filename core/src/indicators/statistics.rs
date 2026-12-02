@@ -59,36 +59,23 @@ pub fn avgdev(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     let n = timeperiod as f64;
     let inv_n = 1.0 / n;
 
-    // Rolling window sum → recompute mean → recompute sum of |x - mean| per step.
-    // O(1) rolling mean update, O(period) abs-deviation per step. For typical
-    // periods (<= 200) this is fast enough; a strict O(1) streaming version
-    // is implemented in `streaming::StreamingAvgdev`.
-    //
-    // Two rewrites of this loop were built and measured against it in-process
-    // and both came out *slower*: a ring index instead of `remove(0)`, and an
-    // AVX2 `Σ|x - mean|`. That is the expected result at this size — the window
-    // is 13 doubles, so the memmove it would remove is 104 bytes already in L1,
-    // and the vector scan replaces 14 dependent scalar adds with three
-    // lane-wide ones plus a horizontal reduce and a dispatch check. There is no
-    // headroom here to find, so the straightforward body stays (V4 plan §43).
-    let mut buf: Vec<f64> = input[start..start + timeperiod].to_vec();
-    let mut sum: f64 = buf.iter().sum();
+    // Keep the mean update O(1), then scan each contiguous input window for
+    // its absolute deviations. Reading the input window directly avoids a
+    // per-call buffer copy and per-bar shift.
+    let mut sum: f64 = input[start..start + timeperiod].iter().sum();
 
     // Helper closure
-    let dev_sum = |buf: &[f64], mean: f64| -> f64 { buf.iter().map(|&x| (x - mean).abs()).sum() };
+    let dev_sum = |window: &[f64], mean: f64| -> f64 {
+        window.iter().map(|&value| (value - mean).abs()).sum()
+    };
 
     let mean = sum * inv_n;
-    output[start + timeperiod - 1] = dev_sum(&buf, mean) * inv_n;
+    output[start + timeperiod - 1] = dev_sum(&input[start..start + timeperiod], mean) * inv_n;
 
     for i in start + timeperiod..len {
-        let newest = input[i];
-        sum += newest - input[i - timeperiod];
-        // O(period) sliding-window update: drop oldest from front, push newest
-        // to back. Cheap because period is bounded and the vec is tiny.
-        buf.remove(0);
-        buf.push(newest);
+        sum += input[i] - input[i - timeperiod];
         let mean = sum * inv_n;
-        output[i] = dev_sum(&buf, mean) * inv_n;
+        output[i] = dev_sum(&input[i + 1 - timeperiod..=i], mean) * inv_n;
     }
 
     Ok(output)
@@ -284,9 +271,21 @@ pub fn percent_rank(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     // defined position, so the two forms are not required to agree there and
     // the shipped behaviour is preserved rather than redefined.
     if input.iter().all(|value| value.is_finite()) {
+        #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        if std::is_x86_feature_detected!("avx2") {
+            // Dispatch once for the whole output. Calling the general SIMD
+            // dispatcher for every window rechecks the CPU feature on every
+            // bar, which is measurable for this short-window O(n * period)
+            // scan.
+            unsafe { percent_rank_finite_avx2(input, timeperiod, &mut output) };
+            return Ok(Array1::from(output));
+        }
+
         for i in timeperiod..len {
-            let count_less =
-                crate::math::simd_ops::simd_count_less(&input[i - timeperiod..i], input[i]);
+            let count_less = input[i - timeperiod..i]
+                .iter()
+                .filter(|&&value| value < input[i])
+                .count();
             output[i] = (count_less as f64 / timeperiod as f64) * 100.0;
         }
         return Ok(Array1::from(output));
@@ -322,6 +321,39 @@ pub fn percent_rank(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     }
 
     Ok(Array1::from(output))
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn percent_rank_finite_avx2(input: &[f64], period: usize, output: &mut [f64]) {
+    use core::arch::x86_64::*;
+
+    // SAFETY: the caller dispatches only on AVX2-capable x86_64 CPUs, and
+    // `period <= input.len()` plus equal input/output lengths keep all loads
+    // and stores within bounds.
+    unsafe {
+        let input_ptr = input.as_ptr();
+        let output_ptr = output.as_mut_ptr();
+        let mut i = period;
+        while i < input.len() {
+            let bound = _mm256_set1_pd(*input_ptr.add(i));
+            let mut count = 0usize;
+            let mut j = i - period;
+            let end = i - period + period / 4 * 4;
+            while j < end {
+                let values = _mm256_loadu_pd(input_ptr.add(j));
+                let below = _mm256_cmp_pd(values, bound, _CMP_LT_OQ);
+                count += (_mm256_movemask_pd(below) as u32).count_ones() as usize;
+                j += 4;
+            }
+            while j < i {
+                count += usize::from(*input_ptr.add(j) < *input_ptr.add(i));
+                j += 1;
+            }
+            *output_ptr.add(i) = (count as f64 / period as f64) * 100.0;
+            i += 1;
+        }
+    }
 }
 
 /// Index of the first entry at or above `value` in an ascending slice.
@@ -766,7 +798,7 @@ pub fn tsf(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     validate_input(input.len(), timeperiod)?;
 
     let len = input.len();
-    let mut output = init_output(len);
+    let mut output = crate::utils::uninit_output(len);
 
     // A leading NaN run is an upstream rolling indicator's warm-up prefix, not
     // bad data: start the rolling window after it. `warm_start == 0` leaves
@@ -774,49 +806,70 @@ pub fn tsf(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     // below are seeded from a NaN-bearing window and `NaN - NaN` keeps them NaN
     // for the whole series.
     let warm_start = crate::math::leading_warmup(input);
+    output[..(warm_start + timeperiod - 1).min(len)].fill(f64::NAN);
     if warm_start + timeperiod > len {
-        return Ok(output);
+        return Ok(Array1::from_vec(output));
     }
     let p = timeperiod as f64;
 
-    // Precompute constants for x = [0, 1, ..., timeperiod-1]
+    // Use TA-Lib's reversed x weights (oldest sample gets timeperiod - 1).
+    // This lets the rolling weighted sum advance with one dependent add and
+    // subtraction instead of rebuilding the arriving sample's weight.
     let sum_x = p * (p - 1.0) / 2.0;
     let sum_x2 = p * (p - 1.0) * (2.0 * p - 1.0) / 6.0;
-    let denom = p * sum_x2 - sum_x * sum_x;
-    let last_x = (timeperiod - 1) as f64;
+    let denom = sum_x * sum_x - p * sum_x2;
+    let forecast_factor = (p + 1.0) * 0.5;
+    let inverse_period = 1.0 / p;
 
     if crate::utils::is_zero(denom) {
-        return Ok(output);
+        output.fill(f64::NAN);
+        return Ok(Array1::from_vec(output));
     }
+    let inverse_denom = 1.0 / denom;
 
     // Initialize accumulators with first window
     let mut sum_y: f64 = 0.0;
     let mut sum_xy: f64 = 0.0;
-    for (j, &val) in input[warm_start..warm_start + timeperiod]
-        .iter()
-        .enumerate()
-    {
+    let mut weight = (timeperiod - 1) as f64;
+    for &val in &input[warm_start..warm_start + timeperiod] {
         sum_y += val;
-        sum_xy += j as f64 * val;
+        sum_xy += weight * val;
+        weight -= 1.0;
     }
 
     // First window
-    let slope = (p * sum_xy - sum_x * sum_y) / denom;
-    let intercept = (sum_y - slope * sum_x) / p;
-    output[warm_start + timeperiod - 1] = slope * p + intercept;
+    let slope = (p * sum_xy - sum_x * sum_y) * inverse_denom;
+    // b + m*p is algebraically sum_y/p + m*(p+1)/2. Hoist both
+    // reciprocals and the forecast coefficient out of the hot loop.
+    output[warm_start + timeperiod - 1] = sum_y * inverse_period + slope * forecast_factor;
 
     // Subsequent windows — incremental O(1) update per step
+    let reseed_interval = timeperiod.saturating_mul(32).max(1);
+    let mut since_reseed = 0usize;
     for i in warm_start + timeperiod..len {
         let old_val = input[i - timeperiod];
         let new_val = input[i];
-        sum_xy += last_x * new_val - (sum_y - old_val);
-        sum_y += new_val - old_val;
-        let slope = (p * sum_xy - sum_x * sum_y) / denom;
-        let intercept = (sum_y - slope * sum_x) / p;
-        output[i] = slope * p + intercept;
+        sum_xy = sum_xy + sum_y - p * old_val;
+        sum_y = sum_y - old_val + new_val;
+        let slope = (p * sum_xy - sum_x * sum_y) * inverse_denom;
+        output[i] = sum_y * inverse_period + slope * forecast_factor;
+        since_reseed += 1;
+        if since_reseed == reseed_interval {
+            if i + 1 < len {
+                sum_y = 0.0;
+                sum_xy = 0.0;
+                let mut weight = (timeperiod - 1) as f64;
+                for &value in &input[i + 1 - timeperiod..=i] {
+                    sum_y += value;
+                    sum_xy += weight * value;
+                    weight -= 1.0;
+                }
+            }
+            since_reseed = 0;
+        }
     }
 
-    Ok(output)
+    Ok(Array1::from_vec(output))
 }
 
 // ============================================================

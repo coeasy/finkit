@@ -26,6 +26,14 @@ pub enum Alpha360Error {
         /// Number of rows in the mismatched series.
         actual: usize,
     },
+    /// The destination does not match the row-major `(time, feature)` shape.
+    #[error("output length mismatch: expected {expected}, got {actual}")]
+    OutputLengthMismatch {
+        /// Required number of values.
+        expected: usize,
+        /// Destination length.
+        actual: usize,
+    },
 }
 
 /// Generate the Qlib Alpha360 feature matrix.
@@ -97,6 +105,74 @@ pub fn alpha360(
         }
     }
     Ok(matrix)
+}
+
+/// Generate Alpha360 directly into a row-major `(time, feature)` destination.
+///
+/// This avoids creating 360 temporary column vectors when a caller already
+/// owns the final matrix buffer, as the NumPy binding does.
+pub fn alpha360_into(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    vwap: &[f64],
+    volume: &[f64],
+    output: &mut [f64],
+) -> Result<(), Alpha360Error> {
+    let expected = close.len();
+    for (name, values) in [
+        ("open", open),
+        ("high", high),
+        ("low", low),
+        ("vwap", vwap),
+        ("volume", volume),
+    ] {
+        if values.len() != expected {
+            return Err(Alpha360Error::LengthMismatch {
+                name,
+                expected,
+                actual: values.len(),
+            });
+        }
+    }
+    let output_len = expected
+        .checked_mul(ALPHA360_GROUPS.len() * ALPHA360_WINDOW)
+        .ok_or(Alpha360Error::OutputLengthMismatch {
+            expected: usize::MAX,
+            actual: output.len(),
+        })?;
+    if output.len() != output_len {
+        return Err(Alpha360Error::OutputLengthMismatch {
+            expected: output_len,
+            actual: output.len(),
+        });
+    }
+
+    let columns = ALPHA360_GROUPS.len() * ALPHA360_WINDOW;
+    let groups = [close, open, high, low, vwap, volume];
+    for row in 0..expected {
+        let row_start = row * columns;
+        let price_denominator = close[row];
+        let volume_denominator = volume[row] + 1e-12;
+        for (group_index, values) in groups.iter().enumerate() {
+            let denominator = if group_index == ALPHA360_GROUPS.len() - 1 {
+                volume_denominator
+            } else {
+                price_denominator
+            };
+            let group_start = row_start + group_index * ALPHA360_WINDOW;
+            for lag_index in 0..ALPHA360_WINDOW {
+                let lag = ALPHA360_WINDOW - lag_index - 1;
+                output[group_start + lag_index] = if row < lag {
+                    f64::NAN
+                } else {
+                    values[row - lag] / denominator
+                };
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Stable Alpha360 feature names in Qlib output order.

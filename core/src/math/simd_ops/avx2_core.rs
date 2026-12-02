@@ -2,6 +2,64 @@
 
 use super::prelude::*;
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+macro_rules! binary_avx2_kernel {
+    ($function:ident, $operation:ident, $scalar:tt) => {
+        #[target_feature(enable = "avx2")]
+        pub(crate) unsafe fn $function(a: &[f64], b: &[f64], output: &mut [f64]) {
+            use core::arch::x86_64::*;
+            let len = a.len().min(b.len()).min(output.len());
+            let chunks = len / 4;
+            let (a_ptr, b_ptr, out_ptr) = (a.as_ptr(), b.as_ptr(), output.as_mut_ptr());
+            for chunk in 0..chunks {
+                let offset = chunk * 4;
+                let left = unsafe { _mm256_loadu_pd(a_ptr.add(offset)) };
+                let right = unsafe { _mm256_loadu_pd(b_ptr.add(offset)) };
+                let value = unsafe { $operation(left, right) };
+                unsafe { _mm256_storeu_pd(out_ptr.add(offset), value) };
+            }
+            for index in (chunks * 4)..len {
+                output[index] = a[index] $scalar b[index];
+            }
+        }
+    };
+}
+
+binary_avx2_kernel!(binary_add_avx2, _mm256_add_pd, +);
+binary_avx2_kernel!(binary_sub_avx2, _mm256_sub_pd, -);
+binary_avx2_kernel!(binary_mult_avx2, _mm256_mul_pd, *);
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+pub(crate) unsafe fn binary_div_avx2(a: &[f64], b: &[f64], output: &mut [f64]) {
+    use core::arch::x86_64::*;
+    let len = a.len().min(b.len()).min(output.len());
+    let chunks = len / 4;
+    let (a_ptr, b_ptr, out_ptr) = (a.as_ptr(), b.as_ptr(), output.as_mut_ptr());
+    let zero = _mm256_setzero_pd();
+    let nan = _mm256_set1_pd(f64::NAN);
+    for chunk in 0..chunks {
+        let offset = chunk * 4;
+        let left = unsafe { _mm256_loadu_pd(a_ptr.add(offset)) };
+        let right = unsafe { _mm256_loadu_pd(b_ptr.add(offset)) };
+        let quotient = _mm256_div_pd(left, right);
+        let zero_mask = _mm256_cmp_pd(right, zero, _CMP_EQ_OQ);
+        let value = _mm256_blendv_pd(quotient, nan, zero_mask);
+        unsafe { _mm256_storeu_pd(out_ptr.add(offset), value) };
+    }
+    for index in (chunks * 4)..len {
+        let denominator = unsafe { *b_ptr.add(index) };
+        let numerator = unsafe { *a_ptr.add(index) };
+        unsafe {
+            out_ptr.add(index).write(if denominator == 0.0 {
+                f64::NAN
+            } else {
+                numerator / denominator
+            });
+        }
+    }
+}
+
 // ============================================================================
 // SIMD SMA kernel — rolling sum via AVX2 accumulation
 // ============================================================================
@@ -351,18 +409,18 @@ pub(crate) unsafe fn median_price_avx2(high: &[f64], low: &[f64], result: &mut [
     use core::arch::x86_64::*;
     let len = high.len().min(low.len()).min(result.len());
     let chunks = len / 4;
-    let two = _mm256_set1_pd(2.0);
+    let half = _mm256_set1_pd(0.5);
     for i in 0..chunks {
         let off = i * 4;
         let vh = _mm256_loadu_pd(high.as_ptr().add(off));
         let vl = _mm256_loadu_pd(low.as_ptr().add(off));
         _mm256_storeu_pd(
             result.as_mut_ptr().add(off),
-            _mm256_div_pd(_mm256_add_pd(vh, vl), two),
+            _mm256_mul_pd(_mm256_add_pd(vh, vl), half),
         );
     }
     for i in (chunks * 4)..len {
-        result[i] = (high[i] + low[i]) / 2.0;
+        result[i] = (high[i] + low[i]) * 0.5;
     }
 }
 
@@ -421,6 +479,75 @@ pub(crate) unsafe fn log_return_avx2_kernel(data: &[f64], result: &mut [f64]) {
 #[target_feature(enable = "avx2")]
 pub(crate) unsafe fn cumsum_avx2_kernel(data: &[f64], result: &mut [f64]) {
     prefix_sum_avx2_kernel(data, result)
+}
+
+/// AVX2 money-flow calculation with a canonical scalar prefix accumulation.
+/// Each vector lane computes exactly the same money-flow volume expression as
+/// the scalar kernel; lanes are then accumulated in input order so cumulative
+/// rounding and NaN behavior remain unchanged.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+pub(crate) unsafe fn ad_line_avx2(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    volume: &[f64],
+    result: &mut [f64],
+) {
+    use core::arch::x86_64::*;
+
+    let len = high
+        .len()
+        .min(low.len())
+        .min(close.len())
+        .min(volume.len())
+        .min(result.len());
+    if len == 0 {
+        return;
+    }
+
+    let zero = _mm256_setzero_pd();
+    let one = _mm256_set1_pd(1.0);
+    let mut acc = 0.0;
+    let mut i = 0usize;
+    let chunks = len / 4;
+    let mut lanes = [0.0f64; 4];
+
+    for chunk in 0..chunks {
+        let offset = chunk * 4;
+        let h = _mm256_loadu_pd(high.as_ptr().add(offset));
+        let l = _mm256_loadu_pd(low.as_ptr().add(offset));
+        let c = _mm256_loadu_pd(close.as_ptr().add(offset));
+        let v = _mm256_loadu_pd(volume.as_ptr().add(offset));
+        let range = _mm256_sub_pd(h, l);
+        let positive_range = _mm256_cmp_pd(range, zero, _CMP_GT_OQ);
+        let safe_range = _mm256_blendv_pd(one, range, positive_range);
+        let numerator = _mm256_sub_pd(_mm256_sub_pd(c, l), _mm256_sub_pd(h, c));
+        let mfm = _mm256_div_pd(numerator, safe_range);
+        let mfv = _mm256_mul_pd(_mm256_and_pd(mfm, positive_range), v);
+        _mm256_storeu_pd(lanes.as_mut_ptr(), mfv);
+
+        for lane in 0..4 {
+            acc += lanes[lane];
+            *result.as_mut_ptr().add(offset + lane) = acc;
+        }
+        i = offset + 4;
+    }
+
+    while i < len {
+        let h = *high.as_ptr().add(i);
+        let l = *low.as_ptr().add(i);
+        let c = *close.as_ptr().add(i);
+        let range = h - l;
+        let mfm = if range > 0.0 {
+            ((c - l) - (h - c)) / range
+        } else {
+            0.0
+        };
+        acc += mfm * *volume.as_ptr().add(i);
+        *result.as_mut_ptr().add(i) = acc;
+        i += 1;
+    }
 }
 
 // AVX2-accelerated OBV: vectorised delta computation followed by SIMD prefix
@@ -582,6 +709,41 @@ pub(crate) unsafe fn first_non_finite_avx2(data: &[f64]) -> Option<usize> {
         index += 1;
     }
     None
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+pub(crate) unsafe fn max_abs_finite_avx2(data: &[f64]) -> Option<f64> {
+    use core::arch::x86_64::*;
+
+    let infinity = _mm256_set1_pd(f64::INFINITY);
+    let sign_mask = _mm256_set1_pd(-0.0);
+    let mut maximum = _mm256_setzero_pd();
+    let mut index = 0usize;
+    while index + 4 <= data.len() {
+        let values = _mm256_loadu_pd(data.as_ptr().add(index));
+        let absolute = _mm256_andnot_pd(sign_mask, values);
+        // `abs(x) < infinity` rejects both NaN and either infinity.
+        let finite = _mm256_cmp_pd(absolute, infinity, _CMP_LT_OQ);
+        if _mm256_movemask_pd(finite) != 0b1111 {
+            return None;
+        }
+        maximum = _mm256_max_pd(maximum, absolute);
+        index += 4;
+    }
+
+    let mut lanes = [0.0f64; 4];
+    _mm256_storeu_pd(lanes.as_mut_ptr(), maximum);
+    let mut result = lanes.into_iter().fold(0.0f64, f64::max);
+    while index < data.len() {
+        let value = *data.get_unchecked(index);
+        if !value.is_finite() {
+            return None;
+        }
+        result = result.max(value.abs());
+        index += 1;
+    }
+    Some(result)
 }
 
 #[cfg(all(feature = "std", target_arch = "x86_64"))]

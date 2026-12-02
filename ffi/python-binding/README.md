@@ -21,7 +21,7 @@ Install a matching wheel from:
 python -m pip install qx-finkit==0.6.0
 ```
 
-The package exposes the Qlib-compatible `alpha158` and `alpha360` feature sets through `finkit.feature_set(...)`. It also evaluates aligned `time × symbols` panels through built-in libraries and caller-supplied formula libraries. Panel expressions support paper-style `condition ? yes : no`, `SIGNEDPOWER`, scalar-window rolling `MIN` / `MAX`, sample rolling `STDDEV`, and dotted identifiers. The full WorldQuant 101 formula corpus remains out of the release because redistribution rights have not been confirmed.
+The package exposes the Qlib-compatible `alpha158` and `alpha360` feature sets through `finkit.feature_set(...)`. It also evaluates aligned `time × symbols` panels through built-in libraries and caller-supplied formula libraries. Panel expressions support paper-style `condition ? yes : no`, `SIGNEDPOWER`, scalar-window rolling `MIN` / `MAX`, sample rolling `STDDEV`, and dotted identifiers. The WorldQuant 101 formula corpus is excluded from source and release packages because redistribution rights have not been confirmed.
 
 ```python
 import numpy as np

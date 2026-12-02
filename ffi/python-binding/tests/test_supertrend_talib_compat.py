@@ -18,6 +18,7 @@ def test_supertrend_returns_numpy_arrays_without_list_roundtrip():
     assert len(native) == 4
     assert len(compat) == 2
     assert all(isinstance(output, np.ndarray) for output in native + compat)
-    assert all(output.dtype == np.float64 for output in compat)
+    assert compat[0].dtype == np.float64
+    assert compat[1].dtype == np.int32
     np.testing.assert_array_equal(compat[0], native[1])
-    np.testing.assert_array_equal(compat[1], native[0].astype(np.float64))
+    np.testing.assert_array_equal(compat[1], native[0])

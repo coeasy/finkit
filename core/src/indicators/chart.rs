@@ -44,31 +44,136 @@ pub fn heikin_ashi(
     let mut ha_l = crate::utils::uninit_output(len);
     let mut ha_c = crate::utils::uninit_output(len);
 
-    let mut prev_open = f64::NAN;
-    let mut prev_close = f64::NAN;
-    for index in 0..len {
-        let (o, h, l, c) = (open[index], high[index], low[index], close[index]);
-        if o.is_nan() || h.is_nan() || l.is_nan() || c.is_nan() {
-            prev_open = f64::NAN;
-            prev_close = f64::NAN;
-            ha_o[index] = f64::NAN;
-            ha_h[index] = f64::NAN;
-            ha_l[index] = f64::NAN;
-            ha_c[index] = f64::NAN;
+    if len == 0 {
+        return Ok(HeikinAshiResult {
+            ha_open: Array1::from_vec(ha_o),
+            ha_high: Array1::from_vec(ha_h),
+            ha_low: Array1::from_vec(ha_l),
+            ha_close: Array1::from_vec(ha_c),
+        });
+    }
+
+    let (out_open, out_high, out_low, out_close) = (
+        ha_o.as_mut_ptr(),
+        ha_h.as_mut_ptr(),
+        ha_l.as_mut_ptr(),
+        ha_c.as_mut_ptr(),
+    );
+
+    let (o, h, l, c) = (open[0], high[0], low[0], close[0]);
+    let hc = (o + h + l + c) * 0.25;
+    let mut has_previous = !hc.is_nan();
+    let (mut prev_open, mut prev_close) = if has_previous {
+        let ho = (o + c) * 0.5;
+        unsafe {
+            out_open.write(ho);
+            out_high.write(h.max(ho).max(hc));
+            out_low.write(l.min(ho).min(hc));
+            out_close.write(hc);
+        }
+        (ho, hc)
+    } else {
+        unsafe {
+            out_open.write(f64::NAN);
+            out_high.write(f64::NAN);
+            out_low.write(f64::NAN);
+            out_close.write(f64::NAN);
+        }
+        (0.0, 0.0)
+    };
+
+    let mut scalar_start = 1;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    // The four-lane path has a small fixed validation/stack cost per chunk;
+    // benchmark its crossover at the release-gate's 1K short-input size.
+    if len >= 1_000 && has_previous && std::is_x86_feature_detected!("avx2") {
+        // SAFETY: AVX2 is detected above. The helper processes only complete
+        // four-row chunks and returns the first row it did not initialize.
+        (scalar_start, prev_open, prev_close) = unsafe {
+            heikin_ashi_avx2(
+                open, high, low, close, out_open, out_high, out_low, out_close, prev_open,
+                prev_close,
+            )
+        };
+    }
+    let (open_ptr, high_ptr, low_ptr, close_ptr) =
+        (open.as_ptr(), high.as_ptr(), low.as_ptr(), close.as_ptr());
+    // With a valid first bar, the recurrence needs no `has_previous` branch
+    // unless an exceptional row breaks the chain. Keep that uncommon recovery
+    // in the general loop and let ordinary price series use a straight loop.
+    if has_previous {
+        let mut index = scalar_start;
+        while index < len {
+            // SAFETY: the input slices have equal lengths and index is in
+            // 1..len.
+            let (o, h, l, c) = unsafe {
+                (
+                    *open_ptr.add(index),
+                    *high_ptr.add(index),
+                    *low_ptr.add(index),
+                    *close_ptr.add(index),
+                )
+            };
+            let hc = (o + h + l + c) * 0.25;
+            if hc.is_nan() {
+                unsafe {
+                    out_open.add(index).write(f64::NAN);
+                    out_high.add(index).write(f64::NAN);
+                    out_low.add(index).write(f64::NAN);
+                    out_close.add(index).write(f64::NAN);
+                }
+                has_previous = false;
+                index += 1;
+                break;
+            }
+            let ho = (prev_open + prev_close) * 0.5;
+            unsafe {
+                out_close.add(index).write(hc);
+                out_open.add(index).write(ho);
+                out_high.add(index).write(h.max(ho).max(hc));
+                out_low.add(index).write(l.min(ho).min(hc));
+            }
+            prev_open = ho;
+            prev_close = hc;
+            index += 1;
+        }
+        scalar_start = index;
+    }
+    for index in scalar_start..len {
+        // SAFETY: the input slices have equal lengths and index is in 1..len.
+        let (o, h, l, c) = unsafe {
+            (
+                *open_ptr.add(index),
+                *high_ptr.add(index),
+                *low_ptr.add(index),
+                *close_ptr.add(index),
+            )
+        };
+        let hc = (o + h + l + c) * 0.25;
+        if hc.is_nan() {
+            has_previous = false;
+            unsafe {
+                out_open.add(index).write(f64::NAN);
+                out_high.add(index).write(f64::NAN);
+                out_low.add(index).write(f64::NAN);
+                out_close.add(index).write(f64::NAN);
+            }
             continue;
         }
-        let hc = (o + h + l + c) * 0.25;
-        let ho = if prev_open.is_nan() {
-            (o + c) * 0.5
-        } else {
+        let ho = if has_previous {
             (prev_open + prev_close) * 0.5
+        } else {
+            (o + c) * 0.5
         };
-        ha_c[index] = hc;
-        ha_o[index] = ho;
-        ha_h[index] = h.max(ho).max(hc);
-        ha_l[index] = l.min(ho).min(hc);
+        unsafe {
+            out_close.add(index).write(hc);
+            out_open.add(index).write(ho);
+            out_high.add(index).write(h.max(ho).max(hc));
+            out_low.add(index).write(l.min(ho).min(hc));
+        }
         prev_open = ho;
         prev_close = hc;
+        has_previous = true;
     }
 
     Ok(HeikinAshiResult {
@@ -77,6 +182,103 @@ pub fn heikin_ashi(
         ha_low: Array1::from_vec(ha_l),
         ha_close: Array1::from_vec(ha_c),
     })
+}
+
+/// AVX2 chunk path for the three independent Heikin-Ashi output columns.
+/// The open recurrence is still evaluated in order; vectorizing the close,
+/// high, and low calculations removes most per-row scalar work without adding
+/// a pre-scan or temporary allocation. A chunk containing exceptional values
+/// is left untouched and handled by the scalar path above.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn heikin_ashi_avx2(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    out_open: *mut f64,
+    out_high: *mut f64,
+    out_low: *mut f64,
+    out_close: *mut f64,
+    mut previous_open: f64,
+    mut previous_close: f64,
+) -> (usize, f64, f64) {
+    use core::arch::x86_64::*;
+
+    #[target_feature(enable = "avx2")]
+    unsafe fn strict_finite_nonzero(value: __m256d) -> bool {
+        // The fast max/min path is restricted to finite nonzero values. This
+        // avoids the scalar f64::max signed-zero and NaN rules changing.
+        let absolute = _mm256_andnot_pd(_mm256_set1_pd(-0.0), value);
+        let finite = _mm256_cmp_pd(absolute, _mm256_set1_pd(f64::INFINITY), _CMP_LT_OQ);
+        let nonzero = _mm256_cmp_pd(absolute, _mm256_setzero_pd(), _CMP_GT_OQ);
+        _mm256_movemask_pd(_mm256_and_pd(finite, nonzero)) == 0b1111
+    }
+
+    let len = open.len();
+    let mut index = 1usize;
+    while index + 4 <= len {
+        // SAFETY: the slices have equal lengths and four rows remain.
+        let (o, h, l, c) = unsafe {
+            (
+                _mm256_loadu_pd(open.as_ptr().add(index)),
+                _mm256_loadu_pd(high.as_ptr().add(index)),
+                _mm256_loadu_pd(low.as_ptr().add(index)),
+                _mm256_loadu_pd(close.as_ptr().add(index)),
+            )
+        };
+        if !unsafe { strict_finite_nonzero(o) }
+            || !unsafe { strict_finite_nonzero(h) }
+            || !unsafe { strict_finite_nonzero(l) }
+            || !unsafe { strict_finite_nonzero(c) }
+        {
+            return (index, previous_open, previous_close);
+        }
+
+        // Preserve the scalar expression's left-to-right addition order.
+        let hc = _mm256_mul_pd(
+            _mm256_add_pd(_mm256_add_pd(_mm256_add_pd(o, h), l), c),
+            _mm256_set1_pd(0.25),
+        );
+        if !unsafe { strict_finite_nonzero(hc) } {
+            return (index, previous_open, previous_close);
+        }
+
+        let mut close_values = [0.0; 4];
+        // SAFETY: `close_values` has four writable f64 slots.
+        unsafe { _mm256_storeu_pd(close_values.as_mut_ptr(), hc) };
+        let mut open_values = [0.0; 4];
+        let (mut chunk_open, mut chunk_close) = (previous_open, previous_close);
+        for lane in 0..4 {
+            let value = (chunk_open + chunk_close) * 0.5;
+            if !value.is_finite() || value == 0.0 {
+                return (index, previous_open, previous_close);
+            }
+            open_values[lane] = value;
+            chunk_open = value;
+            chunk_close = close_values[lane];
+        }
+
+        // SAFETY: both stack arrays contain four initialized f64 values.
+        let (high_result, low_result) = unsafe {
+            let ho = _mm256_loadu_pd(open_values.as_ptr());
+            let high_result = _mm256_max_pd(_mm256_max_pd(h, ho), hc);
+            let low_result = _mm256_min_pd(_mm256_min_pd(l, ho), hc);
+            (high_result, low_result)
+        };
+        // SAFETY: the chunk is within the output slices and each vector writes
+        // exactly four initialized values.
+        unsafe {
+            _mm256_storeu_pd(out_close.add(index), hc);
+            _mm256_storeu_pd(out_open.add(index), _mm256_loadu_pd(open_values.as_ptr()));
+            _mm256_storeu_pd(out_high.add(index), high_result);
+            _mm256_storeu_pd(out_low.add(index), low_result);
+        }
+        previous_open = chunk_open;
+        previous_close = chunk_close;
+        index += 4;
+    }
+    (index, previous_open, previous_close)
 }
 
 /// ZigZag indicator result
@@ -262,6 +464,73 @@ mod tests {
             assert!(result.ha_high[i] >= result.ha_close[i]);
             assert!(result.ha_low[i] <= result.ha_open[i]);
             assert!(result.ha_low[i] <= result.ha_close[i]);
+        }
+    }
+
+    #[test]
+    fn test_heikin_ashi_vector_chunks_match_scalar_recurrence() {
+        let len = 257;
+        let open: Vec<f64> = (0..len).map(|i| 100.0 + (i as f64 * 0.031).sin()).collect();
+        let high: Vec<f64> = open.iter().map(|value| value + 1.5).collect();
+        let low: Vec<f64> = open.iter().map(|value| value - 1.0).collect();
+        let close: Vec<f64> = open
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value + (i as f64 * 0.019).cos() * 0.25)
+            .collect();
+
+        let actual = heikin_ashi(&open, &high, &low, &close).unwrap();
+        let mut expected_open = vec![0.0; len];
+        let mut expected_high = vec![0.0; len];
+        let mut expected_low = vec![0.0; len];
+        let mut expected_close = vec![0.0; len];
+        expected_close[0] = (open[0] + high[0] + low[0] + close[0]) * 0.25;
+        expected_open[0] = (open[0] + close[0]) * 0.5;
+        expected_high[0] = high[0].max(expected_open[0]).max(expected_close[0]);
+        expected_low[0] = low[0].min(expected_open[0]).min(expected_close[0]);
+        for i in 1..len {
+            expected_close[i] = (open[i] + high[i] + low[i] + close[i]) * 0.25;
+            expected_open[i] = (expected_open[i - 1] + expected_close[i - 1]) * 0.5;
+            expected_high[i] = high[i].max(expected_open[i]).max(expected_close[i]);
+            expected_low[i] = low[i].min(expected_open[i]).min(expected_close[i]);
+        }
+
+        assert_eq!(actual.ha_open.as_slice().unwrap(), expected_open);
+        assert_eq!(actual.ha_high.as_slice().unwrap(), expected_high);
+        assert_eq!(actual.ha_low.as_slice().unwrap(), expected_low);
+        assert_eq!(actual.ha_close.as_slice().unwrap(), expected_close);
+    }
+
+    #[test]
+    fn test_heikin_ashi_medium_avx2_path_matches_scalar_recurrence() {
+        let len = 65_539;
+        let open: Vec<f64> = (0..len).map(|i| 100.0 + (i as f64 * 0.031).sin()).collect();
+        let high: Vec<f64> = open.iter().map(|value| value + 1.5).collect();
+        let low: Vec<f64> = open.iter().map(|value| value - 1.0).collect();
+        let close: Vec<f64> = open
+            .iter()
+            .enumerate()
+            .map(|(i, value)| value + (i as f64 * 0.019).cos() * 0.25)
+            .collect();
+
+        let actual = heikin_ashi(&open, &high, &low, &close).unwrap();
+        let mut previous_open = (open[0] + close[0]) * 0.5;
+        let mut previous_close = (open[0] + high[0] + low[0] + close[0]) * 0.25;
+        for i in 1..len {
+            let expected_close = (open[i] + high[i] + low[i] + close[i]) * 0.25;
+            let expected_open = (previous_open + previous_close) * 0.5;
+            assert_eq!(actual.ha_close[i], expected_close);
+            assert_eq!(actual.ha_open[i], expected_open);
+            assert_eq!(
+                actual.ha_high[i],
+                high[i].max(expected_open).max(expected_close)
+            );
+            assert_eq!(
+                actual.ha_low[i],
+                low[i].min(expected_open).min(expected_close)
+            );
+            previous_open = expected_open;
+            previous_close = expected_close;
         }
     }
 

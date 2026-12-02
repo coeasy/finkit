@@ -209,7 +209,7 @@ def read_cmake_project_version() -> str:
 def read_cargo_package_versions() -> dict[str, str]:
     versions: dict[str, str] = {}
     for path in sorted(ROOT.rglob("Cargo.toml")):
-        if any(part in {".git", "target"} for part in path.parts):
+        if any(part in {".git", "target", ".codex-dist"} for part in path.parts):
             continue
         text = path.read_text(encoding="utf-8")
         block_match = re.search(r"(?ms)^\[package\]\s*(.*?)(?=^\[|\Z)", text)
@@ -425,14 +425,14 @@ def fix_versions(canonical: str) -> None:
         )
         path.write_text(text, encoding="utf-8")
 
-    registry = json.loads(
-        (ROOT / "docs" / "indicator_registry.json").read_text(encoding="utf-8")
-    )
-    registry["version"] = canonical
-    (ROOT / "docs" / "indicator_registry.json").write_text(
-        json.dumps(registry, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    for path in (
+        ROOT / "docs" / "indicator_registry.json",
+        ROOT / "docs" / "ffi_registry.json",
+    ):
+        registry = json.loads(path.read_text(encoding="utf-8"))
+        registry["version"] = canonical
+        with path.open("w", encoding="utf-8", newline="\n") as output:
+            output.write(json.dumps(registry, indent=2, ensure_ascii=False) + "\n")
 
 
 def main() -> int:

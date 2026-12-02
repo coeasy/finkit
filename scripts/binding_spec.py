@@ -214,6 +214,7 @@ HOT_PATHS: tuple[HotPath, ...] = (
             ("rsi", 5),
             ("roc", 6),
             ("cmo", 7),
+            ("rma", 8),
         ),
     ),
     HotPath(
@@ -425,9 +426,12 @@ OBV_CANONICAL = '''pub fn obv(close: &[f64], volume: &[f64]) -> Result<Array1<f6
     }
     validate_input(close.len(), 1)?;
 
-    let mut output = vec![0.0_f64; close.len()];
-    crate::math::volume_kernels::obv_into(close, volume, &mut output)?;
-    Ok(Array1::from_vec(output))
+    // The OBV recurrence writes every output slot. Delegate to the
+    // `MaybeUninit` allocating wrapper so the public API does not clear a
+    // full output buffer immediately before overwriting it.
+    Ok(Array1::from_vec(crate::math::volume_kernels::obv_vec(
+        close, volume,
+    )?))
 }'''
 
 CANONICAL_FUNCTIONS: tuple[CanonicalFunction, ...] = (

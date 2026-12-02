@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "MEDPRICE"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 0.80425,
+      "candidate_median_us": 0.8155,
+      "candidate_latency_reduction": -0.001248839082619857,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.6429160761114421,
+      "name": "MEDPRICE"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 22.4595,
+      "candidate_median_us": 21.85575,
+      "candidate_latency_reduction": 0.008828131841738973,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.2059849590146738,
+      "name": "MEDPRICE"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1340.4616541353384,
+      "candidate_median_us": 1292.7987012987012,
+      "candidate_latency_reduction": 0.020530445997148483,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0915530310945605,
+      "name": "MEDPRICE"
+    }
+  ]
+}

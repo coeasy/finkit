@@ -1,0 +1,108 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "COPPOCK",
+    "SUPERTREND",
+    "ULTOSC"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 2.4975,
+      "candidate_median_us": 2.4765,
+      "candidate_latency_reduction": 0.006208993117662098,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.607879083246529,
+      "name": "COPPOCK"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 193.51134090628472,
+      "candidate_median_us": 192.6335967403383,
+      "candidate_latency_reduction": 0.007387001258491233,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.4226122761605007,
+      "name": "COPPOCK"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 2586.3526785714284,
+      "candidate_median_us": 2584.90625,
+      "candidate_latency_reduction": -0.0013130482856956727,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.2459147639926913,
+      "name": "COPPOCK"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 4.2385,
+      "candidate_median_us": 4.20125,
+      "candidate_latency_reduction": 0.007867898919506622,
+      "candidate_faster_rounds": 15,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.356277211728524,
+      "name": "SUPERTREND"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 268.0043279569892,
+      "candidate_median_us": 266.8532786885246,
+      "candidate_latency_reduction": 0.005959906362623446,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.5793301715327956,
+      "name": "SUPERTREND"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 3536.666666666667,
+      "candidate_median_us": 3484.7,
+      "candidate_latency_reduction": 0.017912621815201535,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.7696198725225392,
+      "name": "SUPERTREND"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 4.1240000000000006,
+      "candidate_median_us": 4.10275,
+      "candidate_latency_reduction": 0.003943028754541444,
+      "candidate_faster_rounds": 13,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.2523916718493413,
+      "name": "ULTOSC"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 356.48945221445217,
+      "candidate_median_us": 353.1215384615385,
+      "candidate_latency_reduction": 0.013543264974335778,
+      "candidate_faster_rounds": 16,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0901699110277994,
+      "name": "ULTOSC"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 4147.92,
+      "candidate_median_us": 4190.17,
+      "candidate_latency_reduction": -0.013260261214503744,
+      "candidate_faster_rounds": 8,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0577601494874393,
+      "name": "ULTOSC"
+    }
+  ]
+}

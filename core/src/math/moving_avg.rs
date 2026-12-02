@@ -50,6 +50,19 @@ pub enum EmaSeed {
 /// boundary — two passes over warm-up-prefixed input for one answer.
 #[inline]
 #[allow(unused_variables)]
+fn non_finite_input_error(name: &'static str, index: usize) -> TaError {
+    #[cfg(feature = "metrics")]
+    crate::metrics::input_rejected(name, "non_finite");
+    #[cfg(feature = "tracing")]
+    crate::warn!(indicator = name, idx = index, "rejected non-finite input");
+    TaError::InvalidParameter {
+        name: "input".to_string(),
+        constraint: format!("non-finite value at index {index}"),
+    }
+}
+
+#[inline]
+#[allow(unused_variables)]
 pub(crate) fn reject_if_non_finite(name: &'static str, input: &[f64]) -> Result<()> {
     let started = leading_warmup(input);
     if started == input.len() {
@@ -59,14 +72,7 @@ pub(crate) fn reject_if_non_finite(name: &'static str, input: &[f64]) -> Result<
     let invalid = crate::math::simd_ops::simd_first_non_finite(&input[started..])
         .map(|offset| offset + started);
     if let Some(idx) = invalid {
-        #[cfg(feature = "metrics")]
-        crate::metrics::input_rejected(name, "non_finite");
-        #[cfg(feature = "tracing")]
-        crate::warn!(indicator = name, idx, "rejected non-finite input");
-        return Err(TaError::InvalidParameter {
-            name: "input".to_string(),
-            constraint: format!("non-finite value at index {idx}"),
-        });
+        return Err(non_finite_input_error(name, idx));
     }
     Ok(())
 }
@@ -333,6 +339,30 @@ pub fn rma_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()> 
             name: "output".to_string(),
             constraint: "must have the same length as input".to_string(),
         });
+    }
+
+    // The common market-data path is finite. Detect it with the vector scan
+    // used by the other rolling kernels, then keep NaN recovery checks out of
+    // every recurrence step. Inputs containing NaN or infinity continue
+    // through the general path below, preserving its gap semantics.
+    if crate::math::simd_ops::simd_first_non_finite(input).is_none() {
+        if input.len() < period {
+            output.fill(f64::NAN);
+            return Ok(());
+        }
+        output[..period - 1].fill(f64::NAN);
+        let mut seed_sum = 0.0;
+        for &value in &input[..period] {
+            seed_sum += value;
+        }
+        let mut previous = seed_sum / period as f64;
+        output[period - 1] = previous;
+        let inverse_period = 1.0 / period as f64;
+        for (slot, &value) in output[period..].iter_mut().zip(&input[period..]) {
+            previous += (value - previous) * inverse_period;
+            *slot = previous;
+        }
+        return Ok(());
     }
 
     let mut seed_sum = 0.0;
@@ -1002,9 +1032,8 @@ pub fn dema(input: &[f64], period: usize) -> Result<Array1<f64>> {
 
 /// Compute DEMA directly into a caller-owned buffer.
 ///
-/// The first EMA still needs one scratch buffer, but the final DEMA values are
-/// written directly to `output`, avoiding the result allocation and copy at
-/// native language-binding boundaries.
+/// The final DEMA values are written directly to `output`, avoiding the result
+/// allocation and copy at native language-binding boundaries.
 pub fn dema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()> {
     if period == 0 {
         return Err(TaError::InvalidParameter {
@@ -1012,49 +1041,72 @@ pub fn dema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
             constraint: "greater than 0".to_string(),
         });
     }
-    reject_if_non_finite("dema", input)?;
-    validate_input(input.len(), period)?;
-    if output.len() != input.len() {
+
+    let len = input.len();
+    // Preserve validation precedence for short input and mismatched output.
+    // These uncommon error paths retain the full vector validation.
+    if len < period || output.len() != len {
+        reject_if_non_finite("dema", input)?;
+        validate_input(len, period)?;
         return Err(TaError::InvalidParameter {
             name: "output".to_string(),
             constraint: "must have the same length as input".to_string(),
         });
     }
+    validate_input(len, period)?;
 
-    let len = input.len();
     let s1 = period - 1;
     let k = smoothing_factor(period);
     let one_k = 1.0 - k;
     let inv_p = 1.0 / period as f64;
-
-    output.fill(f64::NAN);
-
-    if len <= s1 {
-        return Ok(());
-    }
-
-    // Keep only the first EMA seed window. After EMA2 is seeded, EMA1 and
-    // EMA2 can advance together, so retaining a full-length intermediate
-    // buffer would add a memory pass without contributing information.
-    let sma1: f64 = simd_horizontal_sum(&input[..period]) * inv_p;
-    let mut e1 = sma1;
     let ema2_start = 2 * s1;
+
+    // With no valid second EMA output, preserve the existing full-input
+    // rejection check before writing an all-warmup result.
     if ema2_start >= len || len - s1 < period {
+        reject_if_non_finite("dema", input)?;
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema1_seed = vec![0.0; period];
-    ema1_seed[0] = e1;
-    for offset in 1..period {
-        e1 = input[s1 + offset] * k + e1 * one_k;
-        ema1_seed[offset] = e1;
+    // Fuse non-finite validation with the EMA recurrences so the finite
+    // hot path does not read the entire input once for validation and again
+    // for calculation. Like reject_if_non_finite, allow only a leading
+    // non-finite warmup run.
+    let mut input_started = false;
+    for (index, &value) in input[..period].iter().enumerate() {
+        if value.is_finite() {
+            input_started = true;
+        } else if input_started {
+            return Err(non_finite_input_error("dema", index));
+        }
     }
-    let sma2: f64 = simd_horizontal_sum(&ema1_seed) * inv_p;
-    let mut e2 = sma2;
+
+    let mut e1 = simd_horizontal_sum(&input[..period]) * inv_p;
+    let mut ema1_seed_sum = e1;
+    for offset in 1..period {
+        let index = s1 + offset;
+        let value = input[index];
+        if value.is_finite() {
+            input_started = true;
+        } else if input_started {
+            return Err(non_finite_input_error("dema", index));
+        }
+        e1 = value * k + e1 * one_k;
+        ema1_seed_sum += e1;
+    }
+    let mut e2 = ema1_seed_sum * inv_p;
+    output[..ema2_start].fill(f64::NAN);
     output[ema2_start] = 2.0 * e1 - e2;
 
     for i in (ema2_start + 1)..len {
-        e1 = input[i] * k + e1 * one_k;
+        let value = input[i];
+        if value.is_finite() {
+            input_started = true;
+        } else if input_started {
+            return Err(non_finite_input_error("dema", i));
+        }
+        e1 = value * k + e1 * one_k;
         e2 = e1 * k + e2 * one_k;
         output[i] = 2.0 * e1 - e2;
     }
@@ -1110,9 +1162,8 @@ pub fn tema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let k = smoothing_factor(period);
     let one_k = 1.0 - k;
     let inv_p = 1.0 / period as f64;
-    output.fill(f64::NAN);
-
     if len <= s1 {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
@@ -1122,32 +1173,32 @@ pub fn tema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()>
     let mut e1 = sma1;
     let ema2_start = 2 * s1;
     if len - s1 < period {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema1_seed = vec![0.0; period];
-    ema1_seed[0] = e1;
+    let mut ema1_seed_sum = e1;
     for offset in 1..period {
         e1 = input[s1 + offset] * k + e1 * one_k;
-        ema1_seed[offset] = e1;
+        ema1_seed_sum += e1;
     }
-    let sma2: f64 = simd_horizontal_sum(&ema1_seed) * inv_p;
+    let sma2 = ema1_seed_sum * inv_p;
     let mut e2 = sma2;
     let ema3_start = 3 * s1;
     if len - ema2_start < period {
+        output.fill(f64::NAN);
         return Ok(());
     }
 
-    let mut ema2_seed = vec![0.0; period];
-    ema2_seed[0] = e2;
+    let mut ema2_seed_sum = e2;
     for offset in 1..period {
         e1 = input[ema2_start + offset] * k + e1 * one_k;
         e2 = e1 * k + e2 * one_k;
-        ema2_seed[offset] = e2;
+        ema2_seed_sum += e2;
     }
-    let sma3: f64 = simd_horizontal_sum(&ema2_seed) * inv_p;
-    let mut e3 = sma3;
+    let mut e3 = ema2_seed_sum * inv_p;
 
+    output[..ema3_start].fill(f64::NAN);
     output[ema3_start] = 3.0 * e1 - 3.0 * e2 + e3;
 
     for i in (ema3_start + 1)..len {
@@ -1207,7 +1258,7 @@ pub fn kama(
     // Keep non-finite rejection and the arithmetic loop separate. On the
     // normal finite-input path this lets LLVM optimize the recurrence without
     // carrying a predictable error branch through every output row.
-    if let Some(index) = input.iter().position(|value| !value.is_finite()) {
+    if let Some(index) = crate::math::simd_ops::simd_first_non_finite(input) {
         return Err(TaError::InvalidParameter {
             name: "input".to_string(),
             constraint: format!("non-finite value at index {index}"),
@@ -1829,19 +1880,36 @@ pub fn hma(input: &[f64], period: usize) -> Result<Array1<f64>> {
     // intermediate arrays. Preserve the established path for non-finite input
     // and for overflow/NaN intermediates, whose recovery semantics are more
     // involved than the finite fast path.
-    if input.iter().all(|value| value.is_finite()) {
-        if let Some(result) = hma_fused_finite(input, period) {
-            return Ok(result);
-        }
+    let safe_limit = f64::MAX / (4.0 * period as f64 * period as f64);
+    if input.len() < 8_192 {
+        return match hma_fused_finite(input, period, Some(safe_limit)) {
+            Some(output) => Ok(output),
+            None => hma_materialized(input, period),
+        };
     }
-    hma_materialized(input, period)
+
+    // Validate finiteness and the overflow bound while the fused recurrence
+    // consumes each input bar. If an exceptional value is found, discard the
+    // partial output and use the established materialized compatibility path.
+    match hma_fused_finite(input, period, Some(safe_limit)) {
+        Some(output) => Ok(output),
+        None => hma_materialized(input, period),
+    }
 }
 
-fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
+fn hma_fused_finite(input: &[f64], period: usize, safe_limit: Option<f64>) -> Option<Array1<f64>> {
     let half_period = period / 2;
     let sqrt_period = (period as f64).sqrt() as usize;
     let len = input.len();
     let first_hma = period - 1 + sqrt_period - 1;
+    if let Some(limit) = safe_limit {
+        if input[..period]
+            .iter()
+            .any(|value| !value.is_finite() || value.abs() > limit)
+        {
+            return None;
+        }
+    }
     if first_hma >= len {
         return Some(Array1::from_vec(vec![f64::NAN; len]));
     }
@@ -1866,46 +1934,64 @@ fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
     let mut half_value = half_wma.advance(input, first_index);
     let full_value = full_wma.finish_first(input, first_index);
     let first_difference = 2.0 * half_value - full_value;
-    if !half_value.is_finite() || !full_value.is_finite() || !first_difference.is_finite() {
-        return None;
-    }
     final_values[0] = first_difference;
     final_sum = first_difference;
     final_weighted_sum = first_difference;
 
-    let mut output = Vec::with_capacity(len);
-    output.resize(first_index, f64::NAN);
+    let mut output = Vec::<std::mem::MaybeUninit<f64>>::with_capacity(len);
+    // SAFETY: the prefix and every remaining output slot are written before
+    // the vector is converted back into initialized `f64` values.
+    unsafe { output.set_len(len) };
+    for value in &mut output[..first_index] {
+        value.write(f64::NAN);
+    }
+    let output_ptr = output.as_mut_ptr();
     if sqrt_period == 1 {
-        output.push(final_weighted_sum * inv_final_weight_sum);
+        unsafe {
+            output_ptr
+                .add(first_index)
+                .write(std::mem::MaybeUninit::new(
+                    final_weighted_sum * inv_final_weight_sum,
+                ))
+        };
     } else {
-        output.push(f64::NAN);
+        unsafe {
+            output_ptr
+                .add(first_index)
+                .write(std::mem::MaybeUninit::new(f64::NAN))
+        };
     }
 
     for index in first_index + 1..=first_hma {
+        if safe_limit.is_some_and(|limit| !input[index].is_finite() || input[index].abs() > limit) {
+            return None;
+        }
         half_value = half_wma.advance(input, index);
         let full_value = full_wma.advance(input, index);
         let difference = 2.0 * half_value - full_value;
-        if !half_value.is_finite() || !full_value.is_finite() || !difference.is_finite() {
-            return None;
-        }
         final_values[final_count] = difference;
         final_sum += difference;
         final_weighted_sum += difference * (final_count + 1) as f64;
         final_count += 1;
-        output.push(if index == first_hma {
+        let value = if index == first_hma {
             final_weighted_sum * inv_final_weight_sum
         } else {
             f64::NAN
-        });
+        };
+        unsafe {
+            output_ptr
+                .add(index)
+                .write(std::mem::MaybeUninit::new(value))
+        };
     }
 
     for index in first_hma + 1..len {
+        if safe_limit.is_some_and(|limit| !input[index].is_finite() || input[index].abs() > limit) {
+            return None;
+        }
         half_value = half_wma.advance(input, index);
         let full_value = full_wma.advance(input, index);
         let difference = 2.0 * half_value - full_value;
-        if !half_value.is_finite() || !full_value.is_finite() || !difference.is_finite() {
-            return None;
-        }
         let old = final_values[final_oldest];
         final_weighted_sum += sqrt_period as f64 * difference - final_sum;
         final_sum += difference - old;
@@ -1915,12 +2001,21 @@ fn hma_fused_finite(input: &[f64], period: usize) -> Option<Array1<f64>> {
             final_oldest = 0;
         }
         let result = final_weighted_sum * inv_final_weight_sum;
-        if !result.is_finite() {
-            return None;
-        }
-        output.push(result);
+        unsafe {
+            output_ptr
+                .add(index)
+                .write(std::mem::MaybeUninit::new(result))
+        };
     }
-    Some(Array1::from_vec(output))
+    let mut output = std::mem::ManuallyDrop::new(output);
+    let pointer = output.as_mut_ptr().cast::<f64>();
+    let len = output.len();
+    let capacity = output.capacity();
+    // SAFETY: this function initialized the warm-up prefix and every output
+    // index from `first_index` onward before converting the allocation.
+    Some(Array1::from_vec(unsafe {
+        Vec::from_raw_parts(pointer, len, capacity)
+    }))
 }
 
 fn hma_materialized(input: &[f64], period: usize) -> Result<Array1<f64>> {
@@ -2138,8 +2233,15 @@ pub fn mcginley(input: &[f64], period: usize) -> Result<Array1<f64>> {
 /// ```
 #[inline]
 pub fn zlema(input: &[f64], period: usize) -> Result<Array1<f64>> {
+    if period == 0 {
+        return Err(TaError::InvalidParameter {
+            name: "period".to_string(),
+            constraint: "greater than 0".to_string(),
+        });
+    }
+    validate_input(input.len(), period)?;
     let mut output = crate::utils::uninit_output(input.len());
-    zlema_into(input, period, &mut output)?;
+    zlema_compute(input, period, &mut output, false);
     Ok(Array1::from_vec(output))
 }
 
@@ -2162,20 +2264,27 @@ pub fn zlema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()
         });
     }
 
+    zlema_compute(input, period, output, true);
+    Ok(())
+}
+
+#[inline]
+fn zlema_compute(input: &[f64], period: usize, output: &mut [f64], initialize_all: bool) {
     let lag = (period - 1) / 2;
     let len = input.len();
     let k = smoothing_factor(period);
     let inv_period = 1.0 / period as f64;
-
-    output.fill(f64::NAN);
-
-    let adj = |i: usize| -> f64 { 2.0 * input[i] - input[i - lag] };
-
     let ema_start = lag + period - 1;
+    if initialize_all {
+        output.fill(f64::NAN);
+    } else {
+        output[..ema_start.min(len)].fill(f64::NAN);
+    }
     if ema_start >= len {
-        return Ok(());
+        return;
     }
 
+    let adj = |i: usize| -> f64 { 2.0 * input[i] - input[i - lag] };
     let mut sum = 0.0;
     for i in lag..lag + period {
         sum += adj(i);
@@ -2183,14 +2292,36 @@ pub fn zlema_into(input: &[f64], period: usize, output: &mut [f64]) -> Result<()
     let mut prev = sum * inv_period;
     output[ema_start] = prev;
 
-    for i in ema_start + 1..len {
+    let steady_start = ema_start + 1;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if len - steady_start >= 256 && std::is_x86_feature_detected!("fma") {
+        // SAFETY: runtime detection establishes FMA support and the seed is
+        // already written; the helper writes every remaining output slot.
+        unsafe { zlema_steady_fma(input, output, steady_start, lag, k, prev) };
+        return;
+    }
+    for i in steady_start..len {
         let a = adj(i);
-        // FMA form (see `ema_inner` for rationale).
         prev = (a - prev) * k + prev;
         output[i] = prev;
     }
+}
 
-    Ok(())
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn zlema_steady_fma(
+    input: &[f64],
+    output: &mut [f64],
+    start: usize,
+    lag: usize,
+    k: f64,
+    mut previous: f64,
+) {
+    for index in start..input.len() {
+        let adjusted = 2.0 * input[index] - input[index - lag];
+        previous = (adjusted - previous).mul_add(k, previous);
+        output[index] = previous;
+    }
 }
 
 /// Variable Index Dynamic Average (VIDYA)
@@ -2937,6 +3068,46 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn test_hma_short_guarded_fallback_matches_materialized() {
+        let source = (0..256)
+            .map(|index| {
+                let x = index as f64;
+                (x * 0.013).sin() * 17.0 + (x * 0.0031).cos() * 4.0 + x * 0.0007
+            })
+            .collect::<Vec<_>>();
+        for exceptional in [f64::NAN, f64::MAX * 0.5] {
+            let mut input = source.clone();
+            input[150] = exceptional;
+            let actual = hma(&input, 20).unwrap();
+            let expected = hma_materialized(&input, 20).unwrap();
+            for (index, (actual, expected)) in actual.iter().zip(expected.iter()).enumerate() {
+                assert_eq!(
+                    actual.to_bits(),
+                    expected.to_bits(),
+                    "exceptional={exceptional}, index={index}, actual={actual}, expected={expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_simd_max_abs_finite_rejects_non_finite_values() {
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[-4.0, 1.5, 3.0, -2.0, 0.0]),
+            Some(4.0)
+        );
+        assert_eq!(crate::math::simd_ops::simd_max_abs_finite(&[]), Some(0.0));
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[1.0, f64::NAN]),
+            None
+        );
+        assert_eq!(
+            crate::math::simd_ops::simd_max_abs_finite(&[1.0, f64::INFINITY]),
+            None
+        );
     }
 
     #[test]

@@ -1,0 +1,71 @@
+{
+  "rounds": 20,
+  "medians": [
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 1000,
+      "baseline_median_us": 2.083495,
+      "candidate_median_us": 1.679795,
+      "candidate_latency_reduction": 0.1937609641491821,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.3512481517386121
+    },
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 100000,
+      "baseline_median_us": 146.4196793267652,
+      "candidate_median_us": 103.74503250000001,
+      "candidate_latency_reduction": 0.29145431148997436,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.2304340465630825
+    },
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 1000000,
+      "baseline_median_us": 1587.288713235294,
+      "candidate_median_us": 1175.2025476190474,
+      "candidate_latency_reduction": 0.2596163899989632,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.1282027764942468
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 1000,
+      "baseline_median_us": 2.08202,
+      "candidate_median_us": 1.65447,
+      "candidate_latency_reduction": 0.2053534548179171,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.3325116055380741
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 100000,
+      "baseline_median_us": 143.5657754644667,
+      "candidate_median_us": 102.80181999999999,
+      "candidate_latency_reduction": 0.2839392280826428,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.2302821374834536
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 1000000,
+      "baseline_median_us": 1469.3914044117646,
+      "candidate_median_us": 1097.3662399999998,
+      "candidate_latency_reduction": 0.25318316365182225,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_ratio_median": 1.1379301625841645
+    }
+  ]
+}

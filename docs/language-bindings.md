@@ -8,6 +8,10 @@ Finkit distinguishes three different claims:
 
 These states are intentionally not treated as equivalent.
 
+The current release line is v0.7.0; see [installation.md](installation.md) for
+its package names and artifacts. Sections explicitly labeled v0.6.0 below are
+historical release records.
+
 ## Active language tier (SSOT)
 
 The project's *active* language set is deliberately narrow, and the drift gate
@@ -104,8 +108,8 @@ parity, and do not read a missing parity gate as "unsupported".
 
 | Binding | Indicator surface (gated) | Formula surface | Research surface | Platform validation | Release state |
 | --- | --- | --- | --- | --- | --- |
-| Rust `core` | is the runtime | full; `FormulaEngine` selects/reports Tree or Plan | full | `cargo test -p qx-finkit` | v0.6.0 `.crate` + crates.io |
-| Python | 78 / 78 | exported; `formula_backend` and `formula_eval(..., backend=...)` | exported | CI `python-wheels` | v0.6.0 ABI3 wheels + PyPI |
+| Rust `core` | is the runtime | full; `FormulaEngine` selects/reports Tree or Plan | full | `cargo test -p qx-finkit` | v0.7.0 `.crate` + crates.io |
+| Python | 78 / 78 | exported; `formula_backend` and `formula_eval(..., backend=...)` | exported | CI `python-wheels` | v0.7.0 ABI3 wheels + PyPI |
 | Node | 78 / 78 | exported; `formulaBackend` and `formulaEval(..., backend?)` | exported | CI native smoke (`linux-x64`, `win32-x64-msvc`, `darwin-arm64`) | GitHub Release archive (not on npm) |
 | C | 78 / 78 (extractor self-check anchor) | exported (`*_json`) | exported | CI CMake build/test/install | GitHub Release SDK asset |
 | Go | 78 / 78 | exported | exported | CI `go test` + external-module consumer | GitHub Release archive |

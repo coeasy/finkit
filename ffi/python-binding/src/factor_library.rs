@@ -28,21 +28,14 @@
 
 use ::finkit::factors::builtin::{factor_library, FactorLibrary, LIBRARY_NAMES};
 use ::finkit::factors::FactorDirection;
-use ::finkit::formula::FormulaContext;
-use ndarray::Array1;
 use numpy::{
     PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray1, PyReadonlyArray2, PyUntypedArrayMethods,
 };
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use std::collections::BTreeMap;
 
-/// The five OHLCV slots a `FormulaContext` owns, plus the extra series
-/// Alpha158's price block reads.
-///
-/// Kept in one list so the keyword arguments, the validation and the context
-/// construction cannot disagree about which names exist.
+/// Input fields accepted by the shipped Python factor-library API.
 const SERIES_NAMES: &[&str] = &["open", "high", "low", "close", "volume", "vwap"];
 
 /// A shipped factor library.
@@ -77,78 +70,37 @@ impl PyFactorLibrary {
             .ok_or_else(|| PyKeyError::new_err(name.to_string()))
     }
 
-    /// Collect the supplied series, validate them, and build a context.
-    ///
-    /// Returns the context plus the row count, so `evaluate` can check the plan
-    /// actually produced one value per bar.
-    fn context(
-        &self,
-        factor_name: &str,
-        series: &BTreeMap<&'static str, Vec<f64>>,
-    ) -> PyResult<FormulaContext> {
-        let factor = self.factor(factor_name)?;
-
-        let missing: Vec<String> = factor
-            .dependencies()
-            .iter()
-            .map(|dependency| dependency.to_ascii_lowercase())
-            .filter(|dependency| !series.contains_key(dependency.as_str()))
-            .collect();
-        if !missing.is_empty() {
-            // Reported in the caller's own spelling, not the graph's canonical
-            // one: a message naming `CLOSE` when the keyword is `close` sends the
-            // reader looking for an argument they cannot pass.
-            return Err(PyValueError::new_err(format!(
-                "factor `{factor_name}` needs series {missing:?}; \
-                 this call supplied {:?}",
-                series.keys().collect::<Vec<_>>()
-            )));
-        }
-
-        let rows = series.values().map(Vec::len).max().unwrap_or(0);
-        for (name, values) in series {
-            if values.len() != rows {
-                return Err(PyValueError::new_err(format!(
-                    "series `{name}` has {} rows but the longest supplied series has {rows}; \
-                     every series must be the same length",
-                    values.len()
-                )));
-            }
-        }
-        if rows == 0 {
-            return Err(PyValueError::new_err(
-                "no series supplied; pass at least one of `close`, `open`, `high`, `low`, \
-                 `volume`, `vwap`",
-            ));
-        }
-
-        // `FormulaContext::new` takes its `data_len` from `open`, and the OHLCV
-        // slots are owned rather than optional, so an omitted series has to be
-        // present as a full-length column. It is filled with `NaN` rather than
-        // zero: zero is a valid price and would silently produce a number, while
-        // `NaN` propagates. The dependency check above already guarantees no
-        // *needed* series is missing, so this only covers unused slots.
-        let slot = |name: &str| -> Array1<f64> {
-            match series.get(name) {
-                Some(values) => Array1::from_vec(values.clone()),
-                None => Array1::from_elem(rows, f64::NAN),
-            }
-        };
-        let mut context = FormulaContext::new(
-            slot("open"),
-            slot("high"),
-            slot("low"),
-            slot("close"),
-            slot("volume"),
-            None,
-        );
-        // `vwap` is not one of the five owned slots, so it travels as a formula
-        // variable under the canonical spelling the compiled plan uses.
-        if let Some(vwap) = series.get("vwap") {
-            context.set_variable("VWAP".to_string(), Array1::from_vec(vwap.clone()));
-        }
-        Ok(context)
+    fn metadata(&self, name: &str) -> PyResult<&::finkit::factors::builtin::FactorMetadata> {
+        self.library
+            .describe(name)
+            .ok_or_else(|| PyKeyError::new_err(name.to_string()))
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn input_slices<'a, 'py>(
+    open: &'a Option<PyReadonlyArray1<'py, f64>>,
+    high: &'a Option<PyReadonlyArray1<'py, f64>>,
+    low: &'a Option<PyReadonlyArray1<'py, f64>>,
+    close: &'a Option<PyReadonlyArray1<'py, f64>>,
+    volume: &'a Option<PyReadonlyArray1<'py, f64>>,
+    vwap: &'a Option<PyReadonlyArray1<'py, f64>>,
+) -> PyResult<Vec<(&'static str, &'a [f64])>> {
+    let supplied = [
+        ("open", open),
+        ("high", high),
+        ("low", low),
+        ("close", close),
+        ("volume", volume),
+        ("vwap", vwap),
+    ];
+    let mut series = Vec::with_capacity(supplied.len());
+    for (label, array) in supplied {
+        if let Some(array) = array {
+            series.push((label, array.as_slice()?));
+        }
+    }
+    Ok(series)
 }
 
 fn with_panel<T>(
@@ -232,7 +184,7 @@ impl PyFactorLibrary {
     }
 
     fn __contains__(&self, name: &str) -> bool {
-        self.library.get(name).is_some()
+        self.library.contains(name)
     }
 
     fn __repr__(&self) -> String {
@@ -248,25 +200,36 @@ impl PyFactorLibrary {
         self.library.names().map(str::to_string).collect()
     }
 
-    /// The expression a factor was compiled from, verbatim.
+    /// Factors that can be evaluated from aligned one-dimensional series.
+    fn single_series_names(&self) -> Vec<String> {
+        self.library
+            .single_series_names()
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// Factors whose faithful definition needs cross-sectional panel data.
+    fn panel_only_names(&self) -> Vec<String> {
+        self.library
+            .panel_only_names()
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// The registered formula source for a factor, verbatim.
     ///
     /// Exposed because the expression is the specification: it is what a reader
     /// checks against Qlib's published definition, and it is the only thing that
     /// makes "this library implements Alpha158" auditable rather than asserted.
     fn expression(&self, name: &str) -> PyResult<String> {
-        Ok(self.factor(name)?.expression().to_string())
+        Ok(self.metadata(name)?.expression.clone())
     }
 
-    /// External series a factor reads, in the spelling `evaluate` accepts.
-    ///
-    /// Lower-case deliberately. The compiled graph canonicalises to `CLOSE`, but
-    /// the keyword arguments of `evaluate` are lower-case and so are the names
-    /// `FactorDefinition` declares, so returning the canonical spelling here
-    /// would hand the caller a name they cannot pass back.
+    /// External inputs a factor reads, in lower-case canonical spelling.
     fn dependencies(&self, name: &str) -> PyResult<Vec<String>> {
         Ok(self
-            .factor(name)?
-            .dependencies()
+            .metadata(name)?
+            .dependencies
             .iter()
             .map(|dependency| dependency.to_ascii_lowercase())
             .collect())
@@ -274,26 +237,46 @@ impl PyFactorLibrary {
 
     /// Preferred ranking direction as a string.
     fn direction(&self, name: &str) -> PyResult<String> {
-        Ok(format!("{:?}", self.factor(name)?.direction()))
+        Ok(format!("{:?}", self.metadata(name)?.direction))
     }
 
     /// Metadata for one factor, without evaluating it.
     fn describe<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyDict>> {
-        let factor = self.factor(name)?;
+        let factor = self.metadata(name)?;
         let output = PyDict::new(py);
-        output.set_item("name", factor.name())?;
-        output.set_item("expression", factor.expression())?;
+        output.set_item("name", factor.name.as_str())?;
+        output.set_item("expression", factor.expression.as_str())?;
         // Lower-case, matching `dependencies` and the `evaluate` keywords.
         output.set_item(
             "dependencies",
             factor
-                .dependencies()
+                .dependencies
                 .iter()
                 .map(|dependency| dependency.to_ascii_lowercase())
                 .collect::<Vec<_>>(),
         )?;
-        output.set_item("direction", format!("{:?}", factor.direction()))?;
+        output.set_item("direction", format!("{:?}", factor.direction))?;
         output.set_item("library", self.library.name())?;
+        output.set_item("requires_panel", factor.requires_panel)?;
+        Ok(output)
+    }
+
+    /// Report missing direct inputs by single-series factor name.
+    ///
+    /// Supply names such as `close`, `open`, and `vwap`; field matching is
+    /// case-insensitive. Panel-only factors are reported through their
+    /// `dependencies()` metadata and are not part of this report.
+    fn missing_series_inputs<'py>(
+        &self,
+        py: Python<'py>,
+        supplied_fields: Vec<String>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let supplied: Vec<&str> = supplied_fields.iter().map(String::as_str).collect();
+        let missing = self.library.missing_series_inputs(&supplied);
+        let output = PyDict::new(py);
+        for (factor_name, fields) in missing {
+            output.set_item(factor_name, fields)?;
+        }
         Ok(output)
     }
 
@@ -315,31 +298,38 @@ impl PyFactorLibrary {
         volume: Option<PyReadonlyArray1<'py, f64>>,
         vwap: Option<PyReadonlyArray1<'py, f64>>,
     ) -> PyResult<Bound<'py, PyArray1<f64>>> {
-        let supplied = [
-            ("open", open),
-            ("high", high),
-            ("low", low),
-            ("close", close),
-            ("volume", volume),
-            ("vwap", vwap),
-        ];
-        let mut series: BTreeMap<&'static str, Vec<f64>> = BTreeMap::new();
-        for (label, array) in supplied {
-            if let Some(array) = array {
-                series.insert(label, array.as_slice()?.to_vec());
-            }
+        let series = input_slices(&open, &high, &low, &close, &volume, &vwap)?;
+        if self.metadata(name)?.requires_panel {
+            return Err(PyValueError::new_err(format!(
+                "factor `{name}` requires evaluate_panel for its registered panel semantics"
+            )));
         }
-
-        let context = self.context(name, &series)?;
-        let values = self.library.evaluate(name, &context).map_err(to_py_error)?;
+        let factor = self.factor(name)?;
+        let missing: Vec<String> = factor
+            .dependencies()
+            .iter()
+            .map(|dependency| dependency.to_ascii_lowercase())
+            .filter(|dependency| !series.iter().any(|(label, _)| label == dependency))
+            .collect();
+        if !missing.is_empty() {
+            return Err(PyValueError::new_err(format!(
+                "factor `{name}` needs series {missing:?}; this call supplied {:?}",
+                series.iter().map(|(label, _)| *label).collect::<Vec<_>>()
+            )));
+        }
+        let values = self
+            .library
+            .evaluate_slices(name, &series)
+            .map_err(to_py_error)?;
         Ok(PyArray1::from_vec(py, values))
     }
 
-    /// Evaluate every factor in the library, returning `{name: ndarray}`.
+    /// Evaluate every single-series factor in the library.
     ///
-    /// The plans are already compiled and shared, so a sweep costs one pass per
-    /// factor and no parsing — the property `benches/factor_library_bench.rs`
-    /// measures on the Rust side.
+    /// This is strict: if any single-series factor is missing an input, raise a
+    /// `ValueError` that lists every affected factor and field. Use
+    /// `evaluate_available` for an explicitly partial sweep. The plans are
+    /// already compiled and shared, so a complete sweep pays no parsing cost.
     #[pyo3(signature = (open=None, high=None, low=None, close=None, volume=None, vwap=None))]
     #[allow(clippy::too_many_arguments)]
     fn evaluate_all<'py>(
@@ -352,35 +342,42 @@ impl PyFactorLibrary {
         volume: Option<PyReadonlyArray1<'py, f64>>,
         vwap: Option<PyReadonlyArray1<'py, f64>>,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let supplied = [
-            ("open", open),
-            ("high", high),
-            ("low", low),
-            ("close", close),
-            ("volume", volume),
-            ("vwap", vwap),
-        ];
-        let mut series: BTreeMap<&'static str, Vec<f64>> = BTreeMap::new();
-        for (label, array) in supplied {
-            if let Some(array) = array {
-                series.insert(label, array.as_slice()?.to_vec());
-            }
-        }
-
-        let names: Vec<String> = self.library.names().map(str::to_string).collect();
         let output = PyDict::new(py);
-        for factor_name in names {
-            // A factor whose dependency is absent from *this* call is skipped
-            // rather than fatal: a sweep over a caller who supplied only `close`
-            // should return the factors it can compute. `evaluate` is the strict
-            // entry point for a single factor.
-            let Ok(context) = self.context(&factor_name, &series) else {
-                continue;
-            };
-            let values = self
-                .library
-                .evaluate(&factor_name, &context)
-                .map_err(to_py_error)?;
+        let series = input_slices(&open, &high, &low, &close, &volume, &vwap)?;
+        for (factor_name, values) in self
+            .library
+            .evaluate_all_slices(&series)
+            .map_err(to_py_error)?
+        {
+            output.set_item(factor_name, PyArray1::from_vec(py, values))?;
+        }
+        Ok(output)
+    }
+
+    /// Evaluate only single-series factors whose dependencies were supplied.
+    ///
+    /// This can return a partial dictionary. Call `missing_series_inputs` with
+    /// the supplied keyword names to see every omitted factor before using the
+    /// results.
+    #[pyo3(signature = (open=None, high=None, low=None, close=None, volume=None, vwap=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn evaluate_available<'py>(
+        &self,
+        py: Python<'py>,
+        open: Option<PyReadonlyArray1<'py, f64>>,
+        high: Option<PyReadonlyArray1<'py, f64>>,
+        low: Option<PyReadonlyArray1<'py, f64>>,
+        close: Option<PyReadonlyArray1<'py, f64>>,
+        volume: Option<PyReadonlyArray1<'py, f64>>,
+        vwap: Option<PyReadonlyArray1<'py, f64>>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let output = PyDict::new(py);
+        let series = input_slices(&open, &high, &low, &close, &volume, &vwap)?;
+        for (factor_name, values) in self
+            .library
+            .evaluate_available_slices(&series)
+            .map_err(to_py_error)?
+        {
             output.set_item(factor_name, PyArray1::from_vec(py, values))?;
         }
         Ok(output)
@@ -401,7 +398,7 @@ impl PyFactorLibrary {
         symbols: Vec<String>,
         fields: &Bound<'py, PyDict>,
     ) -> PyResult<Bound<'py, PyArray2<f64>>> {
-        self.factor(name)?;
+        self.metadata(name)?;
         with_panel(&timestamps, &symbols, fields, |panel| {
             let result = self
                 .library
@@ -496,10 +493,9 @@ pub fn available_factor_libraries() -> Vec<&'static str> {
     LIBRARY_NAMES.to_vec()
 }
 
-/// Every factor name in the shipped registry, ascending.
+/// Every factor name with a one-dimensional registry entry, ascending.
 ///
-/// The registry is the union of the libraries and the demo factors; it is built
-/// once inside the crate and shared, so this call does not recompile anything.
+/// Panel-only catalog entries are queried through `FactorLibrary.names()`.
 #[pyfunction]
 pub fn factor_registry_names() -> Vec<String> {
     ::finkit::factors::builtin_factor_registry()

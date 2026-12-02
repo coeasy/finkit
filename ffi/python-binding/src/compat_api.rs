@@ -12,8 +12,22 @@ use pyo3::prelude::*;
 use std::mem::MaybeUninit;
 
 pub const NUMPY_DIRECT_NAMES: &[&str] = &[
+    "acos",
     "add",
+    "adr",
+    "asin",
+    "atan",
+    "ceil",
+    "cos",
+    "cosh",
+    "cvi",
     "div",
+    "er",
+    "exp",
+    "floor",
+    "hma",
+    "ln",
+    "log10",
     "max",
     "min",
     "minmax",
@@ -26,6 +40,14 @@ pub const NUMPY_DIRECT_NAMES: &[&str] = &[
     "pvt",
     "marketfi",
     "wad",
+    "sin",
+    "sinh",
+    "sqrt",
+    "stochrsi",
+    "tan",
+    "tanh",
+    "ultosc",
+    "vortex",
     "cdl2crows",
     "cdl3blackcrows",
     "cdl3inside",
@@ -91,12 +113,56 @@ pub const NUMPY_DIRECT_NAMES: &[&str] = &[
 
 #[inline]
 fn value_error(error: impl std::fmt::Display) -> PyErr {
-    PyErr::new::<pyo3::exceptions::PyValueError, _>(error.to_string())
+    // Resolve semantic exception classes only when a call fails. This keeps
+    // the success path suitable for direct NumPy bindings without a Python shim.
+    let message = error.to_string();
+    let lowered = message.to_ascii_lowercase();
+    let exception_name = if lowered.contains("input data is empty")
+        || lowered.contains("less than required minimum")
+        || lowered.contains("insufficient data")
+    {
+        Some("InsufficientDataError")
+    } else if lowered.contains("invalid parameter")
+        || lowered.contains("period must be greater than")
+    {
+        Some("InvalidParameterError")
+    } else {
+        None
+    };
+    if let Some(exception_name) = exception_name {
+        pyo3::Python::attach(|py| -> PyResult<PyErr> {
+            let exception = py
+                .import("finkit.exceptions")?
+                .getattr(exception_name)?
+                .call1((message.as_str(),))?;
+            Ok(PyErr::from_value(exception))
+        })
+        .unwrap_or_else(|_| PyErr::new::<pyo3::exceptions::PyValueError, _>(message))
+    } else {
+        PyErr::new::<pyo3::exceptions::PyValueError, _>(message)
+    }
 }
 
 #[inline]
 fn run_kernel<T: Send>(py: Python<'_>, input_len: usize, kernel: impl FnOnce() -> T + Send) -> T {
     if input_len >= PY_GIL_RELEASE_THRESHOLD {
+        py.detach(kernel)
+    } else {
+        kernel()
+    }
+}
+
+// Paired benchmarks show lower 1K medians for most tested APIs but no reliable
+// benefit at 10K rows; keep only calls below this size on the current thread.
+const PY_COMPAT_GIL_RELEASE_THRESHOLD: usize = 4_096;
+
+#[inline]
+fn run_compat_kernel<T: Send>(
+    py: Python<'_>,
+    input_len: usize,
+    kernel: impl FnOnce() -> T + Send,
+) -> T {
+    if input_len >= PY_COMPAT_GIL_RELEASE_THRESHOLD {
         py.detach(kernel)
     } else {
         kernel()
@@ -200,8 +266,7 @@ macro_rules! unary_two_periods {
             $arg2: usize,
         ) -> PyResult<Bound<'py, PyArray1<f64>>> {
             let real = real.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(real, $arg1, $arg2))
+            let values = run_compat_kernel(py, real.len(), || $kernel(real, $arg1, $arg2))
                 .map_err(value_error)?
                 .into_raw_vec();
             Ok(PyArray1::from_vec(py, values))
@@ -280,10 +345,11 @@ macro_rules! hl_fast_slow {
         ) -> PyResult<Bound<'py, PyArray1<f64>>> {
             let high = high.as_slice().map_err(value_error)?;
             let low = low.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(high, low, fastperiod, slowperiod))
-                .map_err(value_error)?
-                .into_raw_vec();
+            let values = run_compat_kernel(py, high.len(), || {
+                $kernel(high, low, fastperiod, slowperiod)
+            })
+            .map_err(value_error)?
+            .into_raw_vec();
             Ok(PyArray1::from_vec(py, values))
         }
     };
@@ -414,8 +480,7 @@ macro_rules! hlc_period_two_outputs {
             let high = high.as_slice().map_err(value_error)?;
             let low = low.as_slice().map_err(value_error)?;
             let close = close.as_slice().map_err(value_error)?;
-            let result = py
-                .detach(|| $kernel(high, low, close, timeperiod))
+            let result = run_kernel(py, close.len(), || $kernel(high, low, close, timeperiod))
                 .map_err(value_error)?;
             Ok((
                 PyArray1::from_vec(py, result.bullpower.into_raw_vec()),
@@ -487,8 +552,7 @@ macro_rules! unary_transform {
             real: PyReadonlyArray1<'py, f64>,
         ) -> PyResult<Bound<'py, PyArray1<f64>>> {
             let real = real.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(real))
+            let values = run_kernel(py, real.len(), || $kernel(real))
                 .map_err(value_error)?
                 .into_raw_vec();
             Ok(PyArray1::from_vec(py, values))
@@ -548,8 +612,7 @@ macro_rules! index_period {
             timeperiod: usize,
         ) -> PyResult<Bound<'py, PyArray1<i64>>> {
             let real = real.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(real, timeperiod))
+            let values = run_compat_kernel(py, real.len(), || $kernel(real, timeperiod))
                 .map_err(value_error)?
                 .into_raw_vec();
             // TA-Lib returns the absolute input index, while the core Rust
@@ -605,8 +668,7 @@ macro_rules! hl_period {
         ) -> PyResult<Bound<'py, PyArray1<f64>>> {
             let high = high.as_slice().map_err(value_error)?;
             let low = low.as_slice().map_err(value_error)?;
-            let values = py
-                .detach(|| $kernel(high, low, timeperiod))
+            let values = run_compat_kernel(py, high.len(), || $kernel(high, low, timeperiod))
                 .map_err(value_error)?
                 .into_raw_vec();
             Ok(PyArray1::from_vec(py, values))
@@ -1095,8 +1157,10 @@ fn macdfix<'py>(
     let signal =
         unsafe { std::slice::from_raw_parts_mut(raw_signal.as_mut_ptr().cast::<f64>(), len) };
     let hist = unsafe { std::slice::from_raw_parts_mut(raw_hist.as_mut_ptr().cast::<f64>(), len) };
-    py.detach(|| indicators::macdfix_into(real, signalperiod, macd, signal, hist))
-        .map_err(value_error)?;
+    run_compat_kernel(py, len, || {
+        indicators::macdfix_into(real, signalperiod, macd, signal, hist)
+    })
+    .map_err(value_error)?;
     let macd_ptr = raw_macd.as_mut_ptr().cast::<f64>();
     let signal_ptr = raw_signal.as_mut_ptr().cast::<f64>();
     let hist_ptr = raw_hist.as_mut_ptr().cast::<f64>();
@@ -1220,7 +1284,7 @@ fn stochf<'py>(
     }
     let out_k = unsafe { std::slice::from_raw_parts_mut(raw_k.as_mut_ptr().cast::<f64>(), len) };
     let out_d = unsafe { std::slice::from_raw_parts_mut(raw_d.as_mut_ptr().cast::<f64>(), len) };
-    py.detach(|| {
+    run_compat_kernel(py, len, || {
         indicators::stochf_into(high, low, close, fastk_period, fastd_period, out_k, out_d)
     })
     .map_err(value_error)?;
@@ -1278,7 +1342,7 @@ fn ultosc<'py>(
     unsafe { raw_output.set_len(len) };
     let output =
         unsafe { std::slice::from_raw_parts_mut(raw_output.as_mut_ptr().cast::<f64>(), len) };
-    py.detach(|| {
+    let mut compute = || {
         indicators::ultosc_into(
             high,
             low,
@@ -1288,8 +1352,12 @@ fn ultosc<'py>(
             timeperiod3,
             output,
         )
-    })
-    .map_err(value_error)?;
+    };
+    if len >= crate::conversion::PY_GIL_RELEASE_THRESHOLD {
+        py.detach(compute).map_err(value_error)?;
+    } else {
+        compute().map_err(value_error)?;
+    }
     let ptr = raw_output.as_mut_ptr().cast::<f64>();
     let capacity = raw_output.capacity();
     std::mem::forget(raw_output);
@@ -1321,7 +1389,7 @@ fn sarext<'py>(
     unsafe { raw_values.set_len(len) };
     let mut values =
         unsafe { std::slice::from_raw_parts_mut(raw_values.as_mut_ptr().cast::<f64>(), len) };
-    py.detach(|| {
+    run_compat_kernel(py, len, || {
         indicators::sarext_sar_into(
             high,
             low,

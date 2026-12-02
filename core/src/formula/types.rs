@@ -738,7 +738,23 @@ impl FormulaContext {
         volume: &[f64],
         amount: Option<Array1<f64>>,
     ) -> Self {
-        let data_len = close.len();
+        Self::from_borrowed_ohlcv_with_len(open, high, low, close, volume, amount, close.len())
+    }
+
+    /// Create a borrowed market context when the close field is optional.
+    ///
+    /// The factor library uses this after checking each compiled plan's input
+    /// dependencies; an unused OHLCV slot may therefore be empty while the
+    /// context still carries the correct row count for formulas and outputs.
+    pub(crate) fn from_borrowed_ohlcv_with_len(
+        open: &[f64],
+        high: &[f64],
+        low: &[f64],
+        close: &[f64],
+        volume: &[f64],
+        amount: Option<Array1<f64>>,
+        data_len: usize,
+    ) -> Self {
         Self {
             open: FormulaSeries::from_slice(open),
             high: FormulaSeries::from_slice(high),

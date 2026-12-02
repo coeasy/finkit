@@ -55,7 +55,7 @@ pub fn macd(
             constraint: "greater than 0".to_string(),
         });
     }
-    if let Some(idx) = input.iter().position(|v| !v.is_finite()) {
+    if let Some(idx) = crate::math::simd_ops::simd_first_non_finite(input) {
         #[cfg(feature = "metrics")]
         crate::metrics::input_rejected("macd", "non_finite");
         return Err(TaError::InvalidParameter {
@@ -370,6 +370,12 @@ fn macdfix_kernel_into(
     signal: &mut [f64],
     hist: &mut [f64],
 ) {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("fma") {
+        unsafe { macdfix_kernel_fma(input, signal_period, macd_line, signal, hist) };
+        return;
+    }
+
     let mut slow_sum = 0.0;
     for &value in &input[..26] {
         slow_sum += value;
@@ -409,6 +415,58 @@ fn macdfix_kernel_into(
     }
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn macdfix_kernel_fma(
+    input: &[f64],
+    signal_period: usize,
+    macd_line: &mut [f64],
+    signal: &mut [f64],
+    hist: &mut [f64],
+) {
+    let len = input.len();
+    let mut slow_sum = 0.0;
+    for &value in &input[..26] {
+        slow_sum += value;
+    }
+    let mut fast_sum = 0.0;
+    for &value in &input[14..26] {
+        fast_sum += value;
+    }
+    let mut fast = fast_sum / 12.0;
+    let mut slow = slow_sum / 26.0;
+    let first_output = 25 + signal_period - 1;
+    macd_line[..first_output].fill(f64::NAN);
+    signal[..first_output].fill(f64::NAN);
+    hist[..first_output].fill(f64::NAN);
+    let signal_k = 2.0 / (signal_period as f64 + 1.0);
+    let signal_decay = 1.0 - signal_k;
+    let mut signal_seed = 0.0;
+    let mut signal_value = 0.0;
+
+    for i in 25..len {
+        let value = input[i];
+        if i >= 26 {
+            fast = fast.mul_add(0.85, value * 0.15);
+            slow = slow.mul_add(0.925, value * 0.075);
+        }
+        let macd_value = fast - slow;
+        if i < first_output {
+            signal_seed += macd_value;
+            continue;
+        }
+
+        macd_line[i] = macd_value;
+        if i == first_output {
+            signal_value = (signal_seed + macd_value) / signal_period as f64;
+        } else {
+            signal_value = signal_value.mul_add(signal_decay, macd_value * signal_k);
+        }
+        signal[i] = signal_value;
+        hist[i] = macd_value - signal_value;
+    }
+}
+
 // ---------------------------------------------------------------------------
 // _into zero-copy API variants
 // ---------------------------------------------------------------------------
@@ -435,7 +493,7 @@ pub fn macd_into(
                 .to_string(),
         });
     }
-    if let Some(idx) = input.iter().position(|v| !v.is_finite()) {
+    if let Some(idx) = crate::math::simd_ops::simd_first_non_finite(input) {
         return Err(TaError::InvalidParameter {
             name: "input".to_string(),
             constraint: format!("non-finite value at index {idx}"),
@@ -484,7 +542,7 @@ pub fn macd_fast_into(
                 .to_string(),
         });
     }
-    if let Some(idx) = input.iter().position(|v| !v.is_finite()) {
+    if let Some(idx) = crate::math::simd_ops::simd_first_non_finite(input) {
         return Err(TaError::InvalidParameter {
             name: "input".to_string(),
             constraint: format!("non-finite value at index {idx}"),
@@ -543,9 +601,18 @@ pub(crate) unsafe fn macd_fast_avx2_impl(
     histogram: &mut [f64],
 ) -> Result<()> {
     let len = input.len();
-    macd_line.fill(f64::NAN);
-    signal.fill(f64::NAN);
-    histogram.fill(f64::NAN);
+    let macd_start = slow_period - 1;
+    let signal_start = macd_start + signal_period - 1;
+    let warmup_end = signal_start.min(len);
+    // The NumPy-owned outputs are uninitialized. Only the warm-up prefix is
+    // NaN in the public result; clearing the full arrays here writes most of
+    // three large outputs a second time before the recurrence overwrites them.
+    macd_line[..warmup_end].fill(f64::NAN);
+    signal[..warmup_end].fill(f64::NAN);
+    histogram[..warmup_end].fill(f64::NAN);
+    if len <= signal_start {
+        return Ok(());
+    }
 
     let fast_k = 2.0 / (fast_period as f64 + 1.0);
     let slow_k = 2.0 / (slow_period as f64 + 1.0);
@@ -562,12 +629,22 @@ pub(crate) unsafe fn macd_fast_avx2_impl(
         slow_sum += value;
     }
 
-    let macd_start = slow_period - 1;
     let mut previous_fast = fast_sum / fast_period as f64;
     let mut previous_slow = slow_sum / slow_period as f64;
-    macd_line[macd_start] = previous_fast - previous_slow;
+    let mut signal_sum = previous_fast - previous_slow;
 
+    // The short MACD seed needed by the signal EMA is accumulated as scalars.
+    // Keep it out of the output array, which is NaN over this whole prefix.
     let mut index = slow_period;
+    while index <= signal_start {
+        let value = input[index];
+        previous_fast = (value - previous_fast).mul_add(fast_k, previous_fast);
+        previous_slow = (value - previous_slow).mul_add(slow_k, previous_slow);
+        signal_sum += previous_fast - previous_slow;
+        index += 1;
+    }
+    macd_line[signal_start] = previous_fast - previous_slow;
+
     while index + 4 <= len {
         let fast_values = unsafe {
             crate::math::simd_kernels::ema_block4_avx2(
@@ -598,42 +675,33 @@ pub(crate) unsafe fn macd_fast_avx2_impl(
         index += 1;
     }
 
-    let signal_start = macd_start + signal_period - 1;
-    if signal_start < len {
-        let mut signal_sum = 0.0;
-        for &value in &macd_line[macd_start..=signal_start] {
-            signal_sum += value;
-        }
-        let mut previous_signal = signal_sum / signal_period as f64;
-        signal[signal_start] = previous_signal;
-        histogram[signal_start] = macd_line[signal_start] - previous_signal;
+    let mut previous_signal = signal_sum / signal_period as f64;
+    signal[signal_start] = previous_signal;
+    histogram[signal_start] = macd_line[signal_start] - previous_signal;
 
-        let mut signal_index = signal_start + 1;
-        while signal_index + 4 <= len {
-            let values = unsafe {
-                crate::math::simd_kernels::ema_block4_avx2(
-                    macd_line.as_ptr().add(signal_index),
-                    previous_signal,
-                    signal_k,
-                )
-            };
-            for lane in 0..4 {
-                signal[signal_index + lane] = values[lane];
-                histogram[signal_index + lane] = macd_line[signal_index + lane] - values[lane];
-            }
-            previous_signal = values[3];
-            signal_index += 4;
+    let mut signal_index = signal_start + 1;
+    while signal_index + 4 <= len {
+        let values = unsafe {
+            crate::math::simd_kernels::ema_block4_avx2(
+                macd_line.as_ptr().add(signal_index),
+                previous_signal,
+                signal_k,
+            )
+        };
+        for lane in 0..4 {
+            signal[signal_index + lane] = values[lane];
+            histogram[signal_index + lane] = macd_line[signal_index + lane] - values[lane];
         }
-        while signal_index < len {
-            previous_signal =
-                (macd_line[signal_index] - previous_signal).mul_add(signal_k, previous_signal);
-            signal[signal_index] = previous_signal;
-            histogram[signal_index] = macd_line[signal_index] - previous_signal;
-            signal_index += 1;
-        }
+        previous_signal = values[3];
+        signal_index += 4;
     }
-
-    macd_line[macd_start..signal_start.min(len)].fill(f64::NAN);
+    while signal_index < len {
+        previous_signal =
+            (macd_line[signal_index] - previous_signal).mul_add(signal_k, previous_signal);
+        signal[signal_index] = previous_signal;
+        histogram[signal_index] = macd_line[signal_index] - previous_signal;
+        signal_index += 1;
+    }
     Ok(())
 }
 
@@ -662,7 +730,7 @@ pub fn macd_line_into(
             constraint: "must have the same length as input".to_string(),
         });
     }
-    if let Some(idx) = input.iter().position(|v| !v.is_finite()) {
+    if let Some(idx) = crate::math::simd_ops::simd_first_non_finite(input) {
         return Err(TaError::InvalidParameter {
             name: "input".to_string(),
             constraint: format!("non-finite value at index {idx}"),

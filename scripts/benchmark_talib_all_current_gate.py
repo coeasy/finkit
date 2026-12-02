@@ -1,9 +1,9 @@
 """Full current public overlap gate against TA-Lib.
 
-The original gate covered the indicators that were already exposed when PR 28
-landed.  This companion gate adds the remaining TA-Lib surface, including all
-61 candlestick functions and the math/operator/statistics families now exposed
-by the direct compatibility bindings.
+This gate benchmarks every Finkit API in the case catalog that has a callable
+same-name implementation in the installed TA-Lib package. Finkit-only
+indicators remain outside the speed comparison because they have no TA-Lib
+reference implementation. Candlestick coverage is enumerated from TA-Lib.
 """
 
 from __future__ import annotations
@@ -144,6 +144,37 @@ def extra_cases(o, h, l, c, v):
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
     repo_root = Path(__file__).resolve().parents[1]
+    coverage_contract = json.loads(
+        (repo_root / "tests" / "contracts" / "talib_coverage_matrix_v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    expected_python_version = coverage_contract["python_reference_version"]
+    expected_core_version = coverage_contract["talib_core_version"]
+    actual_python_version = importlib.metadata.version("TA-Lib")
+    actual_core_version = getattr(talib, "__ta_version__", b"unknown")
+    if isinstance(actual_core_version, bytes):
+        actual_core_version = actual_core_version.decode("ascii", errors="replace")
+    if actual_python_version != expected_python_version or not str(
+        actual_core_version
+    ).startswith(expected_core_version):
+        raise RuntimeError(
+            "TA-Lib benchmark reference mismatch: expected Python/C "
+            f"{expected_python_version}/{expected_core_version}, got "
+            f"{actual_python_version}/{actual_core_version}"
+        )
+    expected_names = sorted(
+        name.upper()
+        for name in coverage_contract["surfaces"]["numeric_reference"]["indicators"]
+    )
+    if len(expected_names) != coverage_contract["surfaces"]["numeric_reference"]["expected_count"]:
+        raise RuntimeError("TA-Lib numeric reference catalog is internally inconsistent")
+    if args.only:
+        selected_names = {name.upper() for name in args.only}
+        unknown_names = sorted(selected_names - set(expected_names))
+        if unknown_names:
+            raise ValueError("unknown TA-Lib benchmark name(s): " + ", ".join(unknown_names))
+        expected_names = [name for name in expected_names if name in selected_names]
     try:
         git_sha = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -154,6 +185,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         git_sha = None
+    try:
+        git_worktree_clean = not subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=repo_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        git_worktree_clean = None
     try:
         rustc_version = subprocess.run(
             ["rustc", "--version"],
@@ -172,6 +213,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "finkit": importlib.metadata.version("qx-finkit"),
         "finkit_module": str(Path(finkit.__file__).resolve()),
         "finkit_source_git_sha": git_sha,
+        "git_worktree_clean": git_worktree_clean,
         "rustc": rustc_version,
         "talib_python": importlib.metadata.version("TA-Lib"),
         "talib_core": getattr(talib, "__ta_version__", b"").decode("ascii", errors="replace"),
@@ -179,14 +221,23 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     rows = []
     errors = []
     parity_failures = []
+    matched_names = set()
+    finkit_only_names = set()
     for n in args.sizes:
         o, h, l, c, v = data(n)
         all_cases = __import__("benchmark_talib_full_current_gate", fromlist=["cases"]).cases(o, h, l, c, v) + extra_cases(o, h, l, c, v)
+        if args.only:
+            selected_names = {name.upper() for name in args.only}
+            all_cases = [case for case in all_cases if case[0].upper() in selected_names]
         seen = set()
         for name, ff, tf in all_cases:
             if name in seen:
                 continue
             seen.add(name)
+            if not callable(getattr(talib, name, None)):
+                finkit_only_names.add(name)
+                continue
+            matched_names.add(name)
             try:
                 f_value = ff()
                 t_value = tf()
@@ -207,12 +258,31 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     for row in rows:
         by_name.setdefault(row["name"], []).append(row["finkit_speedup_x"])
     geomean = math.exp(statistics.mean(math.log(row["finkit_speedup_x"]) for row in rows)) if rows else 0.0
-    upstream_names = sorted(name.upper() for name in talib.get_functions())
+    upstream_names = expected_names
+    missing_cases = sorted(set(upstream_names) - matched_names)
+    if missing_cases:
+        errors.append("missing Finkit benchmark cases for TA-Lib: " + ", ".join(missing_cases))
+    if finkit_only_names:
+        errors.append(
+            "Finkit benchmark cases lack TA-Lib references: "
+            + ", ".join(sorted(finkit_only_names))
+        )
     performance = evaluate_aggregate_performance_rows(
         rows, upstream_names, minimum_geomean=1.0, expected_sizes=args.sizes
     )
     performance["observation_count"] = len(rows)
     performance["expected_observation_count"] = len(upstream_names) * len(args.sizes)
+    slow_observations = [
+        {
+            "name": row["name"],
+            "n": row["n"],
+            "finkit_speedup_x": row["finkit_speedup_x"],
+        }
+        for row in rows
+        if not math.isfinite(row["finkit_speedup_x"])
+        or row["finkit_speedup_x"] <= 1.0
+    ]
+    strict_speed_pass = bool(rows) and not slow_observations
     summary = {
         "environment": env,
         "sizes": args.sizes,
@@ -220,22 +290,31 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "observation_count": len(rows),
         "errors": errors,
         "parity_failures": parity_failures,
+        "finkit_only_functions_without_talib_reference": sorted(finkit_only_names),
         "performance_gate": performance,
         "all_current_geomean_exceeds_speed_floor": performance["aggregate_speed_pass"] and performance["coverage_pass"],
+        "all_matched_observations_faster": strict_speed_pass,
+        "strict_slow_observations": slow_observations,
         "geomean_finkit_speedup": geomean,
         "rows": rows,
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({key: summary[key] for key in ("case_count", "observation_count", "errors", "parity_failures", "performance_gate", "all_current_geomean_exceeds_speed_floor", "geomean_finkit_speedup")}, indent=2, ensure_ascii=False))
+    print(json.dumps({key: summary[key] for key in ("case_count", "observation_count", "errors", "parity_failures", "performance_gate", "all_current_geomean_exceeds_speed_floor", "all_matched_observations_faster", "strict_slow_observations", "geomean_finkit_speedup")}, indent=2, ensure_ascii=False))
     return summary
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sizes", nargs="+", type=int, default=[1_000, 100_000, 1_000_000])
+    parser.add_argument("--only", nargs="+", help="benchmark selected TA-Lib function names during optimization")
     parser.add_argument("--output", default="dist/bench/talib-all-current-gate.json")
+    parser.add_argument(
+        "--require-each-faster",
+        action="store_true",
+        help="fail unless every matched function is strictly faster at every requested size",
+    )
     args = parser.parse_args()
     summary = run(args)
     return (
@@ -243,6 +322,7 @@ def main() -> int:
         if not summary["errors"]
         and not summary["parity_failures"]
         and summary["all_current_geomean_exceeds_speed_floor"]
+        and (not args.require_each_faster or summary["all_matched_observations_faster"])
         else 2
     )
 

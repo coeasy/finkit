@@ -102,6 +102,30 @@ pub fn supertrend_talib_compat(
     atr_period: usize,
     multiplier: f64,
 ) -> Result<(Array1<f64>, Array1<f64>)> {
+    supertrend_talib_compat_as::<f64>(high, low, close, atr_period, multiplier)
+}
+
+/// TA-Lib-compatible SuperTrend outputs with its native `int32` direction
+/// array. This entry point is used by the Python compatibility wrapper so its
+/// return dtypes match TA-Lib without a post-kernel conversion pass.
+#[doc(hidden)]
+pub fn supertrend_talib_compat_i32(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    atr_period: usize,
+    multiplier: f64,
+) -> Result<(Array1<f64>, Array1<i32>)> {
+    supertrend_talib_compat_as::<i32>(high, low, close, atr_period, multiplier)
+}
+
+fn supertrend_talib_compat_as<Direction: From<i32> + Copy>(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    atr_period: usize,
+    multiplier: f64,
+) -> Result<(Array1<f64>, Array1<Direction>)> {
     if high.len() != low.len() || high.len() != close.len() {
         return Err(TaError::InvalidParameter {
             name: "high, low, close".to_string(),
@@ -115,40 +139,48 @@ pub fn supertrend_talib_compat(
             constraint: "must be greater than 0".to_string(),
         });
     }
-    let warmup = crate::math::leading_warmup(high)
+    let _warmup = crate::math::leading_warmup(high)
         .max(crate::math::leading_warmup(low))
         .max(crate::math::leading_warmup(close));
-    if warmup == 0 && atr_period > 0 {
-        return Ok(supertrend_talib_fused(
-            high, low, close, atr_period, multiplier,
-        ));
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if _warmup == 0 && atr_period > 0 && std::is_x86_feature_detected!("fma") {
+        return Ok(unsafe {
+            supertrend_talib_fused_fma::<Direction>(high, low, close, atr_period, multiplier)
+        });
     }
     let (direction, trend_line, _, _) =
-        supertrend_impl::<f64, false>(high, low, close, atr_period, multiplier)?;
+        supertrend_impl::<Direction, false>(high, low, close, atr_period, multiplier)?;
     Ok((trend_line, direction))
 }
 
 /// Tight TA-Lib two-output path for the no-leading-warm-up case. This keeps
 /// the ATR and trend recurrences fused while loading each bar's OHLC values
 /// once and avoids the generic callback's output-mode branches.
-#[inline]
-fn supertrend_talib_fused(
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn supertrend_talib_fused_fma<Direction: From<i32> + Copy>(
     high: &[f64],
     low: &[f64],
     close: &[f64],
     atr_period: usize,
     multiplier: f64,
-) -> (Array1<f64>, Array1<f64>) {
+) -> (Array1<f64>, Array1<Direction>) {
     let len = close.len();
     let high_ptr = high.as_ptr();
     let low_ptr = low.as_ptr();
     let close_ptr = close.as_ptr();
     let mut trend_line = crate::utils::uninit_output(len);
-    let mut direction = crate::utils::uninit_output(len);
+    let mut direction = Vec::<MaybeUninit<Direction>>::with_capacity(len);
+    // SAFETY: every prefix and recurrence slot is written before conversion
+    // back to `Vec<Direction>` below.
+    unsafe { direction.set_len(len) };
     trend_line[..atr_period].fill(f64::NAN);
-    direction[..atr_period].fill(0.0);
+    for value in &mut direction[..atr_period] {
+        value.write(Direction::from(0));
+    }
 
     let inverse_period = 1.0 / atr_period as f64;
+    let decay = 1.0 - inverse_period;
     let mut tr_seed = 0.0;
     for index in 1..=atr_period {
         // SAFETY: the caller validates equal slice lengths and at least
@@ -167,7 +199,7 @@ fn supertrend_talib_fused(
     let mut previous_atr = tr_seed / atr_period as f64;
     let mut final_upper = f64::NAN;
     let mut final_lower = f64::NAN;
-    let mut current_trend = 1.0;
+    let mut is_uptrend = true;
     let mut previous_line_valid = false;
 
     let first = atr_period;
@@ -176,7 +208,7 @@ fn supertrend_talib_fused(
     let atr_value = previous_atr;
     if atr_value.is_nan() {
         trend_line[first] = f64::NAN;
-        direction[first] = 0.0;
+        direction[first].write(Direction::from(0));
     } else {
         let midpoint = (current_high + current_low) / 2.0;
         let basic_upper = midpoint + multiplier * atr_value;
@@ -185,7 +217,7 @@ fn supertrend_talib_fused(
         final_lower = basic_lower;
         let line = final_lower;
         trend_line[first] = line;
-        direction[first] = current_trend;
+        direction[first].write(Direction::from(1));
         previous_line_valid = !line.is_nan();
     }
 
@@ -203,12 +235,12 @@ fn supertrend_talib_fused(
         let true_range = (current_high - current_low)
             .max((current_high - previous_close).abs())
             .max((current_low - previous_close).abs());
-        previous_atr += (true_range - previous_atr) * inverse_period;
+        previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
         let atr_value = previous_atr;
 
         if atr_value.is_nan() {
             trend_line[i] = f64::NAN;
-            direction[i] = 0.0;
+            direction[i].write(Direction::from(0));
             previous_line_valid = false;
             continue;
         }
@@ -229,23 +261,28 @@ fn supertrend_talib_fused(
                 final_lower
             };
         if previous_line_valid {
-            if current_close > final_upper {
-                current_trend = 1.0;
-            } else if current_close < final_lower {
-                current_trend = -1.0;
+            if is_uptrend {
+                if current_close < final_lower {
+                    is_uptrend = false;
+                }
+            } else if current_close > final_upper {
+                is_uptrend = true;
             }
         }
-        let line = if current_trend == 1.0 {
-            final_lower
+        let (line, trend) = if is_uptrend {
+            (final_lower, Direction::from(1))
         } else {
-            final_upper
+            (final_upper, Direction::from(-1))
         };
         trend_line[i] = line;
-        direction[i] = current_trend;
+        direction[i].write(trend);
         previous_line_valid = !line.is_nan();
     }
 
-    (Array1::from_vec(trend_line), Array1::from_vec(direction))
+    (
+        Array1::from_vec(trend_line),
+        Array1::from_vec(assume_init_copy_vec(direction)),
+    )
 }
 
 fn supertrend_impl<Direction: From<i32> + Copy, const INCLUDE_BANDS: bool>(

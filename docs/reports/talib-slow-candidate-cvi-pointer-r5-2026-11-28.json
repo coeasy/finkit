@@ -1,0 +1,434 @@
+{
+  "environment": {
+    "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "numpy": "2.5.3",
+    "finkit": "0.6.0",
+    "finkit_module": "D:\\work_2026\\finkit-benchmark-20261128\\Lib\\site-packages\\finkit\\__init__.py",
+    "finkit_source_git_sha": "00c4b68b6771d649284610693645d9d9e8e7bad7",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:26)"
+  },
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "case_count": 9,
+  "observation_count": 27,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 9,
+    "observed_function_count": 9,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [
+      {
+        "name": "HA",
+        "n": 1000,
+        "finkit_speedup_x": 0.8805069402534702
+      },
+      {
+        "name": "CVI",
+        "n": 100000,
+        "finkit_speedup_x": 0.9431597147179598
+      },
+      {
+        "name": "WAD",
+        "n": 100000,
+        "finkit_speedup_x": 0.9965780614837398
+      },
+      {
+        "name": "CDLTASUKIGAP",
+        "n": 100000,
+        "finkit_speedup_x": 0.9697887477557595
+      },
+      {
+        "name": "NVI",
+        "n": 1000000,
+        "finkit_speedup_x": 0.9993743396848471
+      },
+      {
+        "name": "MIN",
+        "n": 1000000,
+        "finkit_speedup_x": 0.9089804444027877
+      }
+    ],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": false,
+    "aggregate_geomean_finkit_speedup": 1.1953027101379279,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": true,
+    "observation_count": 27,
+    "expected_observation_count": 27
+  },
+  "all_current_geomean_exceeds_speed_floor": true,
+  "all_matched_observations_faster": false,
+  "strict_slow_observations": [
+    {
+      "name": "HA",
+      "n": 1000,
+      "finkit_speedup_x": 0.8805069402534702
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "finkit_speedup_x": 0.9431597147179598
+    },
+    {
+      "name": "WAD",
+      "n": 100000,
+      "finkit_speedup_x": 0.9965780614837398
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_speedup_x": 0.9697887477557595
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_speedup_x": 0.9993743396848471
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_speedup_x": 0.9089804444027877
+    }
+  ],
+  "geomean_finkit_speedup": 1.1953027101379279,
+  "rows": [
+    {
+      "name": "DONCHIAN",
+      "n": 1000,
+      "finkit_us": 5.3225,
+      "talib_us": 10.4295,
+      "finkit_speedup_x": 1.9595115077501177,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 1000,
+      "finkit_us": 4.911,
+      "talib_us": 5.106,
+      "finkit_speedup_x": 1.039706780696396,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2107134221035048e-16,
+      "loops": 200
+    },
+    {
+      "name": "NVI",
+      "n": 1000,
+      "finkit_us": 1.119,
+      "talib_us": 1.616,
+      "finkit_speedup_x": 1.444146559428061,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.9326762412674725e-12,
+      "max_rel": 1.9809970647166693e-15,
+      "loops": 200
+    },
+    {
+      "name": "WAD",
+      "n": 1000,
+      "finkit_us": 1.2775,
+      "talib_us": 1.688,
+      "finkit_speedup_x": 1.32133072407045,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "HA",
+      "n": 1000,
+      "finkit_us": 3.314,
+      "talib_us": 2.918,
+      "finkit_speedup_x": 0.8805069402534702,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MAX",
+      "n": 1000,
+      "finkit_us": 1.271,
+      "talib_us": 1.8025,
+      "finkit_speedup_x": 1.418174665617624,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MIN",
+      "n": 1000,
+      "finkit_us": 1.256,
+      "talib_us": 1.8085,
+      "finkit_speedup_x": 1.439888535031847,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000,
+      "finkit_us": 4.4535,
+      "talib_us": 5.1625,
+      "finkit_speedup_x": 1.1592006287189849,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.4210854715202004e-14,
+      "max_rel": 2.704053015241067e-16,
+      "loops": 200
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000,
+      "finkit_us": 2.405,
+      "talib_us": 2.823,
+      "finkit_speedup_x": 1.173804573804574,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "DONCHIAN",
+      "n": 100000,
+      "finkit_us": 1058.125,
+      "talib_us": 1190.115,
+      "finkit_speedup_x": 1.1247395156526876,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 20
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 411.2888888888889,
+      "talib_us": 387.9111111111111,
+      "finkit_speedup_x": 0.9431597147179598,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.7763568394002505e-15,
+      "max_rel": 2.8347288167478515e-16,
+      "loops": 36
+    },
+    {
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 61.6895,
+      "talib_us": 69.4065,
+      "finkit_speedup_x": 1.1250942218691997,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 3.387867764104158e-11,
+      "max_rel": 1.8709764650266483e-14,
+      "loops": 200
+    },
+    {
+      "name": "WAD",
+      "n": 100000,
+      "finkit_us": 62.976,
+      "talib_us": 62.7605,
+      "finkit_speedup_x": 0.9965780614837398,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "HA",
+      "n": 100000,
+      "finkit_us": 940.8322580645162,
+      "talib_us": 972.3096774193548,
+      "finkit_speedup_x": 1.0334569941506833,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 31
+    },
+    {
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 46.5765,
+      "talib_us": 67.9215,
+      "finkit_speedup_x": 1.4582783163183148,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 46.3895,
+      "talib_us": 68.1125,
+      "finkit_speedup_x": 1.4682740706409856,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "ULTOSC",
+      "n": 100000,
+      "finkit_us": 356.33809523809526,
+      "talib_us": 385.52698412698413,
+      "finkit_speedup_x": 1.0819134672350585,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.4210854715202004e-14,
+      "max_rel": 2.7125879363085367e-16,
+      "loops": 63
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 169.0695035460993,
+      "talib_us": 163.96170212765958,
+      "finkit_speedup_x": 0.9697887477557595,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 141
+    },
+    {
+      "name": "DONCHIAN",
+      "n": 1000000,
+      "finkit_us": 6609.2,
+      "talib_us": 11533.0,
+      "finkit_speedup_x": 1.7449918295709013,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 2
+    },
+    {
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4452.125,
+      "talib_us": 5171.95,
+      "finkit_speedup_x": 1.1616812196423056,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.7763568394002505e-15,
+      "max_rel": 2.841302909300487e-16,
+      "loops": 4
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1334.59,
+      "talib_us": 1333.755,
+      "finkit_speedup_x": 0.9993743396848471,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 4.1018211049959064e-10,
+      "max_rel": 8.323650093577743e-14,
+      "loops": 20
+    },
+    {
+      "name": "WAD",
+      "n": 1000000,
+      "finkit_us": 1532.2,
+      "talib_us": 1765.66,
+      "finkit_speedup_x": 1.1523691424096072,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 15
+    },
+    {
+      "name": "HA",
+      "n": 1000000,
+      "finkit_us": 4517.233333333333,
+      "talib_us": 5508.366666666667,
+      "finkit_speedup_x": 1.2194115867381954,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 6
+    },
+    {
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1202.523529411765,
+      "talib_us": 1479.0411764705882,
+      "finkit_speedup_x": 1.22994780583968,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 17
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1757.2823529411764,
+      "talib_us": 1597.335294117647,
+      "finkit_speedup_x": 0.9089804444027877,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 17
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000000,
+      "finkit_us": 4336.8,
+      "talib_us": 4438.02,
+      "finkit_speedup_x": 1.0233397897066963,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.4210854715202004e-14,
+      "max_rel": 2.7129573502689327e-16,
+      "loops": 5
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1664.9307692307693,
+      "talib_us": 2404.9923076923073,
+      "finkit_speedup_x": 1.44449988680518,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 13
+    }
+  ]
+}

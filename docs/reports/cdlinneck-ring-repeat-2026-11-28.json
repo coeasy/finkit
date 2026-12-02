@@ -1,0 +1,260 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "CDLINNECK ring-cache candidate vs VORTEX AVX2 baseline; five alternating public API processes",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "runs_per_path": 5,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "summary": [
+    {
+      "path": "baseline",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "median_speedup_x": 0.8619737415822877,
+      "min_speedup_x": 0.8569228871656328,
+      "max_speedup_x": 0.8813434636270514,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 190.53230769230768,
+      "median_talib_us": 164.40687022900764
+    },
+    {
+      "path": "baseline",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "median_speedup_x": 1.0376152659731566,
+      "min_speedup_x": 1.0268851374293697,
+      "max_speedup_x": 1.0453545655254226,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1875.2615384615385,
+      "median_talib_us": 1949.2818181818182
+    },
+    {
+      "path": "candidate",
+      "name": "CDLINNECK",
+      "n": 100000,
+      "median_speedup_x": 0.8738724066843295,
+      "min_speedup_x": 0.8639736425123907,
+      "max_speedup_x": 0.8807500331652959,
+      "passing_runs": 0,
+      "total_runs": 5,
+      "median_finkit_us": 188.53507462686568,
+      "median_talib_us": 165.26744186046514
+    },
+    {
+      "path": "candidate",
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "median_speedup_x": 1.0380762780270933,
+      "min_speedup_x": 1.0275548421615837,
+      "max_speedup_x": 1.0495917800380645,
+      "passing_runs": 5,
+      "total_runs": 5,
+      "median_finkit_us": 1869.0,
+      "median_talib_us": 1947.1461538461538
+    }
+  ],
+  "observations": [
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.53230769230768,
+      "talib_us": 164.23384615384614,
+      "speedup_x": 0.8619737415822877,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1888.0615384615385,
+      "talib_us": 1940.8384615384616,
+      "speedup_x": 1.0279529676346926,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.53507462686568,
+      "talib_us": 164.46194029850744,
+      "speedup_x": 0.8723148232444178,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1869.0,
+      "talib_us": 1920.5,
+      "speedup_x": 1.0275548421615837,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 191.85725190839696,
+      "talib_us": 164.40687022900764,
+      "speedup_x": 0.8569228871656328,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1875.2454545454545,
+      "talib_us": 1949.2818181818182,
+      "speedup_x": 1.0394808921983547,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 191.28759689922478,
+      "talib_us": 165.26744186046514,
+      "speedup_x": 0.8639736425123907,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1855.1461538461538,
+      "talib_us": 1947.1461538461538,
+      "speedup_x": 1.0495917800380645,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 189.2865671641791,
+      "talib_us": 162.7,
+      "speedup_x": 0.8595432969043225,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1875.2615384615385,
+      "talib_us": 1945.8,
+      "speedup_x": 1.0376152659731566,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 186.4837037037037,
+      "talib_us": 162.96296296296296,
+      "speedup_x": 0.8738724066843295,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1839.223076923077,
+      "talib_us": 1909.2538461538463,
+      "speedup_x": 1.0380762780270933,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.10451127819547,
+      "talib_us": 167.54736842105265,
+      "speedup_x": 0.8813434636270514,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1867.5076923076922,
+      "talib_us": 1952.2076923076922,
+      "speedup_x": 1.0453545655254226,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 190.72462686567164,
+      "talib_us": 167.7089552238806,
+      "speedup_x": 0.8793251190471533,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1898.1461538461538,
+      "talib_us": 1970.2,
+      "speedup_x": 1.037960114929952,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 191.69922480620156,
+      "talib_us": 166.04108527131783,
+      "speedup_x": 0.8661541821005128,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1914.3166666666668,
+      "talib_us": 1965.7833333333333,
+      "speedup_x": 1.0268851374293697,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 100000,
+      "finkit_us": 188.45,
+      "talib_us": 165.97734375,
+      "speedup_x": 0.8807500331652959,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "finkit_us": 1882.4,
+      "talib_us": 1956.0461538461539,
+      "speedup_x": 1.0391235411422406,
+      "parity": true
+    }
+  ]
+}

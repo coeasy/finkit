@@ -252,6 +252,11 @@ pub(crate) fn linreg_slope_scalar(data: &[f64], period: usize, result: &mut [f64
     let sum_x2 = p * p1 * (2.0 * p - 1.0) / 6.0;
     let divisor = sum_x * sum_x - p * sum_x2;
     let inv_divisor = 1.0 / divisor;
+    // Fold the shared denominator into each coefficient once. The output
+    // recurrence then needs two multiplies and one subtraction instead of
+    // three multiplies and a subtraction per bar.
+    let slope_weight = p * inv_divisor;
+    let level_weight = sum_x * inv_divisor;
 
     let mut sum_y: f64 = data[..period].iter().sum();
     let mut sum_xy: f64 = 0.0;
@@ -262,7 +267,7 @@ pub(crate) fn linreg_slope_scalar(data: &[f64], period: usize, result: &mut [f64
         sum_abs += val.abs();
         weight -= 1.0;
     }
-    result[period - 1] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+    result[period - 1] = sum_xy * slope_weight - sum_y * level_weight;
 
     let reseed_interval = period.saturating_mul(32).max(1);
     let mut bars_since_reseed = reseed_interval;
@@ -288,7 +293,7 @@ pub(crate) fn linreg_slope_scalar(data: &[f64], period: usize, result: &mut [f64
                 weight -= 1.0;
             }
         }
-        result[i] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+        result[i] = sum_xy * slope_weight - sum_y * level_weight;
     }
 
     for r in result.iter_mut().take(period - 1) {

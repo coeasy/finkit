@@ -1,0 +1,511 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "NVI/PVI cached-previous-input candidate, five alternating independent public API processes per path and size",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "baseline": "loads previous close and volume from arrays at every update",
+  "candidate": "caches the preceding close and volume in recurrence state",
+  "runs_per_path": 5,
+  "observation_count": 40,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "summary": [
+    {
+      "path": "baseline",
+      "name": " NVI",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.8825437337161695,
+      "min_speedup_x": 0.8767034804194741,
+      "max_speedup_x": 0.8939041327277505,
+      "passing_runs": 0,
+      "median_finkit_us": 78.956,
+      "median_talib_us": 69.5865
+    },
+    {
+      "path": "baseline",
+      "name": " NVI",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 0.93358835214187,
+      "min_speedup_x": 0.9106544975694493,
+      "max_speedup_x": 0.9993403343015523,
+      "passing_runs": 0,
+      "median_finkit_us": 1426.7315789473682,
+      "median_talib_us": 1343.1142857142856
+    },
+    {
+      "path": "baseline",
+      "name": " PVI",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 1.0071130001053779,
+      "min_speedup_x": 1.0034791902355276,
+      "max_speedup_x": 1.0338394819489374,
+      "passing_runs": 5,
+      "median_finkit_us": 84.8565,
+      "median_talib_us": 86.272
+    },
+    {
+      "path": "baseline",
+      "name": " PVI",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 0.9460151922487054,
+      "min_speedup_x": 0.8183729615691642,
+      "max_speedup_x": 0.9576033992944992,
+      "passing_runs": 0,
+      "median_finkit_us": 1538.7357142857143,
+      "median_talib_us": 1438.778947368421
+    },
+    {
+      "path": "candidate",
+      "name": " NVI",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 0.8797414612508713,
+      "min_speedup_x": 0.8789297487269603,
+      "max_speedup_x": 0.8873720568327028,
+      "passing_runs": 0,
+      "median_finkit_us": 78.905,
+      "median_talib_us": 69.446
+    },
+    {
+      "path": "candidate",
+      "name": " NVI",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 0.9624635355892649,
+      "min_speedup_x": 0.9464393128035092,
+      "max_speedup_x": 0.980889617008282,
+      "passing_runs": 0,
+      "median_finkit_us": 1363.22,
+      "median_talib_us": 1319.73
+    },
+    {
+      "path": "candidate",
+      "name": " PVI",
+      "n": 100000,
+      "runs": 5,
+      "median_speedup_x": 1.0059337525808572,
+      "min_speedup_x": 0.9533985480842,
+      "max_speedup_x": 1.0098762809961237,
+      "passing_runs": 3,
+      "median_finkit_us": 85.3405,
+      "median_talib_us": 85.5855
+    },
+    {
+      "path": "candidate",
+      "name": " PVI",
+      "n": 1000000,
+      "runs": 5,
+      "median_speedup_x": 0.9956999575999308,
+      "min_speedup_x": 0.8097563366031253,
+      "max_speedup_x": 1.0477830696114627,
+      "passing_runs": 2,
+      "median_finkit_us": 1425.221052631579,
+      "median_talib_us": 1475.8368421052633
+    }
+  ],
+  "observations": [
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.039,
+      "talib_us": 70.137,
+      "speedup_x": 0.8873720568327028,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 85.3405,
+      "talib_us": 86.0595,
+      "speedup_x": 1.008425073675453,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1387.3052631578948,
+      "talib_us": 1345.5631578947368,
+      "speedup_x": 0.9699113768456833,
+      "parity": true
+    },
+    {
+      "run": 1,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1425.221052631579,
+      "talib_us": 1475.8368421052633,
+      "speedup_x": 1.0355143431120566,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.923,
+      "talib_us": 71.4435,
+      "speedup_x": 0.8939041327277505,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.7235,
+      "talib_us": 86.272,
+      "speedup_x": 1.0182771013945364,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1462.5684210526317,
+      "talib_us": 1365.4368421052632,
+      "speedup_x": 0.93358835214187,
+      "parity": true
+    },
+    {
+      "run": 2,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1539.5277777777778,
+      "talib_us": 1456.4166666666667,
+      "speedup_x": 0.9460151922487054,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.8675,
+      "talib_us": 69.5865,
+      "speedup_x": 0.8823216153675467,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 85.407,
+      "talib_us": 86.0145,
+      "speedup_x": 1.0071130001053779,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1403.7714285714287,
+      "talib_us": 1343.1142857142856,
+      "speedup_x": 0.9567898721810632,
+      "parity": true
+    },
+    {
+      "run": 3,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1538.7357142857143,
+      "talib_us": 1448.2785714285715,
+      "speedup_x": 0.9412133337665894,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 77.963,
+      "talib_us": 68.524,
+      "speedup_x": 0.8789297487269603,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.5165,
+      "talib_us": 85.018,
+      "speedup_x": 1.0059337525808572,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1363.22,
+      "talib_us": 1290.205,
+      "speedup_x": 0.9464393128035092,
+      "parity": true
+    },
+    {
+      "run": 4,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1640.3578947368421,
+      "talib_us": 1412.4736842105262,
+      "speedup_x": 0.8610765301538816,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.1135,
+      "talib_us": 69.583,
+      "speedup_x": 0.8795338343013518,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 89.1925,
+      "talib_us": 85.036,
+      "speedup_x": 0.9533985480842,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1347.27,
+      "talib_us": 1285.86,
+      "speedup_x": 0.9544189360707207,
+      "parity": true
+    },
+    {
+      "run": 5,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1402.6789473684212,
+      "talib_us": 1396.6473684210525,
+      "speedup_x": 0.9956999575999308,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 77.8735,
+      "talib_us": 68.8755,
+      "speedup_x": 0.8844536331357907,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.827,
+      "talib_us": 85.1995,
+      "speedup_x": 1.0043912905089183,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1427.66,
+      "talib_us": 1300.105,
+      "speedup_x": 0.9106544975694493,
+      "parity": true
+    },
+    {
+      "run": 6,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1461.0923076923077,
+      "talib_us": 1392.7307692307693,
+      "speedup_x": 0.9532120331469607,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 79.60634920634921,
+      "talib_us": 70.25608465608465,
+      "speedup_x": 0.8825437337161695,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.8565,
+      "talib_us": 87.728,
+      "speedup_x": 1.0338394819489374,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1426.7315789473682,
+      "talib_us": 1318.4684210526316,
+      "speedup_x": 0.9241180615245004,
+      "parity": true
+    },
+    {
+      "run": 7,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1753.8,
+      "talib_us": 1435.2625,
+      "speedup_x": 0.8183729615691642,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.905,
+      "talib_us": 69.416,
+      "speedup_x": 0.8797414612508713,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 87.824,
+      "talib_us": 86.9045,
+      "speedup_x": 0.9895301967571507,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1371.2,
+      "talib_us": 1319.73,
+      "speedup_x": 0.9624635355892649,
+      "parity": true
+    },
+    {
+      "run": 8,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1825.8578947368421,
+      "talib_us": 1478.5,
+      "speedup_x": 0.8097563366031253,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.7325,
+      "talib_us": 69.446,
+      "speedup_x": 0.8820499793604928,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 84.7485,
+      "talib_us": 85.5855,
+      "speedup_x": 1.0098762809961237,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1346.2722222222224,
+      "talib_us": 1320.5444444444445,
+      "speedup_x": 0.980889617008282,
+      "parity": true
+    },
+    {
+      "run": 9,
+      "path": "candidate",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1414.2785714285715,
+      "talib_us": 1481.857142857143,
+      "speedup_x": 1.0477830696114627,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 100000,
+      "finkit_us": 78.956,
+      "talib_us": 69.221,
+      "speedup_x": 0.8767034804194741,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 100000,
+      "finkit_us": 87.9515,
+      "talib_us": 88.2575,
+      "speedup_x": 1.0034791902355276,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "NVI",
+      "n": 1000000,
+      "finkit_us": 1409.805,
+      "talib_us": 1408.875,
+      "speedup_x": 0.9993403343015523,
+      "parity": true
+    },
+    {
+      "run": 10,
+      "path": "baseline",
+      "name": "PVI",
+      "n": 1000000,
+      "finkit_us": 1502.4789473684211,
+      "talib_us": 1438.778947368421,
+      "speedup_x": 0.9576033992944992,
+      "parity": true
+    }
+  ]
+}
