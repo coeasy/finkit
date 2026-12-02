@@ -8,7 +8,7 @@
 
 > **2026-12-03 当前执行决定：**WorldQuant 101 再分发授权尚未确认；按维护者最新决定，候选源码、金标、内置目录和发行包均不公开该公式集。已移除当前候选中的公式源、参考公式数据和调用入口；通用用户公式 API 继续可用。声明不构成授权。GTJA Alpha191 保持实验目录并单独披露来源与权利状态。
 
-> **2026-12-03 当前状态：**候选包含 Qlib Alpha158/Alpha360、GTJA Alpha191、classic momentum/fundamental/value/liquidity/risk、OpenAP、JKP、HXZ、Global-q、中国 CH3/CH4、DGTW、Goyal–Welch、AQR、French、固定收益与期权等目录或数据适配器；WorldQuant 101 公式集已从待发布候选中移除。CLI 提供 `factor-catalog` 和 `factor-panel --library <name> --all`。最新 PR #46 head `18a32006` 的 38 项检查中 31 项通过，Linux .NET 因 NuGet 网络连接重置失败，6 项构建/TA-Lib 性能检查仍在运行或排队；Linux 严格性能门尚无结论，v0.7.0 尚未发布。性能门、剩余 CI 和发布审查通过前不得打 tag 或发布。此前 Linux `55907b7d` 门禁记录的慢项仍可作历史诊断，不代表当前候选结论。
+> **2026-12-03 当前状态：**候选包含 Qlib Alpha158/Alpha360、GTJA Alpha191、classic momentum/fundamental/value/liquidity/risk、OpenAP、JKP、HXZ、Global-q、中国 CH3/CH4、DGTW、Goyal–Welch、AQR、French、固定收益与期权等目录或数据适配器；WorldQuant 101 公式集已从待发布候选中移除。CLI 提供 `factor-catalog` 和 `factor-panel --library <name> --all`。PR #46 已整理为单一净化提交 `4e797025`；截至本次更新，GitHub 尚未为该新 head 报告 CI 检查，Linux 严格性能门仍未通过验证，v0.7.0 尚未发布。性能门、剩余 CI 和发布审查通过前不得打 tag 或发布。先前 head 的测量只作历史诊断，不代表当前候选结论。
 
 > **2026-12-02 同提交 Linux 发布门复核：**PR #46 的 `3fd86f9f` 在 Ubuntu 22.04 / Python 3.12 / TA-Lib 0.8.1 上，20 轮核心/公式门有 54/160 项慢于 TA-Lib（几何平均 1.2114×），公开 API 门有 211/603 项慢（几何平均 1.3517×）；两组 API 错误和数值 parity 失败均为 0。失败主要集中在滚动/递推指标、价格变换和蜡烛形态，不能用 Windows 本地 wheel 的零慢项结果替代 Linux 发布门。**v0.7.0 当前仍未发布；Linux 严格性能门未通过前不发布。**分项与优先级见[Linux 同提交失败分析](reports/talib-linux-ci-failure-2026-12-02.md)。
 >
