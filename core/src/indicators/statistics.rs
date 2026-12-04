@@ -270,10 +270,7 @@ pub fn percent_rank(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     // `partial_cmp().unwrap_or(Ordering::Equal)`, which gives a missing bar no
     // defined position, so the two forms are not required to agree there and
     // the shipped behaviour is preserved rather than redefined.
-    // A direct comparison scan wins for very small windows. For wider windows,
-    // keep the sorted rolling window below: it updates the ordering once per
-    // bar instead of comparing every element in every overlapping window.
-    if timeperiod <= 16 && input.iter().all(|value| value.is_finite()) {
+    if input.iter().all(|value| value.is_finite()) {
         #[cfg(all(feature = "std", target_arch = "x86_64"))]
         if std::is_x86_feature_detected!("avx2") {
             // Dispatch once for the whole output. Calling the general SIMD
@@ -338,19 +335,71 @@ unsafe fn percent_rank_finite_avx2(input: &[f64], period: usize, output: &mut [f
         let input_ptr = input.as_ptr();
         let output_ptr = output.as_mut_ptr();
         let mut i = period;
+        let grouped_outputs = (input.len() - period) / 4 * 4;
+        let grouped_end = period + grouped_outputs;
+        let union_len = period + 3;
+
+        // Four adjacent outputs share all but three values of their windows.
+        // Load each value block once, compare it with all four current values,
+        // then subtract the small per-output boundary outside its window.
+        while i < grouped_end {
+            let current = [
+                *input_ptr.add(i),
+                *input_ptr.add(i + 1),
+                *input_ptr.add(i + 2),
+                *input_ptr.add(i + 3),
+            ];
+            let bounds = [
+                _mm256_set1_pd(current[0]),
+                _mm256_set1_pd(current[1]),
+                _mm256_set1_pd(current[2]),
+                _mm256_set1_pd(current[3]),
+            ];
+            let mut counts = [0usize; 4];
+            let union_start = i - period;
+            let mut offset = 0usize;
+            let vector_end = union_len / 4 * 4;
+            while offset < vector_end {
+                let values = _mm256_loadu_pd(input_ptr.add(union_start + offset));
+                for lane in 0..4 {
+                    let below = _mm256_cmp_pd(values, bounds[lane], _CMP_LT_OQ);
+                    counts[lane] += (_mm256_movemask_pd(below) as u32).count_ones() as usize;
+                }
+                offset += 4;
+            }
+            while offset < union_len {
+                let value = *input_ptr.add(union_start + offset);
+                for lane in 0..4 {
+                    counts[lane] += usize::from(value < current[lane]);
+                }
+                offset += 1;
+            }
+
+            for lane in 0..4 {
+                let mut excluded = 0usize;
+                let mut edge = 0usize;
+                while edge < lane {
+                    excluded += usize::from(*input_ptr.add(union_start + edge) < current[lane]);
+                    edge += 1;
+                }
+                edge = period + lane;
+                while edge < union_len {
+                    excluded += usize::from(*input_ptr.add(union_start + edge) < current[lane]);
+                    edge += 1;
+                }
+                let count = counts[lane] - excluded;
+                *output_ptr.add(i + lane) = (count as f64 / period as f64) * 100.0;
+            }
+            i += 4;
+        }
+
+        // A final group of at most three bars uses the same strict comparison.
         while i < input.len() {
-            let bound = _mm256_set1_pd(*input_ptr.add(i));
+            let current = *input_ptr.add(i);
             let mut count = 0usize;
             let mut j = i - period;
-            let end = i - period + period / 4 * 4;
-            while j < end {
-                let values = _mm256_loadu_pd(input_ptr.add(j));
-                let below = _mm256_cmp_pd(values, bound, _CMP_LT_OQ);
-                count += (_mm256_movemask_pd(below) as u32).count_ones() as usize;
-                j += 4;
-            }
             while j < i {
-                count += usize::from(*input_ptr.add(j) < *input_ptr.add(i));
+                count += usize::from(*input_ptr.add(j) < current);
                 j += 1;
             }
             *output_ptr.add(i) = (count as f64 / period as f64) * 100.0;
