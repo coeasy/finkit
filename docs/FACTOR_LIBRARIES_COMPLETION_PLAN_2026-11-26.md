@@ -8,7 +8,7 @@
 
 > **严格门禁时间边界：**上方 147/603 项公开 API 慢、24/160 项公式/核心慢，是 CDLTRISTAR 与 CDLHARAMICROSS 两项本轮优化之前的最后完整 Linux 门禁。两项优化分别有定向配对数据，但组合后的 603 项与 160 项严格门禁仍待重跑；这两项局部结果不代表发布门通过。
 
-> **最新验收状态（2026-12-03）：**又接纳了 CDLIDENTICAL3CROWS 和 CDLTAKURI 两项固定窗口优化；最新候选 wheel `38FD0486...C6B8E` 含四项已接纳蜡烛优化。CDLRISEFALL3METHODS 与 CDL3OUTSIDE 的候选因无稳定收益已撤回。组合后的最终公开 API 20 轮严格门禁尚未重跑，不发布 v0.7.0。
+> **最新验收状态（2026-12-04，提交 `1498220`）：**Linux 安装 wheel 20 轮门有 193/603 个公开重叠案例和 63/160 个核心/代表公式案例中位数慢于 TA-Lib；几何平均分别为 1.398236× 与 1.1902×，0 API 错误、0 parity 失败。该门严格按案例判定，v0.7.0 尚未发布。具体清单见[最新 Linux 门禁报告](reports/talib-pr-head-1498220-linux-gate-20-2026-12-04/README.md)。
 
 > **2026-12-03 最新候选更新：**CDLHARAMI 融合有限值检查后，40 轮配对在 1K/10K/100K/1M 均 40/40 轮快于基线，延迟降低 21.54%/25.54%/23.77%/25.61%，0 API/parity 错误；四档候选中位数快于 TA-Lib。最新 wheel SHA-256 `3FC141B8C6CF308D189E273451BF3616EFDE5414F9AE6CB6D1BF41E90818758A`。该候选的完整严格门禁尚未跑，仍不发布。详见[CDLHARAMI 配对报告](reports/talib-cdl-harami-fused-finite-check-paired-40-2026-12-03.md)。
 
@@ -577,3 +577,25 @@ ERI 与 SMI 当前候选各自的 40 轮配对结果均为 0 API/parity 错误�
 ### 2026-12-04 CVI 短输入优化独立复测
 
 将常用 `CVI(10, 10)` 的 AVX2 分派下限从 16,384 行降为 512 行。同一提交、同一 release 配置的基准 wheel 与候选 wheel 交替对比 40 轮，CVI@1K 中位延迟从 2.832 μs 降至 1.712 μs（约快 39.5%，40/40 轮更快）；100K 与 1M 分别变化约 -0.02% 与 +0.15%，属于噪声范围。CVI@1K/100K/1M 候选相对 TA-Lib 分别为 1.176×/1.395×/1.160×。另在 512、513、1,024、4,096、8,192、16,383 行做 20 轮阈值边界测量，六档均 20/20 轮更快。两组均为 0 API 错误、0 parity 失败。此优化只覆盖 CVI 与该 Linux AVX2 环境，必须继续运行全量严格门禁后才能评估发布。详见[测量报告](reports/talib-cvi-avx2-threshold-512-linux-2026-12-04.md)、[40 轮机器数据](reports/talib-cvi-avx2-threshold-512-exact-linux-2026-12-04/summary.json)和[边界数据](reports/talib-cvi-avx2-threshold-boundary-linux-2026-12-04/summary.json)。
+
+## 2026-12-04 Linux 安装 wheel 20 轮门禁（提交 `1498220`）
+
+GitHub Actions 的 Linux x86_64 严格门覆盖 201 个公开重叠 API × 3 种输入长度（603 项）以及核心/代表公式组 160 项（4 种输入长度），每项交替测量 20 轮。公开组有 **193/603** 项中位数慢于 TA-Lib，几何平均 1.398236×；核心组有 **63/160** 项慢，几何平均 1.1902×。两组均为 0 API 错误、0 数值差异、0 NaN 掩码差异。几何平均快于 1×不能抵消逐项失败，v0.7.0 仍不得发布。完整逐项表和机器摘要见[门禁报告](reports/talib-pr-head-1498220-linux-gate-20-2026-12-04/README.md)。
+
+公开组最慢项为 PERCENTRANK@1M 0.604×、PERCENTRANK@100K 0.610×、RVI@1K 0.611×；三档均慢的家族还包括 SuperTrend、RMA、HA、WAD、CMF、TRIMA、HMA、TEMA/T3、OBV、VAR、TSI、多项蜡烛形态等。核心层全尺寸慢项包括 ATR14 公式与指标、OBV、TEMA20、STD20、KAMA20、STDDEV20、MACD 与 CORREL30。按共享滚动/递推内核优先，再逐指标热路径和蜡烛形态逐个处理；每项保留 parity 与 NaN 掩码检查，只有合并候选重跑全部 763 项后慢项归零才可发布。报告对应固定提交与 Linux runner，不能用 Windows/WSL 结果替代。
+
+### PERCENTRANK 有序窗口候选（拒绝）
+
+将 `timeperiod=100` 的 AVX2 逐窗比较切换为有序滚动窗口。Windows 安装 wheel 40 轮同源配对在 1K/100K/1M 分别慢 30.96%/31.04%/25.20%，各档更快轮数为 0/40、1/40、2/40；0 API/parity 错误。候选已撤回，保留 AVX2 直接计数路径。详见[拒绝报告](reports/talib-percentrank-sorted-window-rejected-windows-paired-40-2026-12-04.md)和[逐轮数据](reports/talib-percentrank-sorted-window-rejected-windows-paired-40-2026-12-04.json)。
+
+## 2026-12-04 PERCENTRANK 批量 AVX2 候选与最新严格门禁（提交 `9eef39fb`）
+
+在有限输入的 AVX2 路径中一次处理相邻四个输出窗口，共享加载重叠输入块，再扣除各窗口边界元素。相对前一版 Finkit wheel 的 Windows 40 轮配对在 1K/100K/1M 中位延迟下降 7.47%/8.60%/14.20%，候选胜出 35/40、35/40、39/40 轮，0 API 错误、0 parity 失败；因此保留此实现。该机上候选对 TA-Lib 的 2.589×–2.723×速度比不代表 Linux 发布环境。
+
+同一提交在 Linux 安装 wheel 通过所有 API、数值、架构快路径和平台构建检查；严格全量 20 轮门禁仍失败：公开同名接口慢 **118/603**（1K/100K/1M 为 52/28/38，几何平均 1.554382×），核心/公式慢 **22/160**（1K/10K/100K/1M 为 11/3/4/4，几何平均 1.342979×）。两组 0 API 错误、0 数值差异、0 NaN 掩码差异。PERCENTRANK 在 Linux 分别为 TA-Lib 的 0.969×/0.979×/0.978×，已大幅改善但尚未快过 TA-Lib。公开最慢项为 HA@1M 0.456×、SUPERTREND@1K 0.649×、MACDFIX@1M 0.688×、ERI@1M 0.696×、KC@1K 0.721×、VORTEX@1M 0.722×和 SMI@1M 0.754×；公式层优先项是 ATR14、KAMA20、SAR 与 TEMA20。**尚有 140 个严格案例未达标，禁止发布 v0.7.0。**完整报告见[最新门禁结果](reports/talib-pr-head-9eef39fb-linux-gate-20-2026-12-04/README.md)、[公开逐项数据](reports/talib-pr-head-9eef39fb-linux-gate-20-2026-12-04/all-current-public-overlap/summary.md)、[核心逐项数据](reports/talib-pr-head-9eef39fb-linux-gate-20-2026-12-04/release-formula-core/summary.md)和[PERCENTRANK 配对记录](reports/talib-pr-head-9eef39fb-linux-gate-20-2026-12-04/talib-percentrank-avx2-batch-windows-paired-40-2026-12-04.md)。
+
+## 2026-12-04 发布优先级调整
+
+维护者最新决定为先发布 v0.7.0，再继续收敛 TA-Lib 性能差距。自此，本版本的发布阻断条件为同一提交上的核心正确性测试、文档检查、Python wheel、跨语言构建、依赖与版本契约全部通过；TA-Lib 逐项速度门继续运行并完整记录，但作为非阻断性能追踪项。发布说明必须披露最新 Linux 对照慢项数量，不得声称所有因子均快于 TA-Lib。后续优化仍按本计划逐项实测并保留数值/NaN 一致性，目标不变。
+
+本轮 `d4650785` 的核心 CI 发现 ATR 公式快路径在遇到非有限值时未回退通用执行器，造成公式结果语义差异（3,185 通过、1 失败）。已在 `b48c1ec8` 改为融合检测后回退，有限值路径保留单遍优化；该提交的完整 CI 与 wheel 门禁仍待结果。当前 Windows 配对不替代 Linux 正式数据；WQ101 公式集继续因授权未确认而排除，GTJA Alpha191 继续标注实验性。
