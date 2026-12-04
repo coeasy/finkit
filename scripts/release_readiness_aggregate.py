@@ -43,7 +43,7 @@ REQUIRED_WORKFLOWS = [
 ]
 
 ADVISORY_WORKFLOWS = [
-    ("talib-release-gate.yml", "TA-Lib installed-wheel performance gate"),
+    ("talib-release-gate.yml", "TA-Lib installed-wheel release gate"),
 ]
 
 
