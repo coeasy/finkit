@@ -270,7 +270,10 @@ pub fn percent_rank(input: &[f64], timeperiod: usize) -> Result<Array1<f64>> {
     // `partial_cmp().unwrap_or(Ordering::Equal)`, which gives a missing bar no
     // defined position, so the two forms are not required to agree there and
     // the shipped behaviour is preserved rather than redefined.
-    if input.iter().all(|value| value.is_finite()) {
+    // A direct comparison scan wins for very small windows. For wider windows,
+    // keep the sorted rolling window below: it updates the ordering once per
+    // bar instead of comparing every element in every overlapping window.
+    if timeperiod <= 16 && input.iter().all(|value| value.is_finite()) {
         #[cfg(all(feature = "std", target_arch = "x86_64"))]
         if std::is_x86_feature_detected!("avx2") {
             // Dispatch once for the whole output. Calling the general SIMD
