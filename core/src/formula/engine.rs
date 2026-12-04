@@ -670,17 +670,10 @@ fn try_atr_fast_path(ctx: &FormulaContext, args: &[AstNode], output: &mut [f64])
     if period == 0 || high.len() != output.len() {
         return false;
     }
-    // Same contract as the single-input path: a non-finite input belongs to
-    // the general executor, which owns the all-NaN conversion.
-    if high.iter().any(|v| !v.is_finite())
-        || low.len() != output.len()
-        || close.len() != output.len()
-        || low.iter().any(|v| !v.is_finite())
-        || close.iter().any(|v| !v.is_finite())
-    {
+    if low.len() != output.len() || close.len() != output.len() {
         return false;
     }
-    crate::indicators::volatility::atr_into(high, low, close, period, output).is_ok()
+    crate::indicators::volatility::atr_formula_into(high, low, close, period, output).is_ok()
 }
 
 /// The plan-side ATR shortcut scans all three inputs to preserve the
