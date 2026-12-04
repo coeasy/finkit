@@ -234,7 +234,7 @@ estimator follows
 | 候选 | 目录定位 | 接入决定与验收边界 |
 |---|---|---|
 | Chen–Zimmermann Open Source Cross-Sectional Asset Pricing / OpenAP | 一个研究项目的论文/旧版快照、可更新数据发布及代码入口；不是两套独立因子库 | 现有 OpenAP 适配继续覆盖，按 release 保留来源 ID、字段 schema 和版本差异；不再重复登记“OSAP”公式。2021 论文统计、2021.03 旧快照与 2026.10 发布的目录数不可混作一个固定公式数 |
-| Daniel–Hirshleifer–Sun（DHS）behavioral factor model | 三因子模型：市场因子、长周期融资/管理因子 FIN、短周期盈余公告漂移因子 PEAD | 建议新增 `factor_model("dhs_bf3")` 的规范列目录/暴露拟合，并把 FIN、PEAD 组合构造放到单独研究模块；需要点时财报/融资数据、盈余公告与惊喜值、精确再平衡和合法 CRSP/Compustat 数据。没有这些输入时只能加载作者/用户已有因子收益，不能声称从 OHLCV 完整重建 |
+| Daniel–Hirshleifer–Sun（DHS）behavioral factor model | 三因子模型：市场因子、长周期融资/管理因子 FIN、短周期盈余公告漂移因子 PEAD | 已接入 `factor_model("dhs_bf3")`，可发现因子列并拟合 OLS 暴露；FIN/PEAD 组合构造仍须单独研究；需要点时财报/融资数据、盈余公告与惊喜值、精确再平衡和合法 CRSP/Compustat 数据。没有这些输入时只能加载作者/用户已有因子收益，不能声称从 OHLCV 完整重建 |
 | Xiong、Tang、Cao、Zhang（2025）中国基本面信号库 | 论文报告逾 8,000 个候选基本面信号、142 项通过其筛选，并以 PCA 聚合构造一个扩展 FF3 的四因子模型 | 列为待 source package 核验的研究扩展，不直接宣称 8,000 项已可计算。先固定完整信号字典/表达式、原始字段、样本与筛选规则、可用数据和代码/数据授权；资料齐全后再按信号分层生成目录、golden 和 PCA 模型，不把论文摘要的结果当作本地实现验证 |
 | Green–Hand–Zhang、McLean–Pontiff、Harvey–Liu–Zhu 等跨论文异常清单 | 文献目录与 predictor provenance 集合，和 OpenAP、HXZ、JKP 有大量重叠 | 继续使用来源前缀 ID 和论文定义交叉映射；仅对缺少可验证定义/字段/样例的条目补建，不按文献名称重复复制一份公式库 |
 

@@ -37,12 +37,31 @@ def test_factor_model_catalog_is_stable_and_alias_resolves():
         "pastor_stambaugh_4",
         "pastor_stambaugh_traded_4",
         "stambaugh_yuan_4",
+        "dhs_behavioral_3",
         "fung_hsieh_7",
     ]
     model = finkit.factor_model("Carhart4")
     assert model.name == "carhart_4"
     assert model.required_factors == ["mkt_rf", "smb", "hml", "umd"]
     assert finkit.factor_model_catalog()[1]["id"] == "carhart_4"
+
+
+def test_dhs_behavioral_catalog_and_exposure_fit():
+    model = finkit.factor_model("dhs_bf3")
+    assert model.name == "dhs_behavioral_3"
+    assert model.required_factors == ["mkt_rf", "fin", "pead"]
+
+    index = np.arange(48, dtype=np.float64)
+    factors = {
+        "mkt_rf": np.sin(index * 0.13) * 0.03,
+        "fin": np.cos(index * 0.23) * 0.02,
+        "pead": np.sin(index * 0.37 + 0.2) * 0.025,
+    }
+    excess = 0.001 + 1.1 * factors["mkt_rf"] - 0.35 * factors["fin"] + 0.6 * factors["pead"]
+    fit = model.fit(excess, factors)
+    assert fit["model"] == "dhs_behavioral_3"
+    assert fit["alpha"] == pytest.approx(0.001, abs=1e-11)
+    assert fit["exposures"] == pytest.approx({"mkt_rf": 1.1, "fin": -0.35, "pead": 0.6}, abs=1e-10)
 
 
 def test_pastor_stambaugh_models_use_distinct_liquidity_series():

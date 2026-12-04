@@ -20,9 +20,10 @@ price/volume series or panels.
 | `pastor_stambaugh_4` | `mkt`, `smb`, `hml`, `liq_ps` | [Pástor and Stambaugh (2003)](https://doi.org/10.1086/374184) |
 | `pastor_stambaugh_traded_4` | `mkt`, `smb`, `hml`, `liq_ps_traded` | [Authors' data library](https://faculty.chicagobooth.edu/lubos-pastor/data) |
 | `stambaugh_yuan_4` | `mkt`, `smb`, `mgmt`, `perf` | [Stambaugh and Yuan (2017)](https://papers.ssrn.com/abstract=2626701) |
+| `dhs_behavioral_3` | `mkt_rf`, `fin`, `pead` | [Daniel, Hirshleifer, and Sun (2020)](https://doi.org/10.1093/rfs/hhz069) |
 | `fung_hsieh_7` | `snprf`, `scmlc`, `bd10ret`, `baamtsy`, `ptfsbd`, `ptfsfx`, `ptfscom` | [David Hsieh's Hedge Fund Data Library](https://people.duke.edu/~dah7/HFRFData.htm) |
 
-Short aliases include `ff3`, `carhart4`, `ff5`, `ff6`, `q4`, `q5`, `ch3`, `ch4`, `ps4`, `ps4_traded`, `sy4`, and `fh7`.
+Short aliases include `ff3`, `carhart4`, `ff5`, `ff6`, `q4`, `q5`, `ch3`, `ch4`, `ps4`, `ps4_traded`, `sy4`, `dhs_bf3`, and `fh7`.
 `available_factor_models()` lists stable IDs; `factor_model_catalog()` returns
 the factor order, model description, excess-return contract, and source URL.
 For CH3/CH4, Finkit currently supplies the canonical specification and OLS fit

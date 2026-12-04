@@ -39,6 +39,7 @@ pub const FACTOR_MODEL_NAMES: &[&str] = &[
     "pastor_stambaugh_4",
     "pastor_stambaugh_traded_4",
     "stambaugh_yuan_4",
+    "dhs_behavioral_3",
     "fung_hsieh_7",
 ];
 
@@ -130,6 +131,14 @@ const SY4: FactorModelSpec = FactorModelSpec {
     dependent_returns_are_excess: true,
 };
 
+const DHS_BF3: FactorModelSpec = FactorModelSpec {
+    id: "dhs_behavioral_3",
+    name: "Daniel-Hirshleifer-Sun Behavioral Three-Factor Model",
+    factors: &["mkt_rf", "fin", "pead"],
+    source: "https://doi.org/10.1093/rfs/hhz069",
+    dependent_returns_are_excess: true,
+};
+
 const FH7: FactorModelSpec = FactorModelSpec {
     id: "fung_hsieh_7",
     name: "Fung-Hsieh Seven-Factor Hedge Fund Model",
@@ -141,7 +150,7 @@ const FH7: FactorModelSpec = FactorModelSpec {
 };
 
 const SPECS: &[FactorModelSpec] = &[
-    FF3, CARHART4, FF5, FF6, Q4, Q5, CH3, CH4, PS4, PS4_TRADED, SY4, FH7,
+    FF3, CARHART4, FF5, FF6, Q4, Q5, CH3, CH4, PS4, PS4_TRADED, SY4, DHS_BF3, FH7,
 ];
 
 /// Errors raised while resolving or fitting a canonical factor model.
@@ -231,6 +240,7 @@ pub fn factor_model_spec(name: &str) -> Result<&'static FactorModelSpec, FactorM
         "ps4" | "pastor_stambaugh_4" | "pastor_stambaugh_liquidity" => "pastor_stambaugh_4",
         "ps4_traded" | "pastor_stambaugh_traded_4" => "pastor_stambaugh_traded_4",
         "sy4" | "stambaugh_yuan_4" | "mispricing_four_factor" => "stambaugh_yuan_4",
+        "dhs_bf3" | "dhs_behavioral_3" | "daniel_hirshleifer_sun_3" => "dhs_behavioral_3",
         "fh7" | "fung_hsieh_7" | "fung_hsieh_seven_factor" => "fung_hsieh_7",
         _ => return Err(FactorModelError::UnknownModel(name.to_string())),
     };
@@ -379,6 +389,14 @@ mod tests {
         assert_eq!(
             factor_model_spec("CH4").unwrap().factors,
             &["mkt", "smb", "vmg", "pmo"]
+        );
+    }
+
+    #[test]
+    fn resolves_dhs_behavioral_factor_columns() {
+        assert_eq!(
+            factor_model_spec("dhs_bf3").unwrap().factors,
+            &["mkt_rf", "fin", "pead"]
         );
     }
 
