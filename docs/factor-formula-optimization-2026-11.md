@@ -285,3 +285,7 @@ WAD@1M 将 AVX2 启用阈值从 500K 提至 1.1M，使 1M 改用标量路径。�
 ## HMA period-20 fixed-state candidate (2026-12-04)
 
 A fixed-size HMA fast path passed parity but did not beat the existing implementation in 40 alternating Windows pairs; it was reverted. See the [paired report](reports/talib-hma-period20-fixed-state-rejected-windows-paired-40-2026-12-04.md).
+
+## RVI short-input finite-kernel route (2026-12-04)
+
+The finite rolling-variance path now handles short RVI inputs too; 40 alternating Windows pairs improved RVI@1K by a 19.87% paired median and passed parity 40/40. The 100K/1M path is unchanged. See the [paired report](reports/talib-rvi-short-finite-kernel-paired-40-windows-2026-12-04.md). Linux installed-wheel confirmation is still required.

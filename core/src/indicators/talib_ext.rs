@@ -2189,107 +2189,13 @@ pub fn rvi_profile(input: &[f64], p: usize, std_p: usize) -> Result<Array1<f64>>
     })?;
     validate_input(input.len(), required)?;
 
-    let len = input.len();
-    if p == 14 && std_p == 10 && len >= 1_000_000 {
+    if p == 14 && std_p == 10 && input.len() >= 1_000_000 {
         return rvi_profile_finite::<14, 10>(input, p, std_p);
     }
-    if len >= 4_096 {
-        return rvi_profile_finite::<0, 0>(input, p, std_p);
-    }
-    let base = std_p - 1;
-    let first_output = base + p - 1;
-    let mut out = Vec::with_capacity(len);
-    out.resize(first_output, f64::NAN);
-    let out_spare = out.spare_capacity_mut();
-    let mut shift = input[0];
-    let mut period_total = 0.0;
-    let mut square_total = 0.0;
-    for &value in &input[..base] {
-        if !value.is_finite() {
-            return rvi_profile_reference(input, p, std_p);
-        }
-        let centered = value - shift;
-        period_total += centered;
-        square_total += centered * centered;
-    }
-    let mut trailing = 0;
-    let mut peak_square_total = square_total;
-    let mut bars_since_reseed = std_p.saturating_mul(32);
-    let mut up_total = 0.0;
-    let mut down_total = 0.0;
-    let mut today = base;
 
-    for _ in 0..p {
-        let Some(sigma) = rvi_next_sigma(
-            input,
-            today,
-            std_p,
-            &mut shift,
-            &mut period_total,
-            &mut square_total,
-            &mut trailing,
-            &mut peak_square_total,
-            &mut bars_since_reseed,
-        ) else {
-            return rvi_profile_reference(input, p, std_p);
-        };
-        let delta = input[today] - input[today - 1];
-        if delta > 0.0 {
-            up_total += sigma;
-        } else if delta < 0.0 {
-            down_total += sigma;
-        }
-        today += 1;
-    }
-
-    let mut up_rma = up_total / p as f64;
-    let mut down_rma = down_total / p as f64;
-    let denominator = up_rma + down_rma;
-    out_spare[0].write(if denominator == 0.0 {
-        50.0
-    } else {
-        100.0 * (up_rma / denominator)
-    });
-
-    let beta = (p - 1) as f64 / p as f64;
-    let alpha = 1.0 - beta;
-    for i in first_output + 1..len {
-        let Some(sigma) = rvi_next_sigma(
-            input,
-            today,
-            std_p,
-            &mut shift,
-            &mut period_total,
-            &mut square_total,
-            &mut trailing,
-            &mut peak_square_total,
-            &mut bars_since_reseed,
-        ) else {
-            return rvi_profile_reference(input, p, std_p);
-        };
-        let delta = input[today] - input[today - 1];
-        if delta > 0.0 {
-            up_rma = alpha * sigma + beta * up_rma;
-            down_rma *= beta;
-        } else if delta < 0.0 {
-            up_rma *= beta;
-            down_rma = alpha * sigma + beta * down_rma;
-        } else {
-            up_rma *= beta;
-            down_rma *= beta;
-        }
-        let denominator = up_rma + down_rma;
-        out_spare[i - first_output].write(if denominator == 0.0 {
-            50.0
-        } else {
-            100.0 * (up_rma / denominator)
-        });
-        today += 1;
-    }
-
-    // Warm-up and every post-lookback result have been initialized.
-    unsafe { out.set_len(len) };
-    Ok(Array1::from_vec(out))
+    // The finite rolling-variance kernel is also faster for short inputs; it
+    // retains the reference fallback as soon as it encounters non-finite data.
+    rvi_profile_finite::<0, 0>(input, p, std_p)
 }
 
 fn rvi_profile_finite<const P: usize, const STD_P: usize>(
@@ -2428,86 +2334,6 @@ fn rvi_profile_finite_inner<const P: usize, const STD_P: usize, const USE_FMA: b
     // Warm-up and every post-lookback result have been initialized.
     unsafe { out.set_len(len) };
     Ok(Array1::from_vec(out))
-}
-
-#[inline(always)]
-#[allow(clippy::too_many_arguments)]
-fn rvi_next_sigma(
-    input: &[f64],
-    today: usize,
-    period: usize,
-    shift: &mut f64,
-    period_total: &mut f64,
-    square_total: &mut f64,
-    trailing: &mut usize,
-    peak_square_total: &mut f64,
-    bars_since_reseed: &mut usize,
-) -> Option<f64> {
-    let current = *input.get(today)?;
-    if !current.is_finite() {
-        return None;
-    }
-    let centered = current - *shift;
-    *period_total += centered;
-    *square_total += centered * centered;
-    *peak_square_total = (*peak_square_total).max(*square_total);
-
-    let inverse_period = 1.0 / period as f64;
-    let mean = *period_total * inverse_period;
-    let mut variance = *square_total * inverse_period - mean * mean;
-    let outgoing = *input.get(*trailing)? - *shift;
-    *period_total -= outgoing;
-    *square_total -= outgoing * outgoing;
-    *trailing += 1;
-
-    *bars_since_reseed = bars_since_reseed.saturating_sub(1);
-    if variance < 1e-6 * (*peak_square_total * inverse_period) || *bars_since_reseed == 0 {
-        *bars_since_reseed = period.saturating_mul(32);
-        let window_start = today + 1 - period;
-        let window = input.get(window_start..=today)?;
-        let mut window_sum = 0.0;
-        for &value in window {
-            if !value.is_finite() {
-                return None;
-            }
-            window_sum += value;
-        }
-        *shift = window_sum * inverse_period;
-        *period_total = 0.0;
-        *square_total = 0.0;
-        for &value in window {
-            let centered = value - *shift;
-            *period_total += centered;
-            *square_total += centered * centered;
-        }
-        let mean = *period_total * inverse_period;
-        variance = *square_total * inverse_period - mean * mean;
-        if variance < 1e-6 * (*square_total * inverse_period) {
-            *shift = current;
-            *period_total = 0.0;
-            *square_total = 0.0;
-            for &value in window {
-                let centered = value - *shift;
-                *period_total += centered;
-                *square_total += centered * centered;
-            }
-            let mean = *period_total * inverse_period;
-            variance = *square_total * inverse_period - mean * mean;
-        }
-        *peak_square_total = *square_total;
-        if variance < 1e-12 * (*square_total * inverse_period) {
-            variance = 0.0;
-        }
-        let outgoing = input[window_start] - *shift;
-        *period_total -= outgoing;
-        *square_total -= outgoing * outgoing;
-        *trailing = window_start + 1;
-    }
-
-    if !variance.is_finite() || !period_total.is_finite() || !square_total.is_finite() {
-        return None;
-    }
-    Some(variance.sqrt())
 }
 
 #[inline(always)]
