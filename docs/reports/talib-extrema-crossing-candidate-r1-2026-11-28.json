@@ -1,0 +1,120 @@
+{
+  "environment": {
+    "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "numpy": "2.5.3",
+    "finkit": "0.6.0",
+    "finkit_module": "D:\\work_2026\\finkit-benchmark-20261128\\Lib\\site-packages\\finkit\\__init__.py",
+    "finkit_source_git_sha": "00c4b68b6771d649284610693645d9d9e8e7bad7",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:26)"
+  },
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "case_count": 2,
+  "observation_count": 6,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 2,
+    "observed_function_count": 2,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": true,
+    "aggregate_geomean_finkit_speedup": 1.3900950066733626,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": true,
+    "observation_count": 6,
+    "expected_observation_count": 6
+  },
+  "all_current_geomean_exceeds_speed_floor": true,
+  "all_matched_observations_faster": true,
+  "strict_slow_observations": [],
+  "geomean_finkit_speedup": 1.3900950066733626,
+  "rows": [
+    {
+      "name": "MAX",
+      "n": 1000,
+      "finkit_us": 1.3565,
+      "talib_us": 1.894,
+      "finkit_speedup_x": 1.3962403243641723,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MIN",
+      "n": 1000,
+      "finkit_us": 1.248,
+      "talib_us": 1.7905,
+      "finkit_speedup_x": 1.4346955128205128,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MAX",
+      "n": 100000,
+      "finkit_us": 45.6325,
+      "talib_us": 67.751,
+      "finkit_speedup_x": 1.484709362844464,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MIN",
+      "n": 100000,
+      "finkit_us": 45.9825,
+      "talib_us": 68.436,
+      "finkit_speedup_x": 1.4883053335508074,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "MAX",
+      "n": 1000000,
+      "finkit_us": 1195.3666666666668,
+      "talib_us": 1512.475,
+      "finkit_speedup_x": 1.2652812247288139,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 12
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "finkit_us": 1224.66875,
+      "talib_us": 1577.775,
+      "finkit_speedup_x": 1.2883279662357678,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 16
+    }
+  ]
+}

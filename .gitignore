@@ -144,6 +144,10 @@ scripts/archive/
 # Build output artifacts (packaging)
 packaging/usage/dotnet/tests/obj/
 
+# Codex build and benchmark scratch artifacts (local only)
+/.codex-dist/
+ffi/.codex-dist/
+
 # Abandoned AI-tool local state (mirrors existing .agentvault/ / .aza/ ignores)
 .trae/
 .forge/

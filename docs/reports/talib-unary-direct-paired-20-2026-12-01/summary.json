@@ -1,0 +1,150 @@
+{
+  "family": "release-core",
+  "rounds": 20,
+  "names": [
+    "MIDPOINT14",
+    "RSI14"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 2.6472499999999997,
+      "candidate_median_us": 2.5135,
+      "candidate_latency_reduction": 0.007386709083689047,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8657152011590326,
+      "kind": "formula",
+      "name": "RSI14"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 17.8425,
+      "candidate_median_us": 17.79325,
+      "candidate_latency_reduction": 0.004126562880629958,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1004828013405068,
+      "kind": "formula",
+      "name": "RSI14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 171.3655829326923,
+      "candidate_median_us": 172.3052657480315,
+      "candidate_latency_reduction": -0.0036589956831201143,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1390573873725418,
+      "kind": "formula",
+      "name": "RSI14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 2125.9727272727273,
+      "candidate_median_us": 2101.1892045454542,
+      "candidate_latency_reduction": 0.002114361302023582,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1147199733718276,
+      "kind": "formula",
+      "name": "RSI14"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 1.8075,
+      "candidate_median_us": 1.79975,
+      "candidate_latency_reduction": 0.003155949765237198,
+      "candidate_faster_rounds": 13,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8427828681390463,
+      "kind": "indicator",
+      "name": "MIDPOINT14"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 10.64275,
+      "candidate_median_us": 10.5835,
+      "candidate_latency_reduction": 0.0027578808935544985,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1712514644035714,
+      "kind": "indicator",
+      "name": "MIDPOINT14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 101.991,
+      "candidate_median_us": 101.581,
+      "candidate_latency_reduction": -0.00018911335822480169,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.2360206824567193,
+      "kind": "indicator",
+      "name": "MIDPOINT14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1932.3590909090908,
+      "candidate_median_us": 1953.2045454545455,
+      "candidate_latency_reduction": -0.005414746112057167,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1955534994863601,
+      "kind": "indicator",
+      "name": "MIDPOINT14"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 2.41075,
+      "candidate_median_us": 2.3970000000000002,
+      "candidate_latency_reduction": 0.005192969589806362,
+      "candidate_faster_rounds": 15,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9027155314195385,
+      "kind": "indicator",
+      "name": "RSI14"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 17.92425,
+      "candidate_median_us": 17.769,
+      "candidate_latency_reduction": 0.010432483631349632,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1123053618123704,
+      "kind": "indicator",
+      "name": "RSI14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 173.7409448818898,
+      "candidate_median_us": 172.3307331730769,
+      "candidate_latency_reduction": 0.004882274155575683,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1419761369340846,
+      "kind": "indicator",
+      "name": "RSI14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 2113.5409090909093,
+      "candidate_median_us": 2120.4045454545453,
+      "candidate_latency_reduction": -0.014107330329568901,
+      "candidate_faster_rounds": 7,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1050923967916466,
+      "kind": "indicator",
+      "name": "RSI14"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "CVI"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "CVI",
+      "n": 1000,
+      "baseline_median_us": 3.0755999999999997,
+      "candidate_median_us": 3.11758,
+      "candidate_latency_reduction": -0.01613414906490407,
+      "candidate_faster_rounds": 9,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.6533574038659538
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "baseline_median_us": 124.37231561859194,
+      "candidate_median_us": 125.82149201669237,
+      "candidate_latency_reduction": -0.0024651377133358965,
+      "candidate_faster_rounds": 7,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.3508670420892086
+    },
+    {
+      "name": "CVI",
+      "n": 1000000,
+      "baseline_median_us": 5483.692166666666,
+      "candidate_median_us": 1582.3422142857144,
+      "candidate_latency_reduction": 0.7101700108352486,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1350728766061837
+    }
+  ]
+}

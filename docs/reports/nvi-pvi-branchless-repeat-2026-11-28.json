@@ -1,0 +1,70 @@
+{
+  "benchmark": "NVI/PVI branchless finite-input fast path versus cached-previous baseline; alternating public API processes",
+  "date": "2026-11-28",
+  "paired_rounds": 4,
+  "observations": 16,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "candidate": "For len >= 65,536, scan all close/volume inputs for exceptional values, then compute updates with bit-mask selection.",
+  "decision": "rejected: finite-value preflight and branchless recurrence were substantially slower than the cached-previous baseline; keep the baseline implementation.",
+  "metrics": [
+    {
+      "name": "NVI",
+      "n": 100000,
+      "paired_rounds": 4,
+      "baseline_finkit_median_us": 78.758,
+      "candidate_finkit_median_us": 369.776,
+      "candidate_over_baseline_latency_x": 4.695,
+      "talib_median_us": 69.253,
+      "baseline_faster_than_talib_rounds": 0,
+      "candidate_faster_than_talib_rounds": 0,
+      "candidate_parity_passes": 4
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "paired_rounds": 4,
+      "baseline_finkit_median_us": 1364.655,
+      "candidate_finkit_median_us": 4097.125,
+      "candidate_over_baseline_latency_x": 3.002,
+      "talib_median_us": 1315.075,
+      "baseline_faster_than_talib_rounds": 0,
+      "candidate_faster_than_talib_rounds": 0,
+      "candidate_parity_passes": 4
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "paired_rounds": 4,
+      "baseline_finkit_median_us": 84.853,
+      "candidate_finkit_median_us": 368.029,
+      "candidate_over_baseline_latency_x": 4.337,
+      "talib_median_us": 85.943,
+      "baseline_faster_than_talib_rounds": 4,
+      "candidate_faster_than_talib_rounds": 0,
+      "candidate_parity_passes": 4
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "paired_rounds": 4,
+      "baseline_finkit_median_us": 1446.655,
+      "candidate_finkit_median_us": 4074.607,
+      "candidate_over_baseline_latency_x": 2.817,
+      "talib_median_us": 1460.633,
+      "baseline_faster_than_talib_rounds": 3,
+      "candidate_faster_than_talib_rounds": 0,
+      "candidate_parity_passes": 4
+    }
+  ],
+  "raw_reports": [
+    "docs/reports/nvi-pvi-branchless-baseline-r1-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-baseline-r2-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-baseline-r3-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-baseline-r4-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-candidate-r1-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-candidate-r2-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-candidate-r3-2026-11-28.json",
+    "docs/reports/nvi-pvi-branchless-candidate-r4-2026-11-28.json"
+  ]
+}

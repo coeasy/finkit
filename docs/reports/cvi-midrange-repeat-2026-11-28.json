@@ -1,0 +1,239 @@
+{
+  "date": "2026-11-28",
+  "benchmark": "CVI 500K fusion threshold candidate vs 16K baseline",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "runs_per_path": 5,
+  "parity_failures": 0,
+  "summary": [
+    {
+      "path": "candidate",
+      "n": 100000,
+      "median_finkit_us": 425.275,
+      "median_talib_us": 387.99,
+      "median_speedup_x": 0.938736824153696
+    },
+    {
+      "path": "baseline",
+      "n": 100000,
+      "median_finkit_us": 435.7390243902439,
+      "median_talib_us": 401.9086956521739,
+      "median_speedup_x": 0.9322627367710545
+    },
+    {
+      "path": "candidate",
+      "n": 1000000,
+      "median_finkit_us": 4595.4,
+      "median_talib_us": 5244.875,
+      "median_speedup_x": 1.1436210806332041
+    },
+    {
+      "path": "baseline",
+      "n": 1000000,
+      "median_finkit_us": 4514.525,
+      "median_talib_us": 5221.025,
+      "median_speedup_x": 1.1598641750432888
+    }
+  ],
+  "observations": [
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 425.275,
+      "talib_us": 403.8,
+      "speedup_x": 0.9495032625947917,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 1,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4595.4,
+      "talib_us": 5266.15,
+      "speedup_x": 1.1459611785698742,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 702.4695652173914,
+      "talib_us": 401.9086956521739,
+      "speedup_x": 0.5721368092691621,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 1,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4514.525,
+      "talib_us": 5197.1,
+      "speedup_x": 1.1511953084765287,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 428.7316666666667,
+      "talib_us": 387.19166666666666,
+      "speedup_x": 0.9031095595924412,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 2,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4686.45,
+      "talib_us": 5230.5,
+      "speedup_x": 1.116090004160932,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 694.3173913043478,
+      "talib_us": 409.88260869565215,
+      "speedup_x": 0.5903389628850356,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 2,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4677.625,
+      "talib_us": 5636.8,
+      "speedup_x": 1.2050559846075732,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 416.185,
+      "talib_us": 387.99,
+      "speedup_x": 0.9322536852601607,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 3,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4636.9,
+      "talib_us": 5196.225,
+      "speedup_x": 1.1206247708598418,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 265.2190476190476,
+      "talib_us": 394.2595238095238,
+      "speedup_x": 1.4865430192473426,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 3,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4508.725,
+      "talib_us": 5312.675,
+      "speedup_x": 1.1783098326023431,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 412.0459459459459,
+      "talib_us": 386.80270270270273,
+      "speedup_x": 0.938736824153696,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 4,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4582.625,
+      "talib_us": 6752.55,
+      "speedup_x": 1.4735113608466763,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 435.7390243902439,
+      "talib_us": 518.5926829268293,
+      "speedup_x": 1.1901451416992719,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 4,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4446.9,
+      "talib_us": 5157.8,
+      "speedup_x": 1.1598641750432888,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 428.525,
+      "talib_us": 409.5,
+      "speedup_x": 0.9556035237150692,
+      "parity": true
+    },
+    {
+      "path": "candidate",
+      "run": 5,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4586.2,
+      "talib_us": 5244.875,
+      "speedup_x": 1.1436210806332041,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "CVI",
+      "n": 100000,
+      "finkit_us": 418.31176470588235,
+      "talib_us": 389.9764705882353,
+      "speedup_x": 0.9322627367710545,
+      "parity": true
+    },
+    {
+      "path": "baseline",
+      "run": 5,
+      "name": "CVI",
+      "n": 1000000,
+      "finkit_us": 4630.575,
+      "talib_us": 5221.025,
+      "speedup_x": 1.1275111622206746,
+      "parity": true
+    }
+  ]
+}

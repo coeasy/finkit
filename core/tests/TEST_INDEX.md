@@ -130,8 +130,9 @@ allowlist 型条目要双向断言（stale + undeclared），否则清理后的�
 
 ### 因子库 / 多周期 (Factor Library & Multi-period)
 
+- `alpha360_reference.rs` - Alpha360 静态参考序列与因子计算一致性
 - `alpha158_parity.rs` - Alpha158 因子库一致性
-- `worldquant101_library.rs` - WorldQuant 101 因子库
+- `gtja_alpha191_library.rs` - GTJA Alpha191 公式目录与完整面板执行覆盖
 - `multi_period_resonance_smoke.rs` - 多周期共振冒烟
 - `rolling_volatility_consistency.rs` - 滚动波动率一致性
 

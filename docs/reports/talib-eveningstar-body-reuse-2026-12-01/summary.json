@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "CDLEVENINGSTAR"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 1000,
+      "baseline_median_us": 2.5016950000000002,
+      "candidate_median_us": 2.0486925,
+      "candidate_latency_reduction": 0.18112580662710076,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9536081193452687
+    },
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 100000,
+      "baseline_median_us": 215.22863008130082,
+      "candidate_median_us": 163.25301271405112,
+      "candidate_latency_reduction": 0.2394814458927857,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0205976562937853
+    },
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 1000000,
+      "baseline_median_us": 2310.179881818182,
+      "candidate_median_us": 2223.8250166666667,
+      "candidate_latency_reduction": 0.03143509174769804,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.7392915379392437
+    }
+  ]
+}

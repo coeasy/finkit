@@ -1,0 +1,57 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "CDLRISEFALL3METHODS"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 3.469375,
+      "candidate_median_us": 3.442145,
+      "candidate_latency_reduction": 0.008646871074022677,
+      "candidate_faster_rounds": 26,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8626207700578368,
+      "name": "CDLRISEFALL3METHODS"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 31.490575,
+      "candidate_median_us": 31.453135000000003,
+      "candidate_latency_reduction": -0.0004133100929922251,
+      "candidate_faster_rounds": 20,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8629617944736725,
+      "name": "CDLRISEFALL3METHODS"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 321.097982809814,
+      "candidate_median_us": 318.2150986355417,
+      "candidate_latency_reduction": 0.007337967459846828,
+      "candidate_faster_rounds": 25,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8614942404276076,
+      "name": "CDLRISEFALL3METHODS"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 3443.6963571428573,
+      "candidate_median_us": 3392.876714285714,
+      "candidate_latency_reduction": 0.01054985162202915,
+      "candidate_faster_rounds": 23,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8072777626690977,
+      "name": "CDLRISEFALL3METHODS"
+    }
+  ]
+}

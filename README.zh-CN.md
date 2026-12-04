@@ -8,7 +8,7 @@ Finkit 以 Rust 作为统一计算内核，把技术指标、公式、因子 DAG
 
 [English README](README.md) · [产品说明](docs/product-overview-zh.md) · [竞品对比与超越路线](docs/competitive-positioning-zh.md) · [宣传文稿](docs/promotion-zh.md) · [品牌与媒体素材](docs/media-kit-zh.md) · [完整文档](docs/README.md)
 
-当前正式发布版本：**v0.1.15**。PR #29 中的 Unified Runtime / Factor Research 扩展属于下一版本候选能力，只有同一 SHA 全部门禁通过后才进入发布判断。
+当前发布版本：**v0.7.0**。Rust crate 与 Python 包均以 `qx-finkit` 名称提供；详细功能与安装说明见版本化文档。
 
 ## Finkit 帮你解决什么
 
@@ -94,10 +94,10 @@ MarketFrame / typed inputs
 
 ## 快速开始
 
-Python 的 v0.1.15 权威二进制发行渠道是 GitHub Release。下载对应平台 wheel 后：
+Python 的 v0.7.0 二进制发行渠道是 GitHub Release。下载对应平台 wheel 后：
 
 ```bash
-python -m pip install ./finkit-0.1.15-<platform>.whl
+python -m pip install ./finkit-0.7.0-<platform>.whl
 ```
 
 ```python
@@ -117,7 +117,7 @@ Rust 可直接使用发布 tag：
 
 ```toml
 [dependencies]
-finkit = { git = "https://github.com/coeasy/finkit", tag = "v0.1.15" }
+finkit = { git = "https://github.com/coeasy/finkit", tag = "v0.7.0" }
 ```
 
 ## 正确性与性能原则

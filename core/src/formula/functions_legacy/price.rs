@@ -76,8 +76,8 @@ pub(crate) fn fn_heikin_ashi_close(
     let l = args[2].as_slice().unwrap();
     let c = args[3].as_slice().unwrap();
     let data_len = ctx.data_len;
-    match crate::indicators::heikin_ashi(o, h, l, c) {
-        Ok(r) => Ok(r.ha_close),
+    match crate::indicators::price_transform::avgprice(o, h, l, c) {
+        Ok(result) => Ok(result),
         Err(_) => Ok(nan_vec(data_len)),
     }
 }

@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "SUPERTREND"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 3.4061649999999997,
+      "candidate_median_us": 3.345815,
+      "candidate_latency_reduction": 0.01689185709337182,
+      "candidate_faster_rounds": 29,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.7063551060049496,
+      "name": "SUPERTREND"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 243.96694615042279,
+      "candidate_median_us": 241.24715778967038,
+      "candidate_latency_reduction": 0.010308183799905057,
+      "candidate_faster_rounds": 27,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.7963341678637053,
+      "name": "SUPERTREND"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 3073.85685,
+      "candidate_median_us": 3049.37305,
+      "candidate_latency_reduction": 0.006811422573991199,
+      "candidate_faster_rounds": 24,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.7637692962764063,
+      "name": "SUPERTREND"
+    }
+  ]
+}

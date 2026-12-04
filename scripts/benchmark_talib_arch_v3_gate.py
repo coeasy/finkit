@@ -95,7 +95,10 @@ def main() -> int:
         summary = benchmark.run(
             SimpleNamespace(
                 sizes=args.sizes,
+                only=None,
+                output_dir=Path("dist/bench"),
                 gate=False,
+                require_each_faster=False,
                 max_indicator_geomean=math.inf,
                 max_formula_geomean=math.inf,
             )

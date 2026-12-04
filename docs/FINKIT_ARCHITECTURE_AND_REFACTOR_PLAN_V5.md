@@ -254,7 +254,7 @@ Formula 源串 / Factor 声明 / Streaming 更新 / Research 请求
 - **契约与门禁**：`test_index_contract`、`indicator_api_surface`、`unified_operation_seam`、`factor_graph_contract`、`serde_roundtrip_tests`。
 - **兼容方言**：`dzh_compat`、`tdx_compat`、`ths_compat`、`fox_compat`、`em_compat`、`pine_corpus_runner`。
 - **性能/内存**：`performance_regression`、`memory_regression`、`long_run_stability`。
-- **公开金标库**：`alpha158_parity`、`worldquant101_library`、`talib_coverage_matrix`。
+- **公开金标库**：`alpha158_parity`、`talib_coverage_matrix`。
 
 **内务门禁**（22 个 `scripts/check_*.py` + `check_rustdoc.sh`）`[实测]`，本次抽验结果：
 

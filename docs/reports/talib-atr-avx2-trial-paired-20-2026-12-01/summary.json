@@ -1,0 +1,82 @@
+{
+  "family": "release-core",
+  "rounds": 20,
+  "names": [
+    "ATR14"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.77725,
+      "candidate_median_us": 1.6564999999999999,
+      "candidate_latency_reduction": 0.06536000656500474,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 3.521542317552307,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 95.81469155844155,
+      "candidate_median_us": 86.15535714285714,
+      "candidate_latency_reduction": 0.0957316616341446,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 6.503534034709017,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1871.0375,
+      "candidate_median_us": 1579.2666666666667,
+      "candidate_latency_reduction": 0.1450539716657508,
+      "candidate_faster_rounds": 16,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 3.836944770121951,
+      "kind": "formula",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 1.88675,
+      "candidate_median_us": 1.7835,
+      "candidate_latency_reduction": 0.05466658123676282,
+      "candidate_faster_rounds": 18,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 3.3588943994178564,
+      "kind": "indicator",
+      "name": "ATR14"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 97.99166666666667,
+      "candidate_median_us": 87.62142857142857,
+      "candidate_latency_reduction": 0.09506173666820494,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 5.359046573894304,
+      "kind": "indicator",
+      "name": "ATR14"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1681.8125,
+      "candidate_median_us": 1517.3874999999998,
+      "candidate_latency_reduction": 0.08835156755393597,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 3.976491485539857,
+      "kind": "indicator",
+      "name": "ATR14"
+    }
+  ]
+}

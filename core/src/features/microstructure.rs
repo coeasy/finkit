@@ -116,11 +116,101 @@ pub fn roll_spread(close: &[f64], window: usize) -> Array1<f64> {
         return out;
     }
 
+    // Keep the stable centered-moment implementation for gaps and infinities.
+    // The common finite market-data path uses a removable online covariance,
+    // reducing the rolling estimator from O(n * window) to O(n).
+    if close.iter().any(|value| !value.is_finite()) {
+        return roll_spread_general(close, window, out);
+    }
+
     let mut delta = Array1::from_elem(len, f64::NAN);
     for i in 1..len {
         delta[i] = close[i] - close[i - 1];
     }
+    if delta.iter().skip(1).any(|value| !value.is_finite()) {
+        return roll_spread_general(close, window, out);
+    }
 
+    let mut covariance = RollingCovariance::default();
+    // The first window includes delta[0], which has no preceding close; leave
+    // that estimate missing and begin with the first fully observed pair set.
+    out[window - 1] = f64::NAN;
+    for index in 2..window {
+        covariance.push(delta[index], delta[index - 1]);
+    }
+
+    for index in window..len {
+        // At the first full finite window, append its last pair. Later windows
+        // drop their first pair before appending the new close-to-close pair.
+        if index > window {
+            let expired = index - window + 1;
+            covariance.remove(delta[expired], delta[expired - 1]);
+        }
+        covariance.push(delta[index], delta[index - 1]);
+        out[index] = roll_spread_from_covariance(covariance.population_covariance());
+    }
+    out
+}
+
+#[derive(Default)]
+struct RollingCovariance {
+    count: usize,
+    mean_x: f64,
+    mean_y: f64,
+    centered_product: f64,
+}
+
+impl RollingCovariance {
+    #[inline]
+    fn push(&mut self, x: f64, y: f64) {
+        self.count += 1;
+        let dx = x - self.mean_x;
+        let dy = y - self.mean_y;
+        self.mean_x += dx / self.count as f64;
+        self.mean_y += dy / self.count as f64;
+        self.centered_product += dx * (y - self.mean_y);
+    }
+
+    #[inline]
+    fn remove(&mut self, x: f64, y: f64) {
+        if self.count <= 1 {
+            *self = Self::default();
+            return;
+        }
+        let old_count = self.count;
+        let next_count = old_count - 1;
+        let next_mean_x = (old_count as f64 * self.mean_x - x) / next_count as f64;
+        let next_mean_y = (old_count as f64 * self.mean_y - y) / next_count as f64;
+        self.centered_product -= (x - self.mean_x) * (y - next_mean_y);
+        self.mean_x = next_mean_x;
+        self.mean_y = next_mean_y;
+        self.count = next_count;
+    }
+
+    #[inline]
+    fn population_covariance(&self) -> f64 {
+        self.centered_product / self.count as f64
+    }
+}
+
+#[inline]
+fn roll_spread_from_covariance(covariance: f64) -> f64 {
+    if !covariance.is_finite() {
+        return f64::NAN;
+    }
+    if covariance < 0.0 {
+        2.0 * (-covariance).sqrt()
+    } else {
+        0.0
+    }
+}
+
+fn roll_spread_general(close: &[f64], window: usize, mut out: Array1<f64>) -> Array1<f64> {
+    let len = close.len();
+    let mut delta = Array1::from_elem(len, f64::NAN);
+    for i in 1..len {
+        delta[i] = close[i] - close[i - 1];
+    }
     for i in (window - 1)..len {
         let start = i + 1 - window;
         let mut mean_curr = 0.0;
@@ -131,21 +221,90 @@ pub fn roll_spread(close: &[f64], window: usize) -> Array1<f64> {
             mean_prev += delta[j - 1];
             count += 1.0;
         }
-        if count < 1.0 {
-            continue;
-        }
         mean_curr /= count;
         mean_prev /= count;
-
-        let mut cov = 0.0;
+        let mut covariance = 0.0;
         for j in (start + 1)..=i {
-            cov += (delta[j] - mean_curr) * (delta[j - 1] - mean_prev);
+            covariance += (delta[j] - mean_curr) * (delta[j - 1] - mean_prev);
         }
-        cov /= count;
-
-        out[i] = if cov < 0.0 { 2.0 * (-cov).sqrt() } else { 0.0 };
+        out[i] = roll_spread_from_covariance(covariance / count);
     }
     out
+}
+
+/// Corwin–Schultz high-low bid–ask spread estimate averaged over `window`
+/// adjacent daily estimates.
+///
+/// Each daily estimate uses the current and previous bar. The first output is
+/// therefore at index `window`, after `window` daily estimates are available.
+/// Invalid or non-positive high/low observations invalidate any window that
+/// contains them.
+pub fn corwin_schultz_spread(high: &[f64], low: &[f64], window: usize) -> Array1<f64> {
+    assert_eq!(high.len(), low.len());
+    let len = high.len();
+    let mut out = Array1::from_elem(len, f64::NAN);
+    if window == 0 || len <= window {
+        return out;
+    }
+
+    let mut daily = vec![f64::NAN; len];
+    for index in 1..len {
+        daily[index] =
+            corwin_schultz_daily(high[index], low[index], high[index - 1], low[index - 1]);
+    }
+
+    let mut sum = 0.0;
+    let mut valid = 0usize;
+    for index in 0..len {
+        if daily[index].is_finite() {
+            sum += daily[index];
+            valid += 1;
+        }
+        if index >= window {
+            let expired = daily[index - window];
+            if expired.is_finite() {
+                sum -= expired;
+                valid -= 1;
+            }
+        }
+        if index >= window && valid == window {
+            out[index] = sum / window as f64;
+        }
+    }
+    out
+}
+
+#[inline]
+fn corwin_schultz_daily(high: f64, low: f64, previous_high: f64, previous_low: f64) -> f64 {
+    if !high.is_finite()
+        || !low.is_finite()
+        || !previous_high.is_finite()
+        || !previous_low.is_finite()
+        || high <= 0.0
+        || low <= 0.0
+        || previous_high <= 0.0
+        || previous_low <= 0.0
+    {
+        return f64::NAN;
+    }
+    let high_low = high.ln() - low.ln();
+    let previous_high_low = previous_high.ln() - previous_low.ln();
+    let beta = high_low * high_low + previous_high_low * previous_high_low;
+    let combined_range = high.max(previous_high).ln() - low.min(previous_low).ln();
+    let gamma = combined_range * combined_range;
+    let denominator = 3.0 - 2.0 * 2.0_f64.sqrt();
+    let alpha = ((2.0 * beta).sqrt() - beta.sqrt()) / denominator - (gamma / denominator).sqrt();
+    let spread = if alpha > 0.0 {
+        let exponential = alpha.exp();
+        2.0 * (exponential - 1.0) / (exponential + 1.0)
+    } else {
+        0.0
+    };
+    if spread.is_finite() {
+        spread
+    } else {
+        f64::NAN
+    }
 }
 
 fn rolling_mean(data: &[f64], window: usize) -> Array1<f64> {
@@ -393,7 +552,7 @@ mod tests {
             .map(|i| 100.0 + if i % 2 == 0 { 1.0 } else { -1.0 })
             .collect();
         let result = roll_spread(&close, 10);
-        assert!(result[29] > 0.0);
+        assert!(result[29] > 0.0, "spread={}", result[29]);
     }
 
     #[test]
@@ -401,6 +560,52 @@ mod tests {
         let close: Vec<f64> = (0..50).map(|i| 100.0 + (i as f64 * 0.7).sin()).collect();
         let result = roll_spread(&close, 20);
         assert!(result[49] >= 0.0);
+    }
+
+    #[test]
+    fn roll_spread_linear_path_matches_centered_reference() {
+        let close = (0..257)
+            .map(|index| {
+                100.0 + (index as f64 * 0.73).sin() * 1.7 + (index as f64 * 0.11).cos() * 0.4
+            })
+            .collect::<Vec<_>>();
+        let fast = roll_spread(&close, 21);
+        let reference = roll_spread_general(&close, 21, Array1::from_elem(close.len(), f64::NAN));
+        for (index, (&actual, &expected)) in fast.iter().zip(reference.iter()).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert!(
+                    (actual - expected).abs() <= 1e-10 * expected.abs().max(1.0),
+                    "index={index}, actual={actual}, expected={expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn roll_spread_non_finite_input_uses_gap_semantics() {
+        let close = [100.0, 101.0, 100.0, f64::NAN, 99.0, 100.0, 99.0, 100.0];
+        let values = roll_spread(&close, 3);
+        assert!(values[2].is_nan());
+        assert!(values[3].is_nan());
+        assert!(values[4].is_nan());
+        assert!(values[5].is_nan());
+        assert!(values[6].is_nan());
+        assert!(values[7].is_finite());
+    }
+
+    #[test]
+    fn corwin_schultz_spread_has_documented_warmup_and_range() {
+        let high = [101.0; 8];
+        let low = [99.0; 8];
+        let values = corwin_schultz_spread(&high, &low, 3);
+        assert!(values.iter().take(3).all(|value| value.is_nan()));
+        assert!(values
+            .iter()
+            .skip(3)
+            .all(|value| value.is_finite() && *value >= 0.0));
+        assert!(values[3] < 1.0);
     }
 
     #[test]

@@ -2,6 +2,122 @@
 
 use super::prelude::*;
 
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+const PARALLEL_KERNEL_THRESHOLD: usize = 1_000_000;
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+const PARALLEL_KERNEL_CHUNK: usize = 524_288;
+
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[inline]
+fn parallel_kernel_pool() -> Option<&'static rayon::ThreadPool> {
+    static PARALLEL_KERNEL_POOL: std::sync::OnceLock<Option<rayon::ThreadPool>> =
+        std::sync::OnceLock::new();
+    PARALLEL_KERNEL_POOL
+        .get_or_init(|| {
+            let available = std::thread::available_parallelism().map_or(1, usize::from);
+            (available > 1)
+                .then(|| rayon::ThreadPoolBuilder::new().num_threads(2).build().ok())
+                .flatten()
+        })
+        .as_ref()
+}
+
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[inline]
+fn parallel_output<F>(len: usize, output: &mut [f64], compute: F) -> bool
+where
+    F: Fn(usize, &mut [f64]) + Send + Sync,
+{
+    if len < PARALLEL_KERNEL_THRESHOLD {
+        return false;
+    }
+
+    use rayon::prelude::*;
+    let Some(pool) = parallel_kernel_pool() else {
+        return false;
+    };
+    let len = len.min(output.len());
+    pool.install(|| {
+        output[..len]
+            .par_chunks_mut(PARALLEL_KERNEL_CHUNK)
+            .enumerate()
+            .for_each(|(chunk, values)| compute(chunk * PARALLEL_KERNEL_CHUNK, values));
+    });
+    true
+}
+
+#[inline]
+pub fn simd_add(a: &[f64], b: &[f64], output: &mut [f64]) {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_add_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
+            return unsafe { binary_add_avx2(a, b, output) };
+        }
+    }
+    binary_add_scalar(a, b, output)
+}
+
+#[inline]
+pub fn simd_sub(a: &[f64], b: &[f64], output: &mut [f64]) {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_sub_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
+            return unsafe { binary_sub_avx2(a, b, output) };
+        }
+    }
+    binary_sub_scalar(a, b, output)
+}
+
+#[inline]
+pub fn simd_mult(a: &[f64], b: &[f64], output: &mut [f64]) {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_mult_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
+            return unsafe { binary_mult_avx2(a, b, output) };
+        }
+    }
+    binary_mult_scalar(a, b, output)
+}
+
+#[inline]
+pub fn simd_div(a: &[f64], b: &[f64], output: &mut [f64]) {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_div_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
+            return unsafe { binary_div_avx2(a, b, output) };
+        }
+    }
+    binary_div_scalar(a, b, output)
+}
+
 /// Public SIMD SMA dispatcher. Falls back through AVX-512 → AVX2 → scalar.
 ///
 /// On AVX-512 capable CPUs (Skylake-X / Ice Lake / Zen 4+), the initial
@@ -169,6 +285,18 @@ pub fn simd_first_non_finite(data: &[f64]) -> Option<usize> {
     first_non_finite_scalar(data)
 }
 
+/// Maximum absolute value when every input is finite; returns `None` for any
+/// NaN or infinity. Runtime-dispatched (AVX2 → scalar).
+pub fn simd_max_abs_finite(data: &[f64]) -> Option<f64> {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            return unsafe { max_abs_finite_avx2(data) };
+        }
+    }
+    max_abs_finite_scalar(data)
+}
+
 // ============================================================================
 // Order-statistic counting scan
 // ============================================================================
@@ -290,6 +418,22 @@ pub fn simd_typical_price(high: &[f64], low: &[f64], close: &[f64], result: &mut
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(
+                high.len().min(low.len()).min(close.len()),
+                result,
+                |start, values| unsafe {
+                    let end = start + values.len();
+                    typical_price_avx2(
+                        &high[start..end],
+                        &low[start..end],
+                        &close[start..end],
+                        values,
+                    )
+                },
+            ) {
+                return;
+            }
             return unsafe { typical_price_avx2(high, low, close, result) };
         }
     }
@@ -300,6 +444,13 @@ pub fn simd_median_price(high: &[f64], low: &[f64], result: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(high.len().min(low.len()), result, |start, values| unsafe {
+                let end = start + values.len();
+                median_price_avx2(&high[start..end], &low[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { median_price_avx2(high, low, result) };
         }
     }
@@ -357,11 +508,15 @@ pub fn simd_obv(close: &[f64], volume: &[f64], result: &mut [f64]) {
 }
 
 pub fn simd_ad_line(high: &[f64], low: &[f64], close: &[f64], volume: &[f64], result: &mut [f64]) {
-    // Deliberately scalar on every target. The AD line is a cumulative series,
-    // so an AVX2 `vdivpd` lane order can differ from TA-Lib's scalar contract
-    // by a few ULPs -- and unlike the other kernels there is no bit-level
-    // parity proof for the vector path, which makes a public production path
-    // that trades numerical equivalence for speed the wrong default.
+    // Vectorize only the independent per-row money-flow division. Accumulate
+    // its four results in source order so the serial prefix recurrence keeps
+    // the same rounding order as the scalar compatibility path.
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    {
+        if is_x86_feature_detected!("avx2") {
+            return unsafe { ad_line_avx2(high, low, close, volume, result) };
+        }
+    }
     ad_line_scalar(high, low, close, volume, result)
 }
 
@@ -1155,16 +1310,14 @@ pub fn simd_mom(input: &[f64], period: usize, result: &mut [f64]) {
 /// The Python binding already validates the default period before entering
 /// native code. Keeping this entry point period-free removes one branch and
 /// the generic dispatcher call from the short-input release-gate path while
-/// preserving the same SIMD/scalar fallback hierarchy as [`simd_mom`].
+/// preserving the AVX2/SSE2 fallback hierarchy as [`simd_mom`]. AVX2 was
+/// measured faster than the wider AVX-512 path for the default large-array
+/// workload on the supported Zen 4 benchmark host.
 #[cfg(feature = "std")]
 #[inline(always)]
 pub fn simd_mom10(input: &[f64], result: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
-        static AVX512: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        if *AVX512.get_or_init(|| is_x86_feature_detected!("avx512f")) {
-            return unsafe { crate::math::simd_ops_avx512::simd512_mom10_unchecked(input, result) };
-        }
         static AVX2: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         if *AVX2.get_or_init(|| is_x86_feature_detected!("avx2")) {
             return unsafe { mom10_avx2(input, result) };
@@ -1193,6 +1346,23 @@ pub fn simd_avgprice(open: &[f64], high: &[f64], low: &[f64], close: &[f64], res
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(
+                open.len().min(high.len()).min(low.len()).min(close.len()),
+                result,
+                |start, values| unsafe {
+                    let end = start + values.len();
+                    avgprice_avx2(
+                        &open[start..end],
+                        &high[start..end],
+                        &low[start..end],
+                        &close[start..end],
+                        values,
+                    )
+                },
+            ) {
+                return;
+            }
             return unsafe { avgprice_avx2(open, high, low, close, result) };
         }
     }

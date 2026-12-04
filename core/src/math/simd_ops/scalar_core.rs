@@ -2,6 +2,38 @@
 
 use super::prelude::*;
 
+#[inline]
+pub(crate) fn binary_add_scalar(a: &[f64], b: &[f64], output: &mut [f64]) {
+    for ((left, right), out) in a.iter().zip(b).zip(output) {
+        *out = left + right;
+    }
+}
+
+#[inline]
+pub(crate) fn binary_sub_scalar(a: &[f64], b: &[f64], output: &mut [f64]) {
+    for ((left, right), out) in a.iter().zip(b).zip(output) {
+        *out = left - right;
+    }
+}
+
+#[inline]
+pub(crate) fn binary_mult_scalar(a: &[f64], b: &[f64], output: &mut [f64]) {
+    for ((left, right), out) in a.iter().zip(b).zip(output) {
+        *out = left * right;
+    }
+}
+
+#[inline]
+pub(crate) fn binary_div_scalar(a: &[f64], b: &[f64], output: &mut [f64]) {
+    for ((left, right), out) in a.iter().zip(b).zip(output) {
+        *out = if *right == 0.0 {
+            f64::NAN
+        } else {
+            left / right
+        };
+    }
+}
+
 pub(crate) fn sma_scalar(input: &[f64], period: usize, output: &mut [f64]) {
     let len = input.len().min(output.len());
     if period == 0 || len < period {
@@ -191,7 +223,7 @@ pub(crate) fn typical_price_scalar(high: &[f64], low: &[f64], close: &[f64], res
 pub(crate) fn median_price_scalar(high: &[f64], low: &[f64], result: &mut [f64]) {
     let len = high.len().min(low.len()).min(result.len());
     for i in 0..len {
-        result[i] = (high[i] + low[i]) / 2.0;
+        result[i] = (high[i] + low[i]) * 0.5;
     }
 }
 
@@ -329,6 +361,17 @@ pub(crate) fn ceil_scalar(data: &[f64], result: &mut [f64]) {
 
 pub(crate) fn first_non_finite_scalar(data: &[f64]) -> Option<usize> {
     data.iter().position(|value| !value.is_finite())
+}
+
+pub(crate) fn max_abs_finite_scalar(data: &[f64]) -> Option<f64> {
+    let mut maximum = 0.0f64;
+    for &value in data {
+        if !value.is_finite() {
+            return None;
+        }
+        maximum = maximum.max(value.abs());
+    }
+    Some(maximum)
 }
 
 pub(crate) fn count_less_scalar(data: &[f64], cutoff: f64) -> usize {

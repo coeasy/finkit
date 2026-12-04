@@ -16,6 +16,8 @@ on:
       - 'scripts/optimize_python_bindings.py'
       - 'scripts/sync_bindings.py'
       - 'scripts/benchmark_talib_release_gate.py'
+      - 'scripts/run_talib_multiround_gate.py'
+      - 'scripts/summarize_talib_rounds.py'
       - 'scripts/benchmark_talib_arch_v3_gate.py'
       - 'docs/benchmark-baselines/architecture-v3-installed-wheel.json'
       - 'scripts/benchmark_talib_all_current_gate.py'
@@ -34,7 +36,9 @@ permissions:
 jobs:
   installed-wheel-gate:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    # The full 20-round sweep completes the core workload and then repeats all
+    # 603 public-overlap cases. Leave enough time for slower hosted runners.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -68,20 +72,13 @@ jobs:
         run: python scripts/test_benchmark_gate_contract.py
       - name: Installed-wheel Architecture v3 parity and speedup gate
         run: python scripts/benchmark_talib_arch_v3_gate.py
-      # Nothing ran these: they were only mentioned by documents that have since
-      # been deleted, so the 61 candlestick functions and the math/operator/
-      # statistics families they add on top of the PR-28 surface were ungated.
-      # `benchmark_talib_all_current_gate.py` imports the `..._full_current_gate`
-      # cases, so running the first covers both.
-      - name: Full public-overlap coverage gate beyond the PR-28 surface
-        run: python scripts/benchmark_talib_all_current_gate.py
+      - name: Twenty-round installed-wheel median performance gate
+        run: python scripts/run_talib_multiround_gate.py --rounds 20 --output-dir dist/bench/talib-multiround-gate
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: talib-installed-wheel-release-gate
           path: |
-            dist/bench/talib-release-gate.json
-            dist/bench/talib-release-gate.md
+            dist/bench/talib-multiround-gate/**
             dist/bench/talib-architecture-v3-gate.json
-            dist/bench/talib-all-current-gate.json
           if-no-files-found: warn

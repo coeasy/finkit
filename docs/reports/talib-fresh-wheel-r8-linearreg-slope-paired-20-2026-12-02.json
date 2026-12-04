@@ -1,0 +1,71 @@
+{
+  "gate": "public-overlap-current-wheel",
+  "rounds": 20,
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "per_round_target_us": 5000.0,
+  "max_loops": 20000,
+  "case_count": 1,
+  "expected_case_count": 1,
+  "observation_count": 3,
+  "errors": [],
+  "parity_failures": [],
+  "slow_observations": [],
+  "all_observations_faster": true,
+  "geomean_finkit_speedup": 1.1213257586460315,
+  "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+  "finkit_module": "C:\\Users\\Administrator\\.codex\\visualizations\\2026\\11\\26\\01a21736-e965-7cc1-9e45-9b4371a729ed\\finkit\\.codex-dist\\wheel-site-opt-dec02-r8\\finkit\\__init__.py",
+  "finkit_version": "0.7.0",
+  "talib_python_version": "0.8.1",
+  "talib_core_version": "0.8.1 (Sep 21 2026 16:39:26)",
+  "rows": [
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 1000,
+      "rounds": 20,
+      "finkit_us": 1.8397359735973597,
+      "talib_us": 2.4542574257425747,
+      "finkit_speedup_x": 1.3313646617799209,
+      "finkit_faster_rounds": 20,
+      "loops_min": 1515,
+      "loops_max": 1515,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 2.6874336089832696e-14,
+      "max_rel": 2.6874336089832696e-14
+    },
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 100000,
+      "rounds": 20,
+      "finkit_us": 145.79583333333332,
+      "talib_us": 150.34305555555557,
+      "finkit_speedup_x": 1.022716369334614,
+      "finkit_faster_rounds": 18,
+      "loops_min": 36,
+      "loops_max": 36,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 9.774819842434113e-14,
+      "max_rel": 9.774819842434113e-14
+    },
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 1000000,
+      "rounds": 20,
+      "finkit_us": 1826.3249999999998,
+      "talib_us": 1865.0500000000002,
+      "finkit_speedup_x": 1.0354834536797877,
+      "finkit_faster_rounds": 17,
+      "loops_min": 2,
+      "loops_max": 2,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 7.848513505770427e-13,
+      "max_rel": 7.848513505770427e-13
+    }
+  ]
+}

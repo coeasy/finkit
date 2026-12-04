@@ -41,6 +41,7 @@ def test_architecture_v3_benchmark_surface_uses_direct_ndarrays():
     single_outputs = [
         finkit.dema(close, 20),
         finkit.tema(close, 20),
+        finkit.rma(close, 20),
         finkit.kama(close, 20),
         finkit.midpoint(close, 14),
         finkit.midprice(high, low, 14),

@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "DIV"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "DIV",
+      "n": 1000,
+      "baseline_median_us": 0.8138475000000001,
+      "candidate_median_us": 0.5710575,
+      "candidate_latency_reduction": 0.2962920173439772,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.2918275093822165
+    },
+    {
+      "name": "DIV",
+      "n": 100000,
+      "baseline_median_us": 51.261210000000005,
+      "candidate_median_us": 26.855262500000002,
+      "candidate_latency_reduction": 0.47988848120370514,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.950465106487455
+    },
+    {
+      "name": "DIV",
+      "n": 1000000,
+      "baseline_median_us": 834.9386995820271,
+      "candidate_median_us": 770.5021145833333,
+      "candidate_latency_reduction": 0.05628527476130979,
+      "candidate_faster_rounds": 17,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8205955356118646
+    }
+  ]
+}

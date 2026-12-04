@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "TSF"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "TSF",
+      "n": 1000,
+      "baseline_median_us": 3.1466825,
+      "candidate_median_us": 2.106395,
+      "candidate_latency_reduction": 0.3331896605024188,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0824235119454935
+    },
+    {
+      "name": "TSF",
+      "n": 100000,
+      "baseline_median_us": 255.99954917184266,
+      "candidate_median_us": 144.3387624671916,
+      "candidate_latency_reduction": 0.43283349313489217,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.4636161678774409
+    },
+    {
+      "name": "TSF",
+      "n": 1000000,
+      "baseline_median_us": 3066.0164111111108,
+      "candidate_median_us": 1926.9321681818183,
+      "candidate_latency_reduction": 0.3712103833400596,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1993658675114633
+    }
+  ]
+}

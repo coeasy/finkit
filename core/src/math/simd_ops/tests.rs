@@ -2,6 +2,28 @@
 
 use super::prelude::*;
 
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[test]
+fn test_simd_div_large_parallel_chunks_preserve_zero_and_tail() {
+    const LEN: usize = 1_000_001;
+    const CHUNK: usize = 524_288;
+    let numerator = vec![8.0; LEN];
+    let mut denominator = vec![2.0; LEN];
+    for index in [0, CHUNK - 1, CHUNK, LEN - 1] {
+        denominator[index] = 0.0;
+    }
+    denominator[CHUNK + 1] = -0.0;
+
+    let mut output = vec![f64::NAN; LEN];
+    simd_div(&numerator, &denominator, &mut output);
+
+    for index in [0, CHUNK - 1, CHUNK, CHUNK + 1, LEN - 1] {
+        assert!(output[index].is_nan(), "output[{index}] should be NaN");
+    }
+    assert_eq!(output[1], 4.0);
+    assert_eq!(output[LEN - 2], 4.0);
+}
+
 // ============================================================================
 // Tests for P.2: SIMD temporal operators
 // ============================================================================
@@ -787,6 +809,31 @@ fn test_simd_ad_line() {
     let mut result = [0.0; 2];
     simd_ad_line(&high, &low, &close, &volume, &mut result);
     assert!((result[0] - 0.0).abs() < 1e-10);
+}
+
+#[test]
+fn test_simd_ad_line_matches_scalar_prefix_order() {
+    let high = [
+        12.0, 13.0, 14.0, 14.0, 11.0, 15.0, 18.0, 17.0, 18.0, 16.0, 16.0, 21.0, 20.0,
+    ];
+    let low = [
+        10.0, 11.0, 12.0, 14.0, 9.0, 12.0, 16.0, 15.0, 18.0, 13.0, 16.0, 19.0, 17.0,
+    ];
+    let close = [
+        11.0, 12.5, 12.5, 14.0, 10.0, 14.0, 17.0, 16.0, 18.0, 14.0, 16.0, 20.0, 19.0,
+    ];
+    let volume = [
+        100.0, 200.0, 150.0, 80.0, 300.0, 170.0, 260.0, 130.0, 90.0, 240.0, 70.0, 190.0, 110.0,
+    ];
+    let mut expected = [0.0; 13];
+    let mut actual = [0.0; 13];
+
+    ad_line_scalar(&high, &low, &close, &volume, &mut expected);
+    simd_ad_line(&high, &low, &close, &volume, &mut actual);
+
+    for (scalar, vectorized) in expected.iter().zip(actual) {
+        assert_eq!(scalar.to_bits(), vectorized.to_bits());
+    }
 }
 
 #[test]

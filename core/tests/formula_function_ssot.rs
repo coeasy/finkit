@@ -180,8 +180,7 @@ const PLAN_KERNELS: &[&str] = &[
     "RSI",
     "RSQUARE",
     "SAR",
-    // `sign(x)` as `-1`/`0`/`1`, needed by the WorldQuant alphas to re-attach
-    // the direction of a differenced series.
+    // `sign(x)` as `-1`/`0`/`1`, preserving a neutral result for zero inputs.
     "SIGN",
     "SINH",
     "SMA",

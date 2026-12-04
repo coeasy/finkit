@@ -253,6 +253,37 @@ pub fn rolling_correlation_into(
         return Ok(());
     }
 
+    if window == 1 {
+        output.fill(f64::NAN);
+        return Ok(());
+    }
+
+    // Any two non-constant pairs lie exactly on a line. Evaluating the
+    // generic shifted-sums formula at this window size can amplify rounding
+    // from large price/volume levels into different cross-sectional ranks.
+    if window == 2 {
+        output.fill(f64::NAN);
+        for today in 1..left.len() {
+            let x0 = left[today - 1];
+            let x1 = left[today];
+            let y0 = right[today - 1];
+            let y1 = right[today];
+            if !(x0.is_finite() && x1.is_finite() && y0.is_finite() && y1.is_finite()) {
+                continue;
+            }
+            let dx = x1 - x0;
+            let dy = y1 - y0;
+            if dx != 0.0 && dy != 0.0 {
+                output[today] = if dx.is_sign_positive() == dy.is_sign_positive() {
+                    1.0
+                } else {
+                    -1.0
+                };
+            }
+        }
+        return Ok(());
+    }
+
     // TA_CORREL uses shifted sums and periodically rebuilds each window. The
     // older raw-price sums drift noticeably on long histories (especially when
     // prices have a large level and small day-to-day changes). Keep the legacy
@@ -283,11 +314,25 @@ pub fn rolling_correlation_into(
         sum_right_sq += y * y;
     }
 
+    let mut left_changes = (1..window)
+        .filter(|&index| left[index] != left[index - 1])
+        .count();
+    let mut right_changes = (1..window)
+        .filter(|&index| right[index] != right[index - 1])
+        .count();
+
     output[..lookback].fill(f64::NAN);
     let mut bars_since_reseed = 32usize.saturating_mul(window);
     let mut leaving_left = 0.0;
     let mut leaving_right = 0.0;
     for today in lookback..left.len() {
+        if today > lookback {
+            let expired_edge = today - window;
+            left_changes -= usize::from(left[expired_edge] != left[expired_edge + 1]);
+            right_changes -= usize::from(right[expired_edge] != right[expired_edge + 1]);
+            left_changes += usize::from(left[today - 1] != left[today]);
+            right_changes += usize::from(right[today - 1] != right[today]);
+        }
         let current_left = left[today];
         let current_right = right[today];
         if !current_left.is_finite() || !current_right.is_finite() {
@@ -348,11 +393,28 @@ pub fn rolling_correlation_into(
 
         let mut value = f64::NAN;
         let variance_product = variance_left * variance_right;
-        if variance_left > 1e-14 * sum_left_sq
-            && variance_right > 1e-14 * sum_right_sq
+        let size = window as f64;
+        // The sums contain shifted samples. Include the shift's magnitude in
+        // the noise scale so a long, newly constant window is still recognized
+        // after its rolling sum has cancelled down to roundoff residue.
+        let scale_left_sq = (sum_left_sq + size * shift_left * shift_left).abs();
+        let scale_right_sq = (sum_right_sq + size * shift_right * shift_right).abs();
+        if left_changes > 0
+            && right_changes > 0
+            && !crate::math::degenerate_variance(variance_left, scale_left_sq, size)
+            && !crate::math::degenerate_variance(variance_right, scale_right_sq, size)
             && variance_product > 0.0
         {
-            value = (covariance / variance_product.sqrt()).clamp(-1.0, 1.0);
+            let correlation = (covariance / variance_product.sqrt()).clamp(-1.0, 1.0);
+            // A zero covariance can accumulate a few ulps of residual through
+            // rolling add/remove updates. Later TS_RANK/CS_RANK operations
+            // amplify that noise into a different discrete rank, so normalize
+            // values below the double-precision noise floor to exact zero.
+            value = if correlation.abs() <= 128.0 * f64::EPSILON {
+                0.0
+            } else {
+                correlation
+            };
         }
         output[today] = value;
 
@@ -385,10 +447,20 @@ fn rolling_correlation_non_finite_into(
     let mut sum_left_sq = 0.0;
     let mut sum_right_sq = 0.0;
     let mut sum_product = 0.0;
+    let mut left_changes = 0usize;
+    let mut right_changes = 0usize;
 
     for index in 0..left.len() {
+        let previous_slot = (count > 0).then_some((cursor + window - 1) % window);
+        let previous = previous_slot.map(|slot| ring[slot]);
         if count == window {
             let (old_left, old_right, old_valid) = ring[cursor];
+            let next_slot = (cursor + 1) % window;
+            let (next_left, next_right, next_valid) = ring[next_slot];
+            if old_valid && next_valid {
+                left_changes -= usize::from(old_left != next_left);
+                right_changes -= usize::from(old_right != next_right);
+            }
             if old_valid {
                 sum_left -= old_left;
                 sum_right -= old_right;
@@ -405,6 +477,12 @@ fn rolling_correlation_non_finite_into(
         let current_left = left[index];
         let current_right = right[index];
         let valid = current_left.is_finite() && current_right.is_finite();
+        if let Some((previous_left, previous_right, previous_valid)) = previous {
+            if valid && previous_valid {
+                left_changes += usize::from(previous_left != current_left);
+                right_changes += usize::from(previous_right != current_right);
+            }
+        }
         ring[cursor] = (current_left, current_right, valid);
         if valid {
             sum_left += current_left;
@@ -420,8 +498,53 @@ fn rolling_correlation_non_finite_into(
             cursor = 0;
         }
 
+        // Short formula windows are especially sensitive to cancellation:
+        // their correlations often feed directly into argmax/rank operators.
+        // Recompute these tiny windows with centered values instead of
+        // subtracting nearly equal raw sums. Longer windows retain the O(1)
+        // rolling state below.
+        if window <= 8 && count == window && invalid == 0 {
+            if left_changes == 0 || right_changes == 0 {
+                output[index] = f64::NAN;
+                continue;
+            }
+            let size = window as f64;
+            let mut mean_left = 0.0;
+            let mut mean_right = 0.0;
+            for offset in 0..window {
+                let slot = (cursor + offset) % window;
+                mean_left += ring[slot].0;
+                mean_right += ring[slot].1;
+            }
+            mean_left /= size;
+            mean_right /= size;
+            let mut variance_left = 0.0;
+            let mut variance_right = 0.0;
+            let mut covariance = 0.0;
+            for offset in 0..window {
+                let slot = (cursor + offset) % window;
+                let centered_left = ring[slot].0 - mean_left;
+                let centered_right = ring[slot].1 - mean_right;
+                variance_left += centered_left * centered_left;
+                variance_right += centered_right * centered_right;
+                covariance += centered_left * centered_right;
+            }
+            let product = variance_left * variance_right;
+            if product > 0.0 {
+                let correlation = (covariance / product.sqrt()).clamp(-1.0, 1.0);
+                output[index] = if correlation.abs() <= 128.0 * f64::EPSILON {
+                    0.0
+                } else {
+                    correlation
+                };
+            } else {
+                output[index] = f64::NAN;
+            }
+            continue;
+        }
+
         let mut value = f64::NAN;
-        if count == window && invalid == 0 {
+        if count == window && invalid == 0 && left_changes > 0 && right_changes > 0 {
             let size = window as f64;
             let var_left = sum_left_sq - sum_left * sum_left / size;
             let var_right = sum_right_sq - sum_right * sum_right / size;
@@ -436,7 +559,12 @@ fn rolling_correlation_non_finite_into(
                 && !crate::math::degenerate_variance(var_right, sum_right_sq, size)
             {
                 let covariance = sum_product - sum_left * sum_right / size;
-                value = covariance / (var_left * var_right).sqrt();
+                let correlation = covariance / (var_left * var_right).sqrt();
+                value = if correlation.abs() <= 128.0 * f64::EPSILON {
+                    0.0
+                } else {
+                    correlation
+                };
             }
         }
         output[index] = value;
@@ -723,6 +851,50 @@ mod tests {
                 (canonical_beta[index] - expected_beta).abs()
             );
         }
+    }
+
+    #[test]
+    fn rolling_correlation_returns_nan_after_a_window_becomes_constant() {
+        let mut left: Vec<f64> = (0..260)
+            .map(|index| 0.5 + (index as f64 * 0.17).sin() * 0.4)
+            .collect();
+        left.extend(std::iter::repeat_n(0.0, 80));
+        let right: Vec<f64> = (0..left.len())
+            .map(|index| (index as f64 * 0.11).cos())
+            .collect();
+        let mut output = vec![f64::NAN; left.len()];
+
+        rolling_correlation_into(&left, &right, 4, &mut output).unwrap();
+
+        assert!(output[263..].iter().all(|value| value.is_nan()));
+    }
+
+    #[test]
+    fn two_point_correlation_is_exact_even_at_large_baselines() {
+        let left = [1_000.0, 1_001.0, 1_002.0, 1_002.0];
+        let right = [5_000.0, 4_999.0, 5_001.0, 5_001.0];
+        let mut output = [f64::NAN; 4];
+
+        rolling_correlation_into(&left, &right, 2, &mut output).unwrap();
+
+        assert!(output[0].is_nan());
+        assert_eq!(output[1], -1.0);
+        assert_eq!(output[2], 1.0);
+        assert!(output[3].is_nan());
+    }
+
+    #[test]
+    fn rolling_correlation_normalizes_zero_covariance_before_downstream_ranking() {
+        let left: Vec<f64> = (0..8).map(|value| value as f64 / 7.0).collect();
+        let right: Vec<f64> = [0, 3, 5, 6, 7, 4, 2, 1]
+            .into_iter()
+            .map(|value| value as f64 / 7.0)
+            .collect();
+        let mut output = vec![f64::NAN; left.len()];
+
+        rolling_correlation_into(&left, &right, left.len(), &mut output).unwrap();
+
+        assert_eq!(output[7], 0.0);
     }
 
     #[test]

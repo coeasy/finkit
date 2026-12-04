@@ -1,0 +1,57 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "RVI"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 4.8026725,
+      "candidate_median_us": 4.828597500000001,
+      "candidate_latency_reduction": -0.0022883481141409145,
+      "candidate_faster_rounds": 18,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.7609313994369863,
+      "name": "RVI"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 44.3857275,
+      "candidate_median_us": 36.09079,
+      "candidate_latency_reduction": 0.1871499667999288,
+      "candidate_faster_rounds": 39,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.9379494939928525,
+      "name": "RVI"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 457.46941964285713,
+      "candidate_median_us": 371.9924708206687,
+      "candidate_latency_reduction": 0.18864272762707646,
+      "candidate_faster_rounds": 39,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.9418633286191931,
+      "name": "RVI"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 5462.608,
+      "candidate_median_us": 4434.948333333334,
+      "candidate_latency_reduction": 0.18155159100696566,
+      "candidate_faster_rounds": 40,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8498106974154074,
+      "name": "RVI"
+    }
+  ]
+}

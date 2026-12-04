@@ -120,13 +120,9 @@ pub(crate) fn degenerate_variance(variance: f64, sum_sq: f64, size: f64) -> bool
 #[cfg(feature = "std")]
 /// `SIGN(X)` for a single value: `-1.0`, `0.0` or `1.0`.
 ///
-/// Deliberately not [`f64::signum`], which maps both `0.0` and `-0.0` to `1.0`
-/// and `-1.0` respectively. The three-way form is what the dialect contracts
-/// describe and what the `WorldQuant` alphas need: `Alpha7` computes
-/// `... * sign(close - ref(close, 7))` to re-attach the direction of a 7-bar
-/// move, and on a flat 7-bar stretch that difference is exactly `0.0`. Under
-/// `signum` the factor would acquire a direction that the data does not have —
-/// and because the wrong branch is `+1`, not `NaN`, nothing downstream notices.
+/// Deliberately not [`f64::signum`], which maps both signed zeros to `1.0`.
+/// Formula-language `SIGN` uses a three-way result so a flat input keeps zero
+/// direction instead of acquiring a spurious positive direction.
 ///
 /// `NaN` and both signed zeros are passed through unchanged, so a missing value
 /// stays missing rather than becoming a direction.

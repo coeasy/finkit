@@ -1,0 +1,105 @@
+{
+  "family": "release-core",
+  "rounds": 20,
+  "names": [
+    "KAMA20"
+  ],
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 2.1608475,
+      "candidate_median_us": 2.14637,
+      "candidate_latency_reduction": 0.0009225535584209132,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.831432985226122,
+      "kind": "formula",
+      "name": "KAMA20"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 15.9949775,
+      "candidate_median_us": 16.0797575,
+      "candidate_latency_reduction": -0.0002190761511427497,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9520446591810787,
+      "kind": "formula",
+      "name": "KAMA20"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 156.62526267912165,
+      "candidate_median_us": 156.29775983236624,
+      "candidate_latency_reduction": 0.003702262852323668,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9673462283976846,
+      "kind": "formula",
+      "name": "KAMA20"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1618.1651354166665,
+      "candidate_median_us": 1601.5064041666667,
+      "candidate_latency_reduction": 0.009920341713860026,
+      "candidate_faster_rounds": 12,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9557511278459884,
+      "kind": "formula",
+      "name": "KAMA20"
+    },
+    {
+      "n": 1000,
+      "baseline_median_us": 2.2745300000000004,
+      "candidate_median_us": 2.28698,
+      "candidate_latency_reduction": -0.0003785990963758312,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.7823575124851309,
+      "kind": "indicator",
+      "name": "KAMA20"
+    },
+    {
+      "n": 10000,
+      "baseline_median_us": 16.247992500000002,
+      "candidate_median_us": 16.2273875,
+      "candidate_latency_reduction": 0.006214151980421079,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9486276613117275,
+      "kind": "indicator",
+      "name": "KAMA20"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 159.4706339543486,
+      "candidate_median_us": 159.3997139084507,
+      "candidate_latency_reduction": 0.0018765094023342477,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9679033349601098,
+      "kind": "indicator",
+      "name": "KAMA20"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1695.7818104166668,
+      "candidate_median_us": 1701.6447166666667,
+      "candidate_latency_reduction": -0.01014980496345197,
+      "candidate_faster_rounds": 8,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9556769684155129,
+      "kind": "indicator",
+      "name": "KAMA20"
+    }
+  ]
+}

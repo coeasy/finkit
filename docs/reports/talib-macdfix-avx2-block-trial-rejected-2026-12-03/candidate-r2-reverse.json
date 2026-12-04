@@ -1,0 +1,88 @@
+{
+  "gate": "public-overlap-current-wheel",
+  "rounds": 30,
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "per_round_target_us": 100000.0,
+  "max_loops": 20000,
+  "timing_method": "20 alternating rounds; loop count calibrated from the median of three four-call batches per side",
+  "case_count": 1,
+  "expected_case_count": 1,
+  "observation_count": 3,
+  "errors": [],
+  "parity_failures": [],
+  "slow_observations": [
+    {
+      "name": "MACDFIX",
+      "n": 1000000,
+      "rounds": 30,
+      "finkit_us": 4620.613029411765,
+      "talib_us": 3002.247823529412,
+      "finkit_speedup_x": 0.6556455660419116,
+      "finkit_faster_rounds": 2,
+      "loops_min": 17,
+      "loops_max": 17,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 9.094947017729282e-12,
+      "max_rel": 9.094947017729282e-12
+    }
+  ],
+  "all_observations_faster": false,
+  "geomean_finkit_speedup": 0.9672346307060262,
+  "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+  "finkit_module": "/usr/local/lib/python3.13/site-packages/finkit/__init__.py",
+  "finkit_version": "0.7.0",
+  "talib_python_version": "0.8.1",
+  "talib_core_version": "0.8.1 (Sep 21 2026 16:39:22)",
+  "rows": [
+    {
+      "name": "MACDFIX",
+      "n": 1000,
+      "rounds": 30,
+      "finkit_us": 2.209112825,
+      "talib_us": 2.35581365,
+      "finkit_speedup_x": 1.0706110071850923,
+      "finkit_faster_rounds": 27,
+      "loops_min": 20000,
+      "loops_max": 20000,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 9.947598300641403e-14,
+      "max_rel": 9.947598300641403e-14
+    },
+    {
+      "name": "MACDFIX",
+      "n": 100000,
+      "rounds": 30,
+      "finkit_us": 314.95918041237115,
+      "talib_us": 399.19245876288664,
+      "finkit_speedup_x": 1.2891239586320729,
+      "finkit_faster_rounds": 27,
+      "loops_min": 194,
+      "loops_max": 194,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 6.821210263296962e-13,
+      "max_rel": 6.821210263296962e-13
+    },
+    {
+      "name": "MACDFIX",
+      "n": 1000000,
+      "rounds": 30,
+      "finkit_us": 4620.613029411765,
+      "talib_us": 3002.247823529412,
+      "finkit_speedup_x": 0.6556455660419116,
+      "finkit_faster_rounds": 2,
+      "loops_min": 17,
+      "loops_max": 17,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 9.094947017729282e-12,
+      "max_rel": 9.094947017729282e-12
+    }
+  ]
+}

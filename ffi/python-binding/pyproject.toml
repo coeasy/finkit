@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "qx-finkit"
-version = "0.6.0"
+version = "0.7.0"
 description = "Rust-powered quantitative finance engine for indicators, formulas, factors, streaming analytics, and research workflows"
 authors = [
     {name = "Finkit Contributors"}
@@ -29,7 +29,7 @@ keywords = [
 dependencies = [
     "numpy>=1.24",
 ]
-optional-dependencies = { pandas = ["pandas>=1.5"], dev = ["maturin>=1.5,<2.0", "numpy>=1.24", "pandas>=1.5", "pytest>=8"] }
+optional-dependencies = { pandas = ["pandas>=1.5", "openpyxl>=3.1"], dev = ["maturin>=1.5,<2.0", "numpy>=1.24", "pandas>=1.5", "openpyxl>=3.1", "pytest>=8"] }
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Financial and Insurance Industry",
@@ -74,7 +74,8 @@ python-source = "."
 python-packages = ["finkit"]
 strip = true
 sdist-include = ["Cargo.lock"]
-include = ["finkit/py.typed"]
+include = ["finkit/py.typed", "finkit/NOTICE-WQ101.md", "finkit/NOTICE-GTJA-ALPHA191.md"]
+exclude = ["finkit/__pycache__/**", "finkit/**/*.pyc"]
 
 # No `[tool.maturin.target.<triple>]` blocks: every platform previously
 # repeated the global `features` list verbatim (6 copies — a DRY violation

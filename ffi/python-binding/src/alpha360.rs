@@ -1,6 +1,6 @@
 //! Python access to the built-in Qlib Alpha158 and Alpha360 feature sets.
 
-use ::finkit::features::{alpha158_features, alpha360, alpha360_names, FeatureMatrix};
+use ::finkit::features::{alpha158_features_into, alpha360_into, alpha360_names};
 use numpy::{PyArray2, PyArrayMethods, PyReadonlyArray1};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -77,36 +77,49 @@ impl PyFeatureSet {
         vwap: PyReadonlyArray1<'py, f64>,
         volume: PyReadonlyArray1<'py, f64>,
     ) -> PyResult<Bound<'py, PyArray2<f64>>> {
-        let open = open.as_slice()?.to_vec();
-        let high = high.as_slice()?.to_vec();
-        let low = low.as_slice()?.to_vec();
-        let close = close.as_slice()?.to_vec();
-        let vwap = vwap.as_slice()?.to_vec();
-        let volume = volume.as_slice()?.to_vec();
-
-        let library_name = self.name.clone();
-        let matrix = py
-            .detach(|| -> Result<FeatureMatrix, String> {
-                match library_name.as_str() {
-                    "alpha360" => alpha360(&open, &high, &low, &close, &vwap, &volume)
-                        .map_err(|error| error.to_string()),
-                    _ => alpha158_features(&open, &high, &low, &close, &vwap, &volume)
-                        .map_err(|error| error.to_string()),
-                }
-            })
-            .map_err(PyValueError::new_err)?;
-        let output = PyArray2::zeros(py, [matrix.rows(), matrix.cols()], false);
-        {
-            let mut writable = output.readwrite();
-            let values = writable.as_slice_mut().map_err(|error| {
-                PyValueError::new_err(format!("could not access feature output array: {error}"))
-            })?;
-            for row in 0..matrix.rows() {
-                for col in 0..matrix.cols() {
-                    values[row * matrix.cols() + col] = matrix.get(row, col);
-                }
+        let open = open.as_slice()?;
+        let high = high.as_slice()?;
+        let low = low.as_slice()?;
+        let close = close.as_slice()?;
+        let vwap = vwap.as_slice()?;
+        let volume = volume.as_slice()?;
+        let rows = close.len();
+        for (name, values) in [
+            ("open", open),
+            ("high", high),
+            ("low", low),
+            ("vwap", vwap),
+            ("volume", volume),
+        ] {
+            if values.len() != rows {
+                return Err(PyValueError::new_err(format!(
+                    "length mismatch for {name}: expected {rows}, got {}",
+                    values.len()
+                )));
             }
         }
+
+        let columns = self.__len__();
+        let output_len = rows.checked_mul(columns).ok_or_else(|| {
+            PyValueError::new_err("feature matrix dimensions overflow addressable memory")
+        })?;
+        let output = unsafe { PyArray2::new(py, [rows, columns], false) };
+        let output_ptr = output.data() as usize;
+        let library_name = self.name.as_str();
+        py.detach(|| -> Result<(), String> {
+            let values: &mut [f64] = if output_len == 0 {
+                &mut []
+            } else {
+                unsafe { std::slice::from_raw_parts_mut(output_ptr as *mut f64, output_len) }
+            };
+            match library_name {
+                "alpha360" => alpha360_into(open, high, low, close, vwap, volume, values)
+                    .map_err(|error| error.to_string()),
+                _ => alpha158_features_into(open, high, low, close, vwap, volume, values)
+                    .map_err(|error| error.to_string()),
+            }
+        })
+        .map_err(PyValueError::new_err)?;
         Ok(output)
     }
 }

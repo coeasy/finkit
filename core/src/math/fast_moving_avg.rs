@@ -18,12 +18,11 @@ fn invalid_period() -> TaError {
 }
 
 #[inline]
-fn reject_if_non_finite(input: &[f64]) -> Result<()> {
-    // One implementation of the rule for the whole crate. The former local copy
-    // scanned from index 0 and then rescanned from the warm-up boundary, so
-    // warm-up-prefixed input cost two full passes for one answer; it also used a
-    // serial `iter().position()` where the delegate uses the vectorised scan.
-    super::moving_avg::reject_if_non_finite("input", input)
+fn non_finite_input(index: usize) -> TaError {
+    TaError::InvalidParameter {
+        name: "input".to_string(),
+        constraint: format!("non-finite value at index {index}"),
+    }
 }
 
 /// EMA into a caller-owned output buffer using the same SMA seed and FMA
@@ -162,8 +161,8 @@ unsafe fn wma_into_avx2(input: &[f64], period: usize, output: &mut [f64]) {
 }
 
 /// Kaufman's Adaptive Moving Average with the established Finkit/TA-Lib
-/// arithmetic order. The hot loop intentionally follows TA-Lib's numeric
-/// contract and does not carry a per-row input-validation branch.
+/// arithmetic order. Finite-value validation is fused into the existing input
+/// reads so finite series do not need a separate full-length scan.
 pub fn kama(
     input: &[f64],
     period: usize,
@@ -175,20 +174,18 @@ pub fn kama(
     }
     // KAMA reads input[period] to produce the first recursive value.
     validate_input(input.len(), period + 1)?;
-    reject_if_non_finite(input)?;
-
     let len = input.len();
     let mut raw_output = Vec::<MaybeUninit<f64>>::with_capacity(len);
     unsafe {
         raw_output.set_len(len);
-        if period == 20 && fast_period == 2 && slow_period == 30 {
+        let first_non_finite = if period == 20 && fast_period == 2 && slow_period == 30 {
             dispatch_kama_kernel::<20, 2, 30>(
                 input,
                 period,
                 fast_period,
                 slow_period,
                 raw_output.as_mut_ptr().cast::<f64>(),
-            );
+            )
         } else {
             dispatch_kama_kernel::<0, 0, 0>(
                 input,
@@ -196,7 +193,10 @@ pub fn kama(
                 fast_period,
                 slow_period,
                 raw_output.as_mut_ptr().cast::<f64>(),
-            );
+            )
+        };
+        if let Some(index) = first_non_finite {
+            return Err(non_finite_input(index));
         }
         let ptr = raw_output.as_mut_ptr().cast::<f64>();
         let capacity = raw_output.capacity();
@@ -225,8 +225,7 @@ pub fn kama_into(
         return Err(invalid_period());
     }
     validate_input(input.len(), period + 1)?;
-    reject_if_non_finite(input)?;
-    unsafe {
+    let first_non_finite = unsafe {
         if period == 20 && fast_period == 2 && slow_period == 30 {
             dispatch_kama_kernel::<20, 2, 30>(
                 input,
@@ -245,6 +244,10 @@ pub fn kama_into(
             )
         }
     };
+    if let Some(index) = first_non_finite {
+        output.fill(f64::NAN);
+        return Err(non_finite_input(index));
+    }
     Ok(())
 }
 
@@ -259,7 +262,7 @@ unsafe fn dispatch_kama_kernel<
     fast_period: usize,
     slow_period: usize,
     output_ptr: *mut f64,
-) {
+) -> Option<usize> {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     if is_x86_feature_detected!("fma") {
         return unsafe {
@@ -279,7 +282,7 @@ unsafe fn dispatch_kama_kernel<
             fast_period,
             slow_period,
             output_ptr,
-        );
+        )
     }
 }
 
@@ -295,7 +298,7 @@ unsafe fn kama_kernel_fma<
     fast_period: usize,
     slow_period: usize,
     output_ptr: *mut f64,
-) {
+) -> Option<usize> {
     unsafe {
         kama_kernel::<KAMA_PERIOD, KAMA_FAST, KAMA_SLOW, true>(
             input,
@@ -303,7 +306,7 @@ unsafe fn kama_kernel_fma<
             fast_period,
             slow_period,
             output_ptr,
-        );
+        )
     }
 }
 
@@ -325,7 +328,7 @@ unsafe fn kama_kernel<
     fast_period: usize,
     slow_period: usize,
     output_ptr: *mut f64,
-) {
+) -> Option<usize> {
     unsafe {
         let period = if KAMA_PERIOD == 0 {
             period
@@ -345,6 +348,9 @@ unsafe fn kama_kernel<
         let len = input.len();
         let input_ptr = input.as_ptr();
         let first_value = *input_ptr;
+        if !first_value.is_finite() {
+            return Some(0);
+        }
 
         for index in 0..period {
             output_ptr.add(index).write(f64::NAN);
@@ -357,6 +363,9 @@ unsafe fn kama_kernel<
         let mut previous_input = first_value;
         for index in 1..=period {
             let current = *input_ptr.add(index);
+            if !current.is_finite() {
+                return Some(index);
+            }
             volatility += (current - previous_input).abs();
             previous_input = current;
         }
@@ -390,6 +399,9 @@ unsafe fn kama_kernel<
         let end_ptr = input_ptr.add(len);
         while current_ptr < end_ptr {
             let current = *current_ptr;
+            if !current.is_finite() {
+                return Some(current_ptr.offset_from(input_ptr) as usize);
+            }
             let outgoing_current = *outgoing_ptr;
             volatility +=
                 (current - previous_input).abs() - (outgoing_current - previous_outgoing).abs();
@@ -418,6 +430,7 @@ unsafe fn kama_kernel<
             outgoing_ptr = outgoing_ptr.add(1);
             output_cursor = output_cursor.add(1);
         }
+        None
     }
 }
 
@@ -437,6 +450,31 @@ mod tests {
         let output = kama(&input, 20, 2, 30).unwrap();
         assert!(output.iter().take(20).all(|value| value.is_nan()));
         assert!(output.iter().skip(20).all(|value| value.is_finite()));
+    }
+
+    #[test]
+    fn kama_reports_non_finite_values_at_their_original_index() {
+        for index in [0, 7, 127] {
+            let mut input: Vec<f64> = (0..128).map(|value| value as f64 + 1.0).collect();
+            input[index] = f64::INFINITY;
+            let error = kama(&input, 20, 2, 30).unwrap_err();
+            match error {
+                TaError::InvalidParameter { name, constraint } => {
+                    assert_eq!(name, "input");
+                    assert!(constraint.contains(&format!("index {index}")));
+                }
+                other => panic!("expected invalid-input error, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn kama_into_clears_partial_output_when_finite_check_fails() {
+        let mut input: Vec<f64> = (0..128).map(|value| value as f64 + 1.0).collect();
+        input[64] = f64::NAN;
+        let mut output = vec![42.0; input.len()];
+        assert!(kama_into(&input, 20, 2, 30, &mut output).is_err());
+        assert!(output.iter().all(|value| value.is_nan()));
     }
 
     #[test]

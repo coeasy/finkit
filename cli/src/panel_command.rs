@@ -22,13 +22,20 @@ pub(super) fn run(
     manifest_path: Option<&Path>,
     factor_name: Option<&str>,
     expression: Option<&str>,
+    evaluate_all: bool,
     output: Option<&str>,
 ) -> Result<(), String> {
-    if factor_name.is_some() == expression.is_some() {
-        return Err("provide exactly one of --factor or --expr".to_string());
+    let selector_count = usize::from(factor_name.is_some())
+        + usize::from(expression.is_some())
+        + usize::from(evaluate_all);
+    if selector_count != 1 {
+        return Err("provide exactly one of --factor, --expr, or --all".to_string());
     }
-    if manifest_path.is_some() && expression.is_some() {
-        return Err("--manifest must be used with --factor, not --expr".to_string());
+    if manifest_path.is_some() && (expression.is_some() || evaluate_all) {
+        return Err("--manifest must be used with --factor".to_string());
+    }
+    if evaluate_all && library_name.is_none() {
+        return Err("provide --library when using --all".to_string());
     }
     let data = read_panel_csv(input)?;
     let timestamp_axis = data.timestamps.as_slice();
@@ -40,6 +47,16 @@ pub(super) fn run(
         .collect();
     let panel = FactorPanel::new(timestamp_axis, &symbol_axis, &fields)
         .map_err(|error| error.to_string())?;
+
+    if evaluate_all {
+        let library_name = library_name.expect("validated library name");
+        let library = finkit::factors::builtin::factor_library(library_name)
+            .map_err(|error| error.to_string())?;
+        let results = library
+            .evaluate_all_panel(&panel)
+            .map_err(|error| error.to_string())?;
+        return write_all_results(results, output);
+    }
 
     let result = if let Some(expression) = expression {
         panel.evaluate(expression)
@@ -73,9 +90,11 @@ pub(super) fn run(
         .map_err(|error| error.to_string())?;
         library.evaluate_panel(factor_name.expect("validated factor name"), &panel)
     } else {
-        let library =
-            finkit::factors::builtin::factor_library(library_name.unwrap_or("worldquant101"))
-                .map_err(|error| error.to_string())?;
+        let library_name = library_name.ok_or_else(|| {
+            "provide --library when selecting a built-in factor with --factor".to_string()
+        })?;
+        let library = finkit::factors::builtin::factor_library(library_name)
+            .map_err(|error| error.to_string())?;
         library.evaluate_panel(factor_name.expect("validated factor name"), &panel)
     }
     .map_err(|error| error.to_string())?;
@@ -99,6 +118,45 @@ pub(super) fn run(
     } else {
         print!("{text}");
     }
+    Ok(())
+}
+
+fn write_all_results(
+    results: std::collections::BTreeMap<String, finkit::factors::panel::FactorPanelResult>,
+    output: Option<&str>,
+) -> Result<(), String> {
+    let first = results
+        .values()
+        .next()
+        .ok_or_else(|| "selected factor library is empty".to_string())?;
+    let sink: Box<dyn std::io::Write> = if let Some(path) = output {
+        Box::new(
+            std::fs::File::create(path)
+                .map_err(|error| format!("could not write {path}: {error}"))?,
+        )
+    } else {
+        Box::new(std::io::stdout())
+    };
+    let mut writer = csv::Writer::from_writer(sink);
+    writer
+        .write_record(["timestamp", "symbol", "factor", "value"])
+        .map_err(|error| error.to_string())?;
+    for (row, timestamp) in first.timestamps.iter().enumerate() {
+        for (column, symbol) in first.symbols.iter().enumerate() {
+            for (factor, result) in &results {
+                let value = result.values[row * result.cols() + column];
+                writer
+                    .write_record([
+                        timestamp.to_string(),
+                        symbol.clone(),
+                        factor.clone(),
+                        value.to_string(),
+                    ])
+                    .map_err(|error| error.to_string())?;
+            }
+        }
+    }
+    writer.flush().map_err(|error| error.to_string())?;
     Ok(())
 }
 

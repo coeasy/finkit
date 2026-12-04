@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "CDLMATCHINGLOW"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.5407625,
+      "candidate_median_us": 1.5566375,
+      "candidate_latency_reduction": -0.0069514485680318705,
+      "candidate_faster_rounds": 13,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8692188734624686,
+      "name": "CDLMATCHINGLOW"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 120.8681,
+      "candidate_median_us": 121.0295675,
+      "candidate_latency_reduction": 0.0007637595064260982,
+      "candidate_faster_rounds": 21,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8674952835099955,
+      "name": "CDLMATCHINGLOW"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1432.467472222222,
+      "candidate_median_us": 1422.4954642857142,
+      "candidate_latency_reduction": 0.012572326198603156,
+      "candidate_faster_rounds": 25,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8335413388776383,
+      "name": "CDLMATCHINGLOW"
+    }
+  ]
+}

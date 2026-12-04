@@ -1,0 +1,5455 @@
+{
+  "round_count": 5,
+  "case_count": 201,
+  "observation_count_per_round": 603,
+  "all_rounds_api_errors": [],
+  "all_rounds_parity_failures": [],
+  "per_round_geomean": [
+    1.9232662197209784,
+    1.914925560572874,
+    1.925108944711544,
+    1.92833282318552,
+    1.9159521184325377
+  ],
+  "geomean_of_per_observation_medians": 1.9237535216229493,
+  "strict_median_slow_observations": [
+    {
+      "name": "OBV",
+      "n": 1000000,
+      "median_finkit_speedup_x": 0.9996798329032676,
+      "rounds_faster_than_talib": 2,
+      "round_count": 5,
+      "min_speedup_x": 0.9678808456269445,
+      "max_speedup_x": 1.0310325487844973
+    }
+  ],
+  "rows": [
+    {
+      "name": "AC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1771950159374094,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1715302491103203,
+      "max_speedup_x": 1.202386212991604
+    },
+    {
+      "name": "AC",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3726803180010094,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3666087869920793,
+      "max_speedup_x": 1.3805826324291204
+    },
+    {
+      "name": "AC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.227620761071944,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2182781581168527,
+      "max_speedup_x": 1.279349352513512
+    },
+    {
+      "name": "ACCBANDS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1210387723599382,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.116629670736219,
+      "max_speedup_x": 1.135787623716585
+    },
+    {
+      "name": "ACCBANDS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3511278221377487,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0092952413488776,
+      "max_speedup_x": 2.7353878541563112
+    },
+    {
+      "name": "ACCBANDS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3693492181840297,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2212095388037496,
+      "max_speedup_x": 1.3961872628492584
+    },
+    {
+      "name": "ACOS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0626920013653431,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0577055186626974,
+      "max_speedup_x": 1.0702727693018956
+    },
+    {
+      "name": "ACOS",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.406236964941901,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.281235337489108,
+      "max_speedup_x": 2.5608630779161685
+    },
+    {
+      "name": "ACOS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.546291908541642,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3815372254185974,
+      "max_speedup_x": 3.674507480939369
+    },
+    {
+      "name": "AD",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6618415761962202,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4926549623790757,
+      "max_speedup_x": 1.6863140896245457
+    },
+    {
+      "name": "AD",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5351499593411675,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4963678539816256,
+      "max_speedup_x": 1.5763214649359811
+    },
+    {
+      "name": "AD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1140650071460512,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.100994484035914,
+      "max_speedup_x": 1.1395284384694933
+    },
+    {
+      "name": "ADD",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9122944400939705,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8888888888888888,
+      "max_speedup_x": 1.9392744479495267
+    },
+    {
+      "name": "ADD",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4352561096347247,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4076303671117285,
+      "max_speedup_x": 1.4384669388179618
+    },
+    {
+      "name": "ADD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0995223226594928,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0636001964227748,
+      "max_speedup_x": 1.1534414837652012
+    },
+    {
+      "name": "ADOSC",
+      "n": 1000,
+      "median_finkit_speedup_x": 4.290827740492171,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.2786106946526745,
+      "max_speedup_x": 4.430537853683406
+    },
+    {
+      "name": "ADOSC",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.372325125299629,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.101967476410359,
+      "max_speedup_x": 5.392239119035135
+    },
+    {
+      "name": "ADOSC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.656958016403649,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.391360989067129,
+      "max_speedup_x": 4.750026948366929
+    },
+    {
+      "name": "ADR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2220782586162218,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2204092204092203,
+      "max_speedup_x": 1.2274387063119458
+    },
+    {
+      "name": "ADR",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.5674223341729636,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.5144438191708876,
+      "max_speedup_x": 2.585276202478471
+    },
+    {
+      "name": "ADR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4914370689040215,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4418514238814675,
+      "max_speedup_x": 1.5198739658629463
+    },
+    {
+      "name": "ADX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2831205438567403,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2693757168605604,
+      "max_speedup_x": 1.292534577570405
+    },
+    {
+      "name": "ADX",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1842585302158168,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1749051880127903,
+      "max_speedup_x": 1.1887359150494607
+    },
+    {
+      "name": "ADX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0440294791355442,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0341450659614986,
+      "max_speedup_x": 1.0523437224330958
+    },
+    {
+      "name": "ADXR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1670550538887272,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1547081938582446,
+      "max_speedup_x": 1.1770949306019445
+    },
+    {
+      "name": "ADXR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.101101639461819,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0993803696492013,
+      "max_speedup_x": 1.1112590733451304
+    },
+    {
+      "name": "ADXR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.094113791354084,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0741474703410119,
+      "max_speedup_x": 1.1005163902727542
+    },
+    {
+      "name": "AO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2213725865035368,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1834456207892203,
+      "max_speedup_x": 1.2265971820111947
+    },
+    {
+      "name": "AO",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.294978982146458,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2897488897529827,
+      "max_speedup_x": 1.2980203181866499
+    },
+    {
+      "name": "AO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1002953575846313,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9074591668828887,
+      "max_speedup_x": 1.1263277872283903
+    },
+    {
+      "name": "APO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9828045531605716,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.945579847908745,
+      "max_speedup_x": 1.9951100244498778
+    },
+    {
+      "name": "APO",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.9918415420634576,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.544945624101297,
+      "max_speedup_x": 4.06581547662159
+    },
+    {
+      "name": "APO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.426505668024741,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.3805284650996774,
+      "max_speedup_x": 2.461920877827293
+    },
+    {
+      "name": "AROON",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6127618119824645,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6101265822784812,
+      "max_speedup_x": 1.6188090190788207
+    },
+    {
+      "name": "AROON",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.523286009939231,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.481866016547907,
+      "max_speedup_x": 1.815807753025785
+    },
+    {
+      "name": "AROON",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6167070507918668,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.565644182679068,
+      "max_speedup_x": 1.628977065890062
+    },
+    {
+      "name": "AROONOSC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.960216998191682,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.952283407639475,
+      "max_speedup_x": 1.9696569920844327
+    },
+    {
+      "name": "AROONOSC",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.1946661941257255,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.168530921109855,
+      "max_speedup_x": 2.201415336651728
+    },
+    {
+      "name": "AROONOSC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.994858919177427,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.905104974400678,
+      "max_speedup_x": 2.0052462792204153
+    },
+    {
+      "name": "ASIN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0671453129740116,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0625,
+      "max_speedup_x": 1.069824418129849
+    },
+    {
+      "name": "ASIN",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.724194518899404,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.5921552531598944,
+      "max_speedup_x": 2.774168695147279
+    },
+    {
+      "name": "ASIN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.8123228089946997,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.7702867821461945,
+      "max_speedup_x": 4.088424408179529
+    },
+    {
+      "name": "ATAN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.145966709346991,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1446057500711642,
+      "max_speedup_x": 1.1543731778425654
+    },
+    {
+      "name": "ATAN",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.730723176303765,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.558806964272596,
+      "max_speedup_x": 4.331320669380371
+    },
+    {
+      "name": "ATAN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.883015075376884,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.580063882360031,
+      "max_speedup_x": 4.37952682671627
+    },
+    {
+      "name": "ATR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.841589861751152,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.829815303430079,
+      "max_speedup_x": 1.8588258014677481
+    },
+    {
+      "name": "ATR",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.013630842962185,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.981557718392309,
+      "max_speedup_x": 2.0214413579260304
+    },
+    {
+      "name": "ATR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.2168919685479156,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0467816719497387,
+      "max_speedup_x": 2.2396288839020406
+    },
+    {
+      "name": "AVGDEV",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8433939165646482,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.840962058357416,
+      "max_speedup_x": 1.8540965207631876
+    },
+    {
+      "name": "AVGDEV",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9193502579718833,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8840780708247302,
+      "max_speedup_x": 1.9217867315924317
+    },
+    {
+      "name": "AVGDEV",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.917007506162809,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8983876117496807,
+      "max_speedup_x": 1.939372790302585
+    },
+    {
+      "name": "AVGPRICE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4778141055581504,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4698295716259788,
+      "max_speedup_x": 1.5253104106972302
+    },
+    {
+      "name": "AVGPRICE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3225482895396727,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3051618118305954,
+      "max_speedup_x": 1.3313019809466204
+    },
+    {
+      "name": "AVGPRICE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1069999725347663,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0995971978273833,
+      "max_speedup_x": 1.1727155975860641
+    },
+    {
+      "name": "BBANDS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1424743709226468,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1360046457607436,
+      "max_speedup_x": 1.1503812316715543
+    },
+    {
+      "name": "BBANDS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1352075032303393,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.119039387387573,
+      "max_speedup_x": 1.197761707333075
+    },
+    {
+      "name": "BBANDS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2159645386902544,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0457456234279403,
+      "max_speedup_x": 1.2581851955626122
+    },
+    {
+      "name": "BETA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0730366042275306,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0676813196156791,
+      "max_speedup_x": 1.0772343723092819
+    },
+    {
+      "name": "BETA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0615529858046657,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.8785165058909279,
+      "max_speedup_x": 1.1369793912218678
+    },
+    {
+      "name": "BETA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.099532801668876,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0677620771767782,
+      "max_speedup_x": 1.107185784289985
+    },
+    {
+      "name": "BOP",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.3786353467561523,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.271839392295171,
+      "max_speedup_x": 2.4632183908045975
+    },
+    {
+      "name": "BOP",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.002665105602884,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.816278668239763,
+      "max_speedup_x": 3.049051205056047
+    },
+    {
+      "name": "BOP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.199685138260566,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.190943447158861,
+      "max_speedup_x": 1.2839880517277165
+    },
+    {
+      "name": "CCI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4660730983453265,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4500640204865558,
+      "max_speedup_x": 1.479368833075104
+    },
+    {
+      "name": "CCI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4300738830460105,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.280326329066366,
+      "max_speedup_x": 1.4718544532124034
+    },
+    {
+      "name": "CCI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4249088450981195,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4140924427555936,
+      "max_speedup_x": 1.4334076378512113
+    },
+    {
+      "name": "CDL2CROWS",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.6356427378964944,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.536770583533174,
+      "max_speedup_x": 2.690080885483184
+    },
+    {
+      "name": "CDL2CROWS",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.837420075734062,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.7958223674259615,
+      "max_speedup_x": 3.859912658345464
+    },
+    {
+      "name": "CDL2CROWS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.596024476454715,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.155296978117402,
+      "max_speedup_x": 6.367290748898679
+    },
+    {
+      "name": "CDL3BLACKCROWS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6857279008815822,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.665729679081752,
+      "max_speedup_x": 1.72257911015941
+    },
+    {
+      "name": "CDL3BLACKCROWS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6985915877764572,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.691025649658925,
+      "max_speedup_x": 1.7124567474048444
+    },
+    {
+      "name": "CDL3BLACKCROWS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.0970182773036656,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.034347931204095,
+      "max_speedup_x": 2.163602126716881
+    },
+    {
+      "name": "CDL3INSIDE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.231473771856786,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2258331608362656,
+      "max_speedup_x": 1.2469879518072289
+    },
+    {
+      "name": "CDL3INSIDE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0568495590053002,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0373484657349539,
+      "max_speedup_x": 1.0588723645450984
+    },
+    {
+      "name": "CDL3INSIDE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.247801400273224,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.237217268912129,
+      "max_speedup_x": 1.2709596713581188
+    },
+    {
+      "name": "CDL3LINESTRIKE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9693849151127192,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9254098360655736,
+      "max_speedup_x": 1.9884766722878022
+    },
+    {
+      "name": "CDL3LINESTRIKE",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.0438194738729343,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0077894365293285,
+      "max_speedup_x": 2.3283944030846087
+    },
+    {
+      "name": "CDL3LINESTRIKE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.40364872756042,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.307008797653959,
+      "max_speedup_x": 2.63851236868858
+    },
+    {
+      "name": "CDL3OUTSIDE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.411786104037832,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3249916583249917,
+      "max_speedup_x": 1.4331610044313146
+    },
+    {
+      "name": "CDL3OUTSIDE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.103601930932046,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9008739798213483,
+      "max_speedup_x": 1.1079692030796922
+    },
+    {
+      "name": "CDL3OUTSIDE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0609736926910167,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0485591666222787,
+      "max_speedup_x": 1.0896835192752459
+    },
+    {
+      "name": "CDL3STARSINSOUTH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3751703461433633,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3666530667754657,
+      "max_speedup_x": 1.380893470790378
+    },
+    {
+      "name": "CDL3STARSINSOUTH",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3030779237673997,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2948185049687346,
+      "max_speedup_x": 1.321702948297366
+    },
+    {
+      "name": "CDL3STARSINSOUTH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5120536272824847,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4992381819261138,
+      "max_speedup_x": 1.569942037347881
+    },
+    {
+      "name": "CDL3WHITESOLDIERS",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.2009090909090907,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.148979333079752,
+      "max_speedup_x": 2.2162989414615484
+    },
+    {
+      "name": "CDL3WHITESOLDIERS",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.306409033226192,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.283592911094999,
+      "max_speedup_x": 2.418182993737646
+    },
+    {
+      "name": "CDL3WHITESOLDIERS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.492883581112861,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.437166801093778,
+      "max_speedup_x": 2.5229750056664813
+    },
+    {
+      "name": "CDLABANDONEDBABY",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.4157268170426063,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3128797083839614,
+      "max_speedup_x": 3.462519440124417
+    },
+    {
+      "name": "CDLABANDONEDBABY",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.571899699688633,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.554131472640471,
+      "max_speedup_x": 4.7811288870929225
+    },
+    {
+      "name": "CDLABANDONEDBABY",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.884331402463898,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.763416859144814,
+      "max_speedup_x": 4.919117949561855
+    },
+    {
+      "name": "CDLADVANCEBLOCK",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3677134594896252,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.352265921341585,
+      "max_speedup_x": 1.3692516459767805
+    },
+    {
+      "name": "CDLADVANCEBLOCK",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.361958477812404,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3539411059938227,
+      "max_speedup_x": 1.3758166866408565
+    },
+    {
+      "name": "CDLADVANCEBLOCK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3748763196817464,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.228709951334423,
+      "max_speedup_x": 1.3978944634777308
+    },
+    {
+      "name": "CDLBELTHOLD",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.273144605967865,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.1332123411978223,
+      "max_speedup_x": 3.692852923803898
+    },
+    {
+      "name": "CDLBELTHOLD",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.938630643385244,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.827307446251672,
+      "max_speedup_x": 4.97509418996629
+    },
+    {
+      "name": "CDLBELTHOLD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.329648671808055,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.111814915578078,
+      "max_speedup_x": 5.382719932892943
+    },
+    {
+      "name": "CDLBREAKAWAY",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.51984126984127,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.1852776044915783,
+      "max_speedup_x": 2.5941632466940265
+    },
+    {
+      "name": "CDLBREAKAWAY",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.778618003984785,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.750098142835572,
+      "max_speedup_x": 3.789678839480885
+    },
+    {
+      "name": "CDLBREAKAWAY",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.661231591598055,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.461873395109969,
+      "max_speedup_x": 4.909020976396863
+    },
+    {
+      "name": "CDLCLOSINGMARUBOZU",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.1514124293785315,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.0892857142857144,
+      "max_speedup_x": 3.1748759068346692
+    },
+    {
+      "name": "CDLCLOSINGMARUBOZU",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.710649945643734,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.623576715708673,
+      "max_speedup_x": 4.776878412673999
+    },
+    {
+      "name": "CDLCLOSINGMARUBOZU",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.135298287825733,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.024153670597185,
+      "max_speedup_x": 5.919301576818294
+    },
+    {
+      "name": "CDLCONCEALBABYSWALL",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.366345712975699,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3183453237410068,
+      "max_speedup_x": 3.424778761061947
+    },
+    {
+      "name": "CDLCONCEALBABYSWALL",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.680424261612919,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.667090735608162,
+      "max_speedup_x": 5.696173602154189
+    },
+    {
+      "name": "CDLCONCEALBABYSWALL",
+      "n": 1000000,
+      "median_finkit_speedup_x": 7.098286796567854,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.98279262541089,
+      "max_speedup_x": 7.150264579891928
+    },
+    {
+      "name": "CDLCOUNTERATTACK",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.291086350974931,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.245412844036697,
+      "max_speedup_x": 3.377025738798856
+    },
+    {
+      "name": "CDLCOUNTERATTACK",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.549581141632573,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.448860429780769,
+      "max_speedup_x": 5.5713252853668696
+    },
+    {
+      "name": "CDLCOUNTERATTACK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 6.800793076655146,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.6744204467444685,
+      "max_speedup_x": 7.26749653384773
+    },
+    {
+      "name": "CDLDARKCLOUDCOVER",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.8318345323741005,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.442934782608696,
+      "max_speedup_x": 2.8430049482681063
+    },
+    {
+      "name": "CDLDARKCLOUDCOVER",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.561291604929348,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.367187634919265,
+      "max_speedup_x": 4.625645834482505
+    },
+    {
+      "name": "CDLDARKCLOUDCOVER",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.425576136856771,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.4054501131812644,
+      "max_speedup_x": 8.107263261702178
+    },
+    {
+      "name": "CDLDOJI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5344563552833077,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.523319959879639,
+      "max_speedup_x": 1.5448293428425879
+    },
+    {
+      "name": "CDLDOJI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4622857543433307,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4620678534200264,
+      "max_speedup_x": 1.4743128827889873
+    },
+    {
+      "name": "CDLDOJI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2952746360847887,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.283046292520208,
+      "max_speedup_x": 1.299908540431437
+    },
+    {
+      "name": "CDLDOJISTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5224238274563506,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.519161982626469,
+      "max_speedup_x": 1.5253283302063787
+    },
+    {
+      "name": "CDLDOJISTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.462326301716263,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.431290894848401,
+      "max_speedup_x": 1.4641021418741693
+    },
+    {
+      "name": "CDLDOJISTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.324559207467544,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3035721552099984,
+      "max_speedup_x": 1.3404006398777548
+    },
+    {
+      "name": "CDLDRAGONFLYDOJI",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.32746138996139,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.310071942446043,
+      "max_speedup_x": 2.344422700587084
+    },
+    {
+      "name": "CDLDRAGONFLYDOJI",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.608576480065281,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.592656632467059,
+      "max_speedup_x": 2.6100072547724493
+    },
+    {
+      "name": "CDLDRAGONFLYDOJI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.8456219336219335,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.756650479420414,
+      "max_speedup_x": 2.8555024481231053
+    },
+    {
+      "name": "CDLENGULFING",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4160708205652026,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.39385757678029,
+      "max_speedup_x": 1.455317703024125
+    },
+    {
+      "name": "CDLENGULFING",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1572939649966216,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1530190631003399,
+      "max_speedup_x": 1.1772231581345436
+    },
+    {
+      "name": "CDLENGULFING",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5104679491146833,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4631419304130275,
+      "max_speedup_x": 1.79376683776196
+    },
+    {
+      "name": "CDLEVENINGDOJISTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2422564457518603,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2177045805455482,
+      "max_speedup_x": 1.258937868795557
+    },
+    {
+      "name": "CDLEVENINGDOJISTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1017472187398634,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0968339204399002,
+      "max_speedup_x": 1.112836691198951
+    },
+    {
+      "name": "CDLEVENINGDOJISTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0973182977020197,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0889102728594646,
+      "max_speedup_x": 1.1013826880356132
+    },
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3230568011958146,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.310639880952381,
+      "max_speedup_x": 1.3329604772557793
+    },
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1772797570246702,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1752489026870785,
+      "max_speedup_x": 1.181340267375145
+    },
+    {
+      "name": "CDLEVENINGSTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3576020017472146,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.34606488917443,
+      "max_speedup_x": 1.3708940181131648
+    },
+    {
+      "name": "CDLGAPSIDESIDEWHITE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5728797543113633,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5375319544503834,
+      "max_speedup_x": 1.5844428871758938
+    },
+    {
+      "name": "CDLGAPSIDESIDEWHITE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4955176893278876,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.48667375207718,
+      "max_speedup_x": 1.5007202482086133
+    },
+    {
+      "name": "CDLGAPSIDESIDEWHITE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7403091863233064,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6712588255553642,
+      "max_speedup_x": 1.7638462474809635
+    },
+    {
+      "name": "CDLGRAVESTONEDOJI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9232882087502452,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9050214091086026,
+      "max_speedup_x": 1.9608806762335365
+    },
+    {
+      "name": "CDLGRAVESTONEDOJI",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.00384009922244,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9803461072948645,
+      "max_speedup_x": 2.014245796901245
+    },
+    {
+      "name": "CDLGRAVESTONEDOJI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.198713341934144,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.1225565102666235,
+      "max_speedup_x": 2.2325225408566856
+    },
+    {
+      "name": "CDLHAMMER",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3415612078686883,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.333249401989173,
+      "max_speedup_x": 1.3631678189817724
+    },
+    {
+      "name": "CDLHAMMER",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2683460896151926,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.266303881431824,
+      "max_speedup_x": 1.2865485145990054
+    },
+    {
+      "name": "CDLHAMMER",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3895034334840235,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3804835765375827,
+      "max_speedup_x": 1.4314419173597328
+    },
+    {
+      "name": "CDLHANGINGMAN",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.516118200134318,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.4426121372031666,
+      "max_speedup_x": 3.5469223007063575
+    },
+    {
+      "name": "CDLHANGINGMAN",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.967587129258124,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.958344849370238,
+      "max_speedup_x": 4.985906777123466
+    },
+    {
+      "name": "CDLHANGINGMAN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.495633759250007,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.311166429587482,
+      "max_speedup_x": 5.585735304758919
+    },
+    {
+      "name": "CDLHARAMI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5659073935772967,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5289301310043668,
+      "max_speedup_x": 1.5778781038374718
+    },
+    {
+      "name": "CDLHARAMI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.497277600686753,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4893145546636084,
+      "max_speedup_x": 1.500684022460439
+    },
+    {
+      "name": "CDLHARAMI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6599104407259015,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6479955502451484,
+      "max_speedup_x": 1.7910525880829729
+    },
+    {
+      "name": "CDLHARAMICROSS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2356670713611224,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.22727882937307,
+      "max_speedup_x": 1.2464712269272529
+    },
+    {
+      "name": "CDLHARAMICROSS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1356898106402165,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1336635660652248,
+      "max_speedup_x": 1.1695096921322692
+    },
+    {
+      "name": "CDLHARAMICROSS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2643625323384147,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2554625236287171,
+      "max_speedup_x": 1.5659428965904063
+    },
+    {
+      "name": "CDLHIGHWAVE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8417074255224546,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8154318281455502,
+      "max_speedup_x": 1.8578052550231838
+    },
+    {
+      "name": "CDLHIGHWAVE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9080709648976115,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8828800736500584,
+      "max_speedup_x": 1.9566136571844686
+    },
+    {
+      "name": "CDLHIGHWAVE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7047197254678117,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6959362484451674,
+      "max_speedup_x": 1.7765675576011692
+    },
+    {
+      "name": "CDLHIKKAKE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4745042492917846,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4553445850914206,
+      "max_speedup_x": 1.4786172487526728
+    },
+    {
+      "name": "CDLHIKKAKE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3112722686425982,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2786506678741227,
+      "max_speedup_x": 1.3183593494872967
+    },
+    {
+      "name": "CDLHIKKAKE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4848492699926157,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4087053198462782,
+      "max_speedup_x": 1.5255107167980244
+    },
+    {
+      "name": "CDLHIKKAKEMOD",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.643075980392157,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6375572519083972,
+      "max_speedup_x": 1.6844402868724666
+    },
+    {
+      "name": "CDLHIKKAKEMOD",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5575076351500265,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5516099436959583,
+      "max_speedup_x": 1.5582080663072544
+    },
+    {
+      "name": "CDLHIKKAKEMOD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7867765393097694,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7602179235503013,
+      "max_speedup_x": 1.8045121375127622
+    },
+    {
+      "name": "CDLHOMINGPIGEON",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4793364377182772,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4638148256665693,
+      "max_speedup_x": 1.4833480695549663
+    },
+    {
+      "name": "CDLHOMINGPIGEON",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3143734161780456,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.300826352728096,
+      "max_speedup_x": 1.3253180627211583
+    },
+    {
+      "name": "CDLHOMINGPIGEON",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.606094147982768,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5790546074403555,
+      "max_speedup_x": 1.63533443409452
+    },
+    {
+      "name": "CDLIDENTICAL3CROWS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.355528488293409,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3515509601181683,
+      "max_speedup_x": 1.3615604186489056
+    },
+    {
+      "name": "CDLIDENTICAL3CROWS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.294281189875638,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.290700354052752,
+      "max_speedup_x": 1.3018079054342613
+    },
+    {
+      "name": "CDLIDENTICAL3CROWS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.491596530013316,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.454214050036839,
+      "max_speedup_x": 1.5068996456850197
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4356228780360407,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.415785401083312,
+      "max_speedup_x": 1.4563081009296148
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3076063744109074,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3049009652532184,
+      "max_speedup_x": 1.310761477927871
+    },
+    {
+      "name": "CDLINNECK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5577471056909564,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4992764698703458,
+      "max_speedup_x": 1.5753428910261584
+    },
+    {
+      "name": "CDLINVERTEDHAMMER",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.627674101046882,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6117462452364941,
+      "max_speedup_x": 1.641745994892036
+    },
+    {
+      "name": "CDLINVERTEDHAMMER",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6045869165303406,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.596850804808476,
+      "max_speedup_x": 1.6082319353307277
+    },
+    {
+      "name": "CDLINVERTEDHAMMER",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8171496147539792,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.746012735442021,
+      "max_speedup_x": 1.834860376868939
+    },
+    {
+      "name": "CDLKICKING",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6898445873526258,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5828094515499673,
+      "max_speedup_x": 1.6953792735042734
+    },
+    {
+      "name": "CDLKICKING",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.706720302886891,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6974607279429972,
+      "max_speedup_x": 1.716262477275066
+    },
+    {
+      "name": "CDLKICKING",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8966625342555135,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8861579498904448,
+      "max_speedup_x": 1.907023106115194
+    },
+    {
+      "name": "CDLKICKINGBYLENGTH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.648385789544779,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5261158594491926,
+      "max_speedup_x": 1.6611126041386723
+    },
+    {
+      "name": "CDLKICKINGBYLENGTH",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6419964686022521,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6234654565537066,
+      "max_speedup_x": 1.6465141505426935
+    },
+    {
+      "name": "CDLKICKINGBYLENGTH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.855840246560686,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8409417522767775,
+      "max_speedup_x": 1.8698711475542271
+    },
+    {
+      "name": "CDLLADDERBOTTOM",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8079279279279281,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.790127840909091,
+      "max_speedup_x": 1.8235082674335013
+    },
+    {
+      "name": "CDLLADDERBOTTOM",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9149586140822064,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9040607807178411,
+      "max_speedup_x": 1.9197780213547138
+    },
+    {
+      "name": "CDLLADDERBOTTOM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.418428765317965,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.055925360104758,
+      "max_speedup_x": 2.467959136289761
+    },
+    {
+      "name": "CDLLONGLEGGEDDOJI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8180155464106083,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8023019634394042,
+      "max_speedup_x": 1.8386574074074071
+    },
+    {
+      "name": "CDLLONGLEGGEDDOJI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8284536595722878,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8248233866585273,
+      "max_speedup_x": 1.8396338077563783
+    },
+    {
+      "name": "CDLLONGLEGGEDDOJI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6639808001383776,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6411166682081089,
+      "max_speedup_x": 1.674883504537969
+    },
+    {
+      "name": "CDLLONGLINE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2367457787223994,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2110272780034823,
+      "max_speedup_x": 1.2532965715655717
+    },
+    {
+      "name": "CDLLONGLINE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1246683875470298,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0878448868525936,
+      "max_speedup_x": 1.1345336548211913
+    },
+    {
+      "name": "CDLLONGLINE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0688094793804814,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0491520968721393,
+      "max_speedup_x": 1.1047810224053924
+    },
+    {
+      "name": "CDLMARUBOZU",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.5341632889403587,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.5119493233515695,
+      "max_speedup_x": 2.5527007299270075
+    },
+    {
+      "name": "CDLMARUBOZU",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.1134508539680366,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.0999926376754683,
+      "max_speedup_x": 3.140296902162358
+    },
+    {
+      "name": "CDLMARUBOZU",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.4619878296146047,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3985536815379036,
+      "max_speedup_x": 3.4719092182327476
+    },
+    {
+      "name": "CDLMATCHINGLOW",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3013136288998357,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2858695652173913,
+      "max_speedup_x": 1.3101319113106933
+    },
+    {
+      "name": "CDLMATCHINGLOW",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.091864986373657,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0856804941083709,
+      "max_speedup_x": 1.0960791993037422
+    },
+    {
+      "name": "CDLMATCHINGLOW",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.382414522477175,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3654129199917207,
+      "max_speedup_x": 1.3849798749277529
+    },
+    {
+      "name": "CDLMATHOLD",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.198589458054937,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.1417582417582417,
+      "max_speedup_x": 3.2042772861356927
+    },
+    {
+      "name": "CDLMATHOLD",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.55769510774607,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.542593607305936,
+      "max_speedup_x": 4.748599213660278
+    },
+    {
+      "name": "CDLMATHOLD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.4231670963156273,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.4067805608349886,
+      "max_speedup_x": 2.5138201361808736
+    },
+    {
+      "name": "CDLMORNINGDOJISTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5593183307843566,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5488033298647244,
+      "max_speedup_x": 1.5664702030124427
+    },
+    {
+      "name": "CDLMORNINGDOJISTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5092090681314447,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5004421837166608,
+      "max_speedup_x": 1.5164223406833048
+    },
+    {
+      "name": "CDLMORNINGDOJISTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5482784242607428,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5016943439608526,
+      "max_speedup_x": 1.581440926562816
+    },
+    {
+      "name": "CDLMORNINGSTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.89436802491565,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8890649762282092,
+      "max_speedup_x": 1.9491396761133604
+    },
+    {
+      "name": "CDLMORNINGSTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9733683540273799,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8987345921846317,
+      "max_speedup_x": 2.036592800196344
+    },
+    {
+      "name": "CDLMORNINGSTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3939872060916838,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3000584970988602,
+      "max_speedup_x": 1.4706615476423088
+    },
+    {
+      "name": "CDLONNECK",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.7323383084577118,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.497510185604346,
+      "max_speedup_x": 2.7652700656234224
+    },
+    {
+      "name": "CDLONNECK",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.68453523699465,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.6718495511533655,
+      "max_speedup_x": 4.740873000797781
+    },
+    {
+      "name": "CDLONNECK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.707620174799708,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.449818081235771,
+      "max_speedup_x": 5.724298544717078
+    },
+    {
+      "name": "CDLPIERCING",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.799877036581617,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6113440741558156,
+      "max_speedup_x": 1.8098942128189173
+    },
+    {
+      "name": "CDLPIERCING",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.86442578278722,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8573046516999603,
+      "max_speedup_x": 1.8738522032484601
+    },
+    {
+      "name": "CDLPIERCING",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.344419842653225,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.277391221008242,
+      "max_speedup_x": 2.667646061701887
+    },
+    {
+      "name": "CDLRICKSHAWMAN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.634905106632753,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6317664522513606,
+      "max_speedup_x": 1.6537088456961522
+    },
+    {
+      "name": "CDLRICKSHAWMAN",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6331907813495212,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.630487148604669,
+      "max_speedup_x": 1.6381780891684679
+    },
+    {
+      "name": "CDLRICKSHAWMAN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5300672736570171,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4902924249192386,
+      "max_speedup_x": 1.535460544276573
+    },
+    {
+      "name": "CDLRISEFALL3METHODS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2221948212083849,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2152692402262109,
+      "max_speedup_x": 1.236186482486433
+    },
+    {
+      "name": "CDLRISEFALL3METHODS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2285126419114143,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1826992859651178,
+      "max_speedup_x": 1.23984926330941
+    },
+    {
+      "name": "CDLRISEFALL3METHODS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4100522176941963,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3588664534186325,
+      "max_speedup_x": 1.4652417638418416
+    },
+    {
+      "name": "CDLSEPARATINGLINES",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.3529691211401427,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3021077283372366,
+      "max_speedup_x": 3.4218009478672986
+    },
+    {
+      "name": "CDLSEPARATINGLINES",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.490971493529205,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.461193400102152,
+      "max_speedup_x": 5.549286483871677
+    },
+    {
+      "name": "CDLSEPARATINGLINES",
+      "n": 1000000,
+      "median_finkit_speedup_x": 6.761597450990981,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.6996606334841635,
+      "max_speedup_x": 6.9565579495997
+    },
+    {
+      "name": "CDLSHOOTINGSTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8337602459016393,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8135245901639345,
+      "max_speedup_x": 1.8586224754013463
+    },
+    {
+      "name": "CDLSHOOTINGSTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.899390790879804,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8950413972321267,
+      "max_speedup_x": 1.9051057738189918
+    },
+    {
+      "name": "CDLSHOOTINGSTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.1845330917264154,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.1296869749997733,
+      "max_speedup_x": 2.1972777743561767
+    },
+    {
+      "name": "CDLSHORTLINE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.216660750207076,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1945901830476857,
+      "max_speedup_x": 1.219113671094393
+    },
+    {
+      "name": "CDLSHORTLINE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1096041347694106,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.105111204736457,
+      "max_speedup_x": 1.1233422683130465
+    },
+    {
+      "name": "CDLSHORTLINE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0799970080595396,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0749060215400934,
+      "max_speedup_x": 1.085622326451453
+    },
+    {
+      "name": "CDLSPINNINGTOP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5526433691756272,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5319243604004449,
+      "max_speedup_x": 1.5761065943992774
+    },
+    {
+      "name": "CDLSPINNINGTOP",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4865239921538775,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4788675546329932,
+      "max_speedup_x": 1.4923558844299054
+    },
+    {
+      "name": "CDLSPINNINGTOP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3469801311410592,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3093857388316155,
+      "max_speedup_x": 1.4072178392123622
+    },
+    {
+      "name": "CDLSTALLEDPATTERN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4223028703398217,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4205499753005104,
+      "max_speedup_x": 1.4310032894736842
+    },
+    {
+      "name": "CDLSTALLEDPATTERN",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3869228993536473,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.380963259302183,
+      "max_speedup_x": 1.3895064575645757
+    },
+    {
+      "name": "CDLSTALLEDPATTERN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4928449674611497,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4857315860040654,
+      "max_speedup_x": 1.5067091660100755
+    },
+    {
+      "name": "CDLSTICKSANDWICH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.341974338832155,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3313362854910131,
+      "max_speedup_x": 1.358893280632411
+    },
+    {
+      "name": "CDLSTICKSANDWICH",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1579942055236978,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1564378608945678,
+      "max_speedup_x": 1.163308611038134
+    },
+    {
+      "name": "CDLSTICKSANDWICH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4347851655430872,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.412170826592504,
+      "max_speedup_x": 1.4631352549166572
+    },
+    {
+      "name": "CDLTAKURI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3048582995951417,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.302156334231806,
+      "max_speedup_x": 1.3116040032458751
+    },
+    {
+      "name": "CDLTAKURI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2394930216501456,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.236785456843519,
+      "max_speedup_x": 1.2439637228664882
+    },
+    {
+      "name": "CDLTAKURI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3433909143486942,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3241214351425945,
+      "max_speedup_x": 1.346676036388192
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0959856915739268,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0833992094861662,
+      "max_speedup_x": 1.1040921732220899
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2087734456914294,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2070399846120556,
+      "max_speedup_x": 1.2249997554031447
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.046137428582721,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.035179215261614,
+      "max_speedup_x": 1.0506285777979474
+    },
+    {
+      "name": "CDLTHRUSTING",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.145854145854146,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.1017199017199015,
+      "max_speedup_x": 3.217215189873418
+    },
+    {
+      "name": "CDLTHRUSTING",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.8749608273268565,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.84593804792519,
+      "max_speedup_x": 5.93257673816568
+    },
+    {
+      "name": "CDLTHRUSTING",
+      "n": 1000000,
+      "median_finkit_speedup_x": 6.766496275741201,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.511056198094462,
+      "max_speedup_x": 6.830792116028264
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.473559589581689,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4604284103720409,
+      "max_speedup_x": 1.4927569293943197
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4406815389433616,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4371822717933667,
+      "max_speedup_x": 1.4464233746580528
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.531727085271217,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4415426643890947,
+      "max_speedup_x": 1.554771813960153
+    },
+    {
+      "name": "CDLUNIQUE3RIVER",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.144488188976378,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0895920701486843,
+      "max_speedup_x": 2.1697965571205007
+    },
+    {
+      "name": "CDLUNIQUE3RIVER",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.5355524975642094,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.495183636255525,
+      "max_speedup_x": 2.5788772519522043
+    },
+    {
+      "name": "CDLUNIQUE3RIVER",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2774199904590051,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2450905547798659,
+      "max_speedup_x": 1.3681833777905674
+    },
+    {
+      "name": "CDLUPSIDEGAP2CROWS",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.4277080427708047,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.3803457688808005,
+      "max_speedup_x": 3.4647361046240075
+    },
+    {
+      "name": "CDLUPSIDEGAP2CROWS",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.906848139584774,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.807464745913333,
+      "max_speedup_x": 5.953016296578673
+    },
+    {
+      "name": "CDLUPSIDEGAP2CROWS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 6.935106351853477,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.830635225351709,
+      "max_speedup_x": 7.398840528530649
+    },
+    {
+      "name": "CDLXSIDEGAP3METHODS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5956242927197286,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5758827948910594,
+      "max_speedup_x": 1.6185885075202469
+    },
+    {
+      "name": "CDLXSIDEGAP3METHODS",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5776257612413447,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5609269119070668,
+      "max_speedup_x": 1.6060048331949215
+    },
+    {
+      "name": "CDLXSIDEGAP3METHODS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7226635165044062,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7058527723824073,
+      "max_speedup_x": 1.773607333393932
+    },
+    {
+      "name": "CEIL",
+      "n": 1000,
+      "median_finkit_speedup_x": 5.668071654373024,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.548518896833504,
+      "max_speedup_x": 5.868478260869565
+    },
+    {
+      "name": "CEIL",
+      "n": 100000,
+      "median_finkit_speedup_x": 12.974545454545453,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 12.557526533459564,
+      "max_speedup_x": 13.70195949283715
+    },
+    {
+      "name": "CEIL",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.5866710507387847,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.495918286863588,
+      "max_speedup_x": 2.9895408655757065
+    },
+    {
+      "name": "CMF",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1126315789473684,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0505050505050506,
+      "max_speedup_x": 1.144432586268232
+    },
+    {
+      "name": "CMF",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.039321099550545,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0250803521801823,
+      "max_speedup_x": 1.0439314385255667
+    },
+    {
+      "name": "CMF",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.018755793870902,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0117990814367974,
+      "max_speedup_x": 1.024323835866166
+    },
+    {
+      "name": "CMO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7447290468722774,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7369957081545064,
+      "max_speedup_x": 1.7509578544061304
+    },
+    {
+      "name": "CMO",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.034699311707668,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0253518848082837,
+      "max_speedup_x": 2.0633706975478185
+    },
+    {
+      "name": "CMO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8169786743708358,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7444610089924348,
+      "max_speedup_x": 1.8285654115070342
+    },
+    {
+      "name": "CMOU",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0912025827280065,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0904542725635382,
+      "max_speedup_x": 1.1005237711522964
+    },
+    {
+      "name": "CMOU",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.599882260596546,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.3338798065853097,
+      "max_speedup_x": 2.618036019139676
+    },
+    {
+      "name": "CMOU",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6099971078762172,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.551912617921316,
+      "max_speedup_x": 1.6504187258861633
+    },
+    {
+      "name": "COPPOCK",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1291784702549577,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.125404189512161,
+      "max_speedup_x": 1.1308016877637128
+    },
+    {
+      "name": "COPPOCK",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0722090508367321,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.068432229537359,
+      "max_speedup_x": 1.076986765620643
+    },
+    {
+      "name": "COPPOCK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0153031872051548,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9962113157106712,
+      "max_speedup_x": 1.039259242571023
+    },
+    {
+      "name": "CORREL",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1935158064841935,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.18826973551383,
+      "max_speedup_x": 1.200459219327144
+    },
+    {
+      "name": "CORREL",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1452746589452782,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1356225154116495,
+      "max_speedup_x": 1.1681123520955436
+    },
+    {
+      "name": "CORREL",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1617847290765064,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1401514958560228,
+      "max_speedup_x": 1.2477586774140486
+    },
+    {
+      "name": "COS",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1616299740188705,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.15678776290631,
+      "max_speedup_x": 1.1686198814283746
+    },
+    {
+      "name": "COS",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.296027192777368,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.061850208595457,
+      "max_speedup_x": 4.5309718031809885
+    },
+    {
+      "name": "COS",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.863514414651924,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.7910898145480463,
+      "max_speedup_x": 4.471933308428855
+    },
+    {
+      "name": "COSH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0885358342665175,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0350772889417361,
+      "max_speedup_x": 1.0903122162464203
+    },
+    {
+      "name": "COSH",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.3845448992058635,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.694805194805195,
+      "max_speedup_x": 6.07528629103928
+    },
+    {
+      "name": "COSH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 10.444517006802721,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 9.690992366412214,
+      "max_speedup_x": 10.71133567662566
+    },
+    {
+      "name": "CUMSUM",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3053676138926478,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2884191985909292,
+      "max_speedup_x": 1.3187358916478555
+    },
+    {
+      "name": "CUMSUM",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4356974656687884,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4023376215877,
+      "max_speedup_x": 1.447676659153811
+    },
+    {
+      "name": "CUMSUM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1740292881747192,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1301240127229193,
+      "max_speedup_x": 1.2141927523113434
+    },
+    {
+      "name": "CVI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0438218390804597,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0366003690793522,
+      "max_speedup_x": 1.0503280032800328
+    },
+    {
+      "name": "CVI",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.490962842571317,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.472816926912844,
+      "max_speedup_x": 3.5051518819853045
+    },
+    {
+      "name": "CVI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.165668026160465,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1452226037880768,
+      "max_speedup_x": 1.1794953095274539
+    },
+    {
+      "name": "DEMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.8604735225013553,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.8534451330659865,
+      "max_speedup_x": 2.928352282981411
+    },
+    {
+      "name": "DEMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.8323088049177367,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.798303921778845,
+      "max_speedup_x": 3.885602094240838
+    },
+    {
+      "name": "DEMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.0005488736158834,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.9727316370619294,
+      "max_speedup_x": 3.016005418315331
+    },
+    {
+      "name": "DIV",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9404699738903395,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8876518218623481,
+      "max_speedup_x": 2.0469161834475487
+    },
+    {
+      "name": "DIV",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.985873830365228,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9687406161792083,
+      "max_speedup_x": 1.9960762162216688
+    },
+    {
+      "name": "DIV",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3036469819875247,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2422365432684492,
+      "max_speedup_x": 1.3143397393681773
+    },
+    {
+      "name": "DONCHIAN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9676930364756038,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9641328132432692,
+      "max_speedup_x": 1.984259525866206
+    },
+    {
+      "name": "DONCHIAN",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0901716450888854,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9684647719850613,
+      "max_speedup_x": 1.2073725906025217
+    },
+    {
+      "name": "DONCHIAN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.74552841657541,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5903475875775044,
+      "max_speedup_x": 1.7715439437321052
+    },
+    {
+      "name": "DPO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.511432414256893,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4835201054713252,
+      "max_speedup_x": 1.518
+    },
+    {
+      "name": "DPO",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8118124643500033,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7214303663167299,
+      "max_speedup_x": 1.87472746727596
+    },
+    {
+      "name": "DPO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.331268259534639,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3192234776674,
+      "max_speedup_x": 1.3632427899551913
+    },
+    {
+      "name": "DX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3009620620802322,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2972408785623524,
+      "max_speedup_x": 1.3127107061503418
+    },
+    {
+      "name": "DX",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.467145202053099,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4630969352443937,
+      "max_speedup_x": 1.4733748413939627
+    },
+    {
+      "name": "DX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.433077687086006,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.342702258841213,
+      "max_speedup_x": 1.450551776266062
+    },
+    {
+      "name": "EFI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6671467146714671,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6594045025417576,
+      "max_speedup_x": 1.6696493791088387
+    },
+    {
+      "name": "EFI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.945720395040458,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9395867563629596,
+      "max_speedup_x": 1.9585861686303214
+    },
+    {
+      "name": "EFI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.184116265151718,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.111144739800418,
+      "max_speedup_x": 2.568559757067457
+    },
+    {
+      "name": "EMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.465416772232075,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.4535768645357687,
+      "max_speedup_x": 2.4790449580899163
+    },
+    {
+      "name": "EMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 6.110573297983606,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.042251493557907,
+      "max_speedup_x": 6.157322155456484
+    },
+    {
+      "name": "EMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.416739475420359,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.170692702634459,
+      "max_speedup_x": 4.4970475859673495
+    },
+    {
+      "name": "ER",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7055316329910566,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7025948103792417,
+      "max_speedup_x": 1.7217594135288237
+    },
+    {
+      "name": "ER",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5275403967833823,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5222698304108306,
+      "max_speedup_x": 1.5380968506603452
+    },
+    {
+      "name": "ER",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2763607013312848,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.242040168249812,
+      "max_speedup_x": 1.2868801374064531
+    },
+    {
+      "name": "ERI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2412464589235128,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2194682289319514,
+      "max_speedup_x": 1.2476969138645788
+    },
+    {
+      "name": "ERI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.390585186314437,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3081676316475634,
+      "max_speedup_x": 1.5532453813188
+    },
+    {
+      "name": "ERI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.468333303635597,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.424441601427247,
+      "max_speedup_x": 1.4816146766698053
+    },
+    {
+      "name": "EXP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2163416898792943,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1728461400680636,
+      "max_speedup_x": 1.2180870859694828
+    },
+    {
+      "name": "EXP",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.634316160060353,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.323415567532828,
+      "max_speedup_x": 3.690324007519629
+    },
+    {
+      "name": "EXP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 10.792321263547006,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 9.330540355677154,
+      "max_speedup_x": 11.040813996632131
+    },
+    {
+      "name": "FLOOR",
+      "n": 1000,
+      "median_finkit_speedup_x": 6.006696428571428,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.8195329087048835,
+      "max_speedup_x": 6.102085620197585
+    },
+    {
+      "name": "FLOOR",
+      "n": 100000,
+      "median_finkit_speedup_x": 13.368418224801204,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 13.15096193628465,
+      "max_speedup_x": 13.70950206566645
+    },
+    {
+      "name": "FLOOR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.6415406165287756,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.531849222578032,
+      "max_speedup_x": 2.7537478180511346
+    },
+    {
+      "name": "FOSC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7048736462093863,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6951298281875726,
+      "max_speedup_x": 1.709648097649656
+    },
+    {
+      "name": "FOSC",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.856732817580446,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.84847818759983,
+      "max_speedup_x": 1.8660404008698965
+    },
+    {
+      "name": "FOSC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.9584032811903855,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8322110627566703,
+      "max_speedup_x": 1.989957635278259
+    },
+    {
+      "name": "FRACTAL",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2282575985555222,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1710656316160903,
+      "max_speedup_x": 1.2434141201264488
+    },
+    {
+      "name": "FRACTAL",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8926915467218437,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8724479776563943,
+      "max_speedup_x": 1.9025503496085578
+    },
+    {
+      "name": "FRACTAL",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7700915425604593,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6092474689489615,
+      "max_speedup_x": 2.083894426855065
+    },
+    {
+      "name": "HA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2510208467655277,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2063557573256294,
+      "max_speedup_x": 1.2529627235509588
+    },
+    {
+      "name": "HA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0243429994932487,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9599474565072028,
+      "max_speedup_x": 1.0752023747321233
+    },
+    {
+      "name": "HA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.12303611126679,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0559242253602472,
+      "max_speedup_x": 1.3132374021391555
+    },
+    {
+      "name": "HMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1820296597848212,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1737096066676413,
+      "max_speedup_x": 1.1881274552597119
+    },
+    {
+      "name": "HMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1013052287411198,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0943864310158264,
+      "max_speedup_x": 1.1063459025122224
+    },
+    {
+      "name": "HMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0753443463140073,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.055471426389404,
+      "max_speedup_x": 1.0901106898836614
+    },
+    {
+      "name": "HT_DCPERIOD",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.7348100702784452,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.726088375819806,
+      "max_speedup_x": 2.8804299938320557
+    },
+    {
+      "name": "HT_DCPERIOD",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.7661799620132954,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.7450068750145658,
+      "max_speedup_x": 2.822421568507632
+    },
+    {
+      "name": "HT_DCPERIOD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.7567203356066465,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.722411884378858,
+      "max_speedup_x": 2.7823726545488694
+    },
+    {
+      "name": "HT_DCPHASE",
+      "n": 1000,
+      "median_finkit_speedup_x": 6.780428970006975,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.718353150529806,
+      "max_speedup_x": 6.854642579121144
+    },
+    {
+      "name": "HT_DCPHASE",
+      "n": 100000,
+      "median_finkit_speedup_x": 6.895861586558364,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.83983396651189,
+      "max_speedup_x": 6.9222811896923595
+    },
+    {
+      "name": "HT_DCPHASE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 7.018717997988041,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.5760424148782795,
+      "max_speedup_x": 7.0917642199602815
+    },
+    {
+      "name": "HT_PHASOR",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.644210842468839,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.6097409510290985,
+      "max_speedup_x": 2.6522554153772915
+    },
+    {
+      "name": "HT_PHASOR",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.529487868255726,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.4995716060489226,
+      "max_speedup_x": 2.545878336233216
+    },
+    {
+      "name": "HT_PHASOR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.6530694621567545,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.6238615296652017,
+      "max_speedup_x": 2.6675590551181103
+    },
+    {
+      "name": "HT_SINE",
+      "n": 1000,
+      "median_finkit_speedup_x": 5.145678000819336,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.1087922029855655,
+      "max_speedup_x": 5.188394875659382
+    },
+    {
+      "name": "HT_SINE",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.294272582829477,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.236044926724639,
+      "max_speedup_x": 5.781122992958862
+    },
+    {
+      "name": "HT_SINE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.36476748685354,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.261638371812672,
+      "max_speedup_x": 5.599631603460657
+    },
+    {
+      "name": "HT_TRENDLINE",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.024384536178976,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.9171784682080926,
+      "max_speedup_x": 3.042038276832817
+    },
+    {
+      "name": "HT_TRENDLINE",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.0754659333944394,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.883694462052671,
+      "max_speedup_x": 3.1942167646789965
+    },
+    {
+      "name": "HT_TRENDLINE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.013947393054386,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.8320411927195037,
+      "max_speedup_x": 3.030166025950126
+    },
+    {
+      "name": "HT_TRENDMODE",
+      "n": 1000,
+      "median_finkit_speedup_x": 4.211403387963091,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.201918530027697,
+      "max_speedup_x": 4.218488383821404
+    },
+    {
+      "name": "HT_TRENDMODE",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.34902453443689,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.334281615085058,
+      "max_speedup_x": 4.382262922262922
+    },
+    {
+      "name": "HT_TRENDMODE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.4325146857648665,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.379994460189312,
+      "max_speedup_x": 4.501201148367565
+    },
+    {
+      "name": "IMI",
+      "n": 1000,
+      "median_finkit_speedup_x": 6.043270230913251,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.98851282051282,
+      "max_speedup_x": 6.062590373889692
+    },
+    {
+      "name": "IMI",
+      "n": 100000,
+      "median_finkit_speedup_x": 9.050695280849666,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 8.887466211409874,
+      "max_speedup_x": 9.194593992499906
+    },
+    {
+      "name": "IMI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 6.132892964234497,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 6.004114362483731,
+      "max_speedup_x": 7.9942260715078834
+    },
+    {
+      "name": "KAMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.282503037667072,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.2585682417359565,
+      "max_speedup_x": 3.338298306468068
+    },
+    {
+      "name": "KAMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.571932856538766,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.446331557571602,
+      "max_speedup_x": 4.595242435289828
+    },
+    {
+      "name": "KAMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.145967174961818,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.845991240343087,
+      "max_speedup_x": 4.2226558565817305
+    },
+    {
+      "name": "KC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3954892205638474,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3725833657713766,
+      "max_speedup_x": 1.417822307743348
+    },
+    {
+      "name": "KC",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9118714440689606,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6927198722242256,
+      "max_speedup_x": 2.261088225631176
+    },
+    {
+      "name": "KC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.699659089479577,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6302659878245864,
+      "max_speedup_x": 1.7133542159432333
+    },
+    {
+      "name": "KDJ",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5706054947986128,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.524007267064625,
+      "max_speedup_x": 1.5798430707242075
+    },
+    {
+      "name": "KDJ",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8723653779376404,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5856173929201896,
+      "max_speedup_x": 2.116593862913229
+    },
+    {
+      "name": "KDJ",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7643209274608591,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7257771787006868,
+      "max_speedup_x": 1.8613832398711798
+    },
+    {
+      "name": "LINEARREG",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.286493288590604,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.2642945290004115,
+      "max_speedup_x": 2.3135969549587654
+    },
+    {
+      "name": "LINEARREG",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.822420032818576,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.7940909994917464,
+      "max_speedup_x": 2.8510087709254126
+    },
+    {
+      "name": "LINEARREG",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.5414399999999997,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.5304335374719127,
+      "max_speedup_x": 2.5823851712363735
+    },
+    {
+      "name": "LINEARREG_ANGLE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.106221688083572,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0894885073135279,
+      "max_speedup_x": 1.1087339075669167
+    },
+    {
+      "name": "LINEARREG_ANGLE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.07558174313573,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0590460047813604,
+      "max_speedup_x": 1.0767648546035773
+    },
+    {
+      "name": "LINEARREG_ANGLE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.092573237083997,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0584724032115684,
+      "max_speedup_x": 1.1017598450044768
+    },
+    {
+      "name": "LINEARREG_INTERCEPT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.687929061784897,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6538353470075864,
+      "max_speedup_x": 1.6892623184277984
+    },
+    {
+      "name": "LINEARREG_INTERCEPT",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.0454179072560086,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0360485942831206,
+      "max_speedup_x": 2.0660874318750313
+    },
+    {
+      "name": "LINEARREG_INTERCEPT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6848141155662861,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.666335650446872,
+      "max_speedup_x": 1.6891111326582913
+    },
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1312371838687627,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.127448772798919,
+      "max_speedup_x": 1.1389333943694209
+    },
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.013147549222252,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0103502318629207,
+      "max_speedup_x": 1.0162208654358675
+    },
+    {
+      "name": "LINEARREG_SLOPE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0028452884646923,
+      "rounds_faster_than_talib": 3,
+      "round_count": 5,
+      "min_speedup_x": 0.9674103107762225,
+      "max_speedup_x": 1.0254079413598551
+    },
+    {
+      "name": "LN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.062407132243685,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.6727950741479489,
+      "max_speedup_x": 1.112468407750632
+    },
+    {
+      "name": "LN",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.066187050359712,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7872384008739886,
+      "max_speedup_x": 2.13258172032609
+    },
+    {
+      "name": "LN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.9858045548290844,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.8527117749113677,
+      "max_speedup_x": 3.1052689875170296
+    },
+    {
+      "name": "LOG10",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0581210191082804,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.019307424015944,
+      "max_speedup_x": 1.2232013678810998
+    },
+    {
+      "name": "LOG10",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.199550605190861,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.363874873864783,
+      "max_speedup_x": 2.603499763674644
+    },
+    {
+      "name": "LOG10",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.026346080061389,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.9702512231601896,
+      "max_speedup_x": 4.446593686895526
+    },
+    {
+      "name": "MA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3984004739336493,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.386255924170616,
+      "max_speedup_x": 1.4094955489614243
+    },
+    {
+      "name": "MA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9377628058103975,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.923768652309146,
+      "max_speedup_x": 1.9398720221756232
+    },
+    {
+      "name": "MA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4093819382099486,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3891863778929994,
+      "max_speedup_x": 1.4361418473886787
+    },
+    {
+      "name": "MACD",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.2353803117090716,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.18242798895173,
+      "max_speedup_x": 3.255436985006079
+    },
+    {
+      "name": "MACD",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.6937715813796506,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9124095026169805,
+      "max_speedup_x": 2.7906163170700107
+    },
+    {
+      "name": "MACD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.936088951162738,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.8290725519383857,
+      "max_speedup_x": 2.961938975035242
+    },
+    {
+      "name": "MACDEXT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1665097005085703,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1319140847747577,
+      "max_speedup_x": 1.1798540699327205
+    },
+    {
+      "name": "MACDEXT",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8927070144340343,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5278358657703668,
+      "max_speedup_x": 2.0041915885649697
+    },
+    {
+      "name": "MACDEXT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.289124537877628,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2768541735308734,
+      "max_speedup_x": 1.3280674549331264
+    },
+    {
+      "name": "MACDFIX",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.207358311916678,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.6017410228509252,
+      "max_speedup_x": 3.3122529644268774
+    },
+    {
+      "name": "MACDFIX",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.1160383438053807,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.6187389958108187,
+      "max_speedup_x": 3.2327949891305425
+    },
+    {
+      "name": "MACDFIX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.6527808925768115,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.6017522245037643,
+      "max_speedup_x": 3.749509973480918
+    },
+    {
+      "name": "MAMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.6000884173297965,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.571460006601386,
+      "max_speedup_x": 2.6846659819496947
+    },
+    {
+      "name": "MAMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.528002866144719,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.496021633990327,
+      "max_speedup_x": 2.6671252840880135
+    },
+    {
+      "name": "MAMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.509830016078993,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.44783806985045,
+      "max_speedup_x": 2.5287434559373447
+    },
+    {
+      "name": "MARKETFI",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.361271676300578,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.2904472667034788,
+      "max_speedup_x": 2.3853801169590643
+    },
+    {
+      "name": "MARKETFI",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.466672563240757,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.414009628130887,
+      "max_speedup_x": 3.6198642767573945
+    },
+    {
+      "name": "MARKETFI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.254015834951087,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.167268595186921,
+      "max_speedup_x": 1.2902928991232296
+    },
+    {
+      "name": "MASSI",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.1648587116646576,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.1501077005923532,
+      "max_speedup_x": 2.1914580265095727
+    },
+    {
+      "name": "MASSI",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.7061319870812715,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.7005633096895805,
+      "max_speedup_x": 2.7094791471956197
+    },
+    {
+      "name": "MASSI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.4400958699909387,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.403923243421627,
+      "max_speedup_x": 3.030417052649674
+    },
+    {
+      "name": "MAVP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5369574559518693,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5117909496494581,
+      "max_speedup_x": 1.5429932856833442
+    },
+    {
+      "name": "MAVP",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.817173879231812,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7380221477895492,
+      "max_speedup_x": 1.8893416353813752
+    },
+    {
+      "name": "MAVP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.5423228346456692,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.484548300029486,
+      "max_speedup_x": 1.5483395935101751
+    },
+    {
+      "name": "MAX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4065846886156288,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3923407581086362,
+      "max_speedup_x": 1.4233201581027668
+    },
+    {
+      "name": "MAX",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3796430343096064,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.37066701947933,
+      "max_speedup_x": 1.3920894502198509
+    },
+    {
+      "name": "MAX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2402753746578414,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2201827439915456,
+      "max_speedup_x": 1.2765178311347842
+    },
+    {
+      "name": "MAXINDEX",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.121216573611519,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.100578871201158,
+      "max_speedup_x": 2.1495050967646625
+    },
+    {
+      "name": "MAXINDEX",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.328311959829012,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.3255940193324123,
+      "max_speedup_x": 2.337556039576883
+    },
+    {
+      "name": "MAXINDEX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8359171606336506,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7589022090996407,
+      "max_speedup_x": 1.8607470291157842
+    },
+    {
+      "name": "MEDPRICE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6514012303485985,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5867875647668395,
+      "max_speedup_x": 1.6881051175656985
+    },
+    {
+      "name": "MEDPRICE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2331024599952234,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2065455758962624,
+      "max_speedup_x": 1.2548147790155377
+    },
+    {
+      "name": "MEDPRICE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0921476854512198,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0719969520492025,
+      "max_speedup_x": 1.1251333860200525
+    },
+    {
+      "name": "MFI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8474406991260925,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8157894736842104,
+      "max_speedup_x": 1.8692307692307693
+    },
+    {
+      "name": "MFI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6802205931804426,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6551186774066198,
+      "max_speedup_x": 1.7051801135293643
+    },
+    {
+      "name": "MFI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.348954465717453,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.306738223645403,
+      "max_speedup_x": 1.3759844772800358
+    },
+    {
+      "name": "MIDPOINT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.210181054841249,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1991744066047472,
+      "max_speedup_x": 1.2236979166666666
+    },
+    {
+      "name": "MIDPOINT",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2514035621784283,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2336331871236341,
+      "max_speedup_x": 1.253558318413235
+    },
+    {
+      "name": "MIDPOINT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2541246540376134,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2108652887439704,
+      "max_speedup_x": 1.2838317138545183
+    },
+    {
+      "name": "MIDPRICE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4651755379388447,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3519364448857993,
+      "max_speedup_x": 1.4812712826333712
+    },
+    {
+      "name": "MIDPRICE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.402724676401492,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3917016818246646,
+      "max_speedup_x": 1.402915763699305
+    },
+    {
+      "name": "MIDPRICE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2240194014175618,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.18551774076756,
+      "max_speedup_x": 1.2537769486882806
+    },
+    {
+      "name": "MIN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.418253968253968,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4060893633847371,
+      "max_speedup_x": 1.5144810941271118
+    },
+    {
+      "name": "MIN",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.377620119286702,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3747112756321678,
+      "max_speedup_x": 1.3857389362565977
+    },
+    {
+      "name": "MIN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2257711997750906,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1342120809333924,
+      "max_speedup_x": 1.2679144246016274
+    },
+    {
+      "name": "MININDEX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8597676623992414,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.846081541534485,
+      "max_speedup_x": 1.8655233589591957
+    },
+    {
+      "name": "MININDEX",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.2105225022869095,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.2061389250108365,
+      "max_speedup_x": 2.221212738004922
+    },
+    {
+      "name": "MININDEX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8655603655603656,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8590680474559411,
+      "max_speedup_x": 1.8740014346734488
+    },
+    {
+      "name": "MINMAX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3827814569536423,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3510693792383932,
+      "max_speedup_x": 1.42496644295302
+    },
+    {
+      "name": "MINMAX",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1480929330303822,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0163651000248275,
+      "max_speedup_x": 1.1657392358337237
+    },
+    {
+      "name": "MINMAX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0930110154517088,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0691928793029124,
+      "max_speedup_x": 1.100013340018676
+    },
+    {
+      "name": "MINMAXINDEX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8107200516628998,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7867931835786213,
+      "max_speedup_x": 1.81872184868464
+    },
+    {
+      "name": "MINMAXINDEX",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.0064738678753358,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4679564340084548,
+      "max_speedup_x": 2.0353318247205
+    },
+    {
+      "name": "MINMAXINDEX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.770823650916602,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.752030450390814,
+      "max_speedup_x": 1.7926810277705683
+    },
+    {
+      "name": "MINUS_DI",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.0174838464462184,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8043878490334457,
+      "max_speedup_x": 2.022512296632615
+    },
+    {
+      "name": "MINUS_DI",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.1087282429170373,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.104127532537233,
+      "max_speedup_x": 2.119692453889681
+    },
+    {
+      "name": "MINUS_DI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.730298015758551,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6274300162542894,
+      "max_speedup_x": 1.8939420588456997
+    },
+    {
+      "name": "MINUS_DM",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5036706032556655,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4854831032841505,
+      "max_speedup_x": 1.511143410852713
+    },
+    {
+      "name": "MINUS_DM",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9579515925167024,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9577206191992185,
+      "max_speedup_x": 1.9633567192650592
+    },
+    {
+      "name": "MINUS_DM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7972444553064093,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7891460909278367,
+      "max_speedup_x": 1.81362274310573
+    },
+    {
+      "name": "MOM",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.6411290322580645,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.603222557905337,
+      "max_speedup_x": 2.698969072164948
+    },
+    {
+      "name": "MOM",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8638855696914316,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8199140798226163,
+      "max_speedup_x": 1.9302740274391355
+    },
+    {
+      "name": "MOM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0114919858114502,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0058964725527026,
+      "max_speedup_x": 1.059793933595117
+    },
+    {
+      "name": "MULT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8977183320220299,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8720306513409963,
+      "max_speedup_x": 1.9270015698587128
+    },
+    {
+      "name": "MULT",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4063157354676517,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.394617438875781,
+      "max_speedup_x": 1.4352714175456651
+    },
+    {
+      "name": "MULT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0733543823502816,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0248636134582663,
+      "max_speedup_x": 1.1506748839026086
+    },
+    {
+      "name": "NATR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6929542203147356,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6854393156300127,
+      "max_speedup_x": 1.7124310866085717
+    },
+    {
+      "name": "NATR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.702401198574668,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6985530492898915,
+      "max_speedup_x": 1.716713061954519
+    },
+    {
+      "name": "NATR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.9868536646586343,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9635008554487006,
+      "max_speedup_x": 2.971666344106832
+    },
+    {
+      "name": "NVI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3784602076124568,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3499149659863945,
+      "max_speedup_x": 1.4057717533887188
+    },
+    {
+      "name": "NVI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.068004689978619,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0318644714445033,
+      "max_speedup_x": 1.0748658188305373
+    },
+    {
+      "name": "NVI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0179642437968623,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0025030647905877,
+      "max_speedup_x": 1.0881327429532377
+    },
+    {
+      "name": "OBV",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4380733944954127,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4318494722349704,
+      "max_speedup_x": 1.4521348314606741
+    },
+    {
+      "name": "OBV",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0138376012679104,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0112119807566289,
+      "max_speedup_x": 1.0220925873863744
+    },
+    {
+      "name": "OBV",
+      "n": 1000000,
+      "median_finkit_speedup_x": 0.9996798329032676,
+      "rounds_faster_than_talib": 2,
+      "round_count": 5,
+      "min_speedup_x": 0.9678808456269445,
+      "max_speedup_x": 1.0310325487844973
+    },
+    {
+      "name": "PERCENTILE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3088588957055214,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.290642815018675,
+      "max_speedup_x": 1.3161406853645075
+    },
+    {
+      "name": "PERCENTILE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.298294484009145,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2573428678180005,
+      "max_speedup_x": 1.3017308961874896
+    },
+    {
+      "name": "PERCENTILE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2576950199165222,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2529568175969958,
+      "max_speedup_x": 1.260130693867368
+    },
+    {
+      "name": "PERCENTRANK",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.0830824345439996,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.063129872599353,
+      "max_speedup_x": 2.1055158683686614
+    },
+    {
+      "name": "PERCENTRANK",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.150517107165363,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.1196452456408834,
+      "max_speedup_x": 2.17366177517638
+    },
+    {
+      "name": "PERCENTRANK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.0079864956831557,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.975938063033658,
+      "max_speedup_x": 2.1099885421581184
+    },
+    {
+      "name": "PLUS_DI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9469669451507448,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.918202971183104,
+      "max_speedup_x": 1.9476754785779398
+    },
+    {
+      "name": "PLUS_DI",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.1521357212156174,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.141095055710306,
+      "max_speedup_x": 2.156502811216666
+    },
+    {
+      "name": "PLUS_DI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.695700557919906,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.583469538856991,
+      "max_speedup_x": 1.7688164660288979
+    },
+    {
+      "name": "PLUS_DM",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.502001601281025,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3603366649132034,
+      "max_speedup_x": 1.514041316978696
+    },
+    {
+      "name": "PLUS_DM",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.008221280032304,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9483952364833677,
+      "max_speedup_x": 2.025351907463919
+    },
+    {
+      "name": "PLUS_DM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8281829040458177,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8220896249391139,
+      "max_speedup_x": 1.8303554996625975
+    },
+    {
+      "name": "PPO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.529227212681638,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.522700814901048,
+      "max_speedup_x": 1.5318940137389598
+    },
+    {
+      "name": "PPO",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6835986214849878,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.680627750229324,
+      "max_speedup_x": 1.6945729968250551
+    },
+    {
+      "name": "PPO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4636615637334307,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4473229706390327,
+      "max_speedup_x": 1.4940017853543355
+    },
+    {
+      "name": "PVI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5845222654561175,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5167509481668775,
+      "max_speedup_x": 1.6162891986062717
+    },
+    {
+      "name": "PVI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.3102351661226883,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2825448734624105,
+      "max_speedup_x": 1.3293090709666606
+    },
+    {
+      "name": "PVI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1068588098761751,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0873491424126431,
+      "max_speedup_x": 1.1482819191979001
+    },
+    {
+      "name": "PVO",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9849297056741175,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9735264735264735,
+      "max_speedup_x": 2.0021408910184526
+    },
+    {
+      "name": "PVO",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.0002027843856025,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7538709587746364,
+      "max_speedup_x": 2.136514219700316
+    },
+    {
+      "name": "PVO",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.9453891758895254,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9251174210076858,
+      "max_speedup_x": 1.9622402661988898
+    },
+    {
+      "name": "PVT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.767922794117647,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5509096712416215,
+      "max_speedup_x": 1.7808344795965152
+    },
+    {
+      "name": "PVT",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5649715251467797,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.436499489882049,
+      "max_speedup_x": 1.5741457356888195
+    },
+    {
+      "name": "PVT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1600458382196221,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1276518660326478,
+      "max_speedup_x": 1.1688792719404313
+    },
+    {
+      "name": "QSTICK",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5573824399868463,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5437622468974528,
+      "max_speedup_x": 1.57292817679558
+    },
+    {
+      "name": "QSTICK",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4606233713573564,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.431194157725103,
+      "max_speedup_x": 1.4721234121989335
+    },
+    {
+      "name": "QSTICK",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1756272401433692,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1297342652348945,
+      "max_speedup_x": 1.2004504011111063
+    },
+    {
+      "name": "RMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7570219315121198,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7529568866844716,
+      "max_speedup_x": 1.7743796884016156
+    },
+    {
+      "name": "RMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.0133046513515707,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.006729538884413,
+      "max_speedup_x": 2.0165317678674257
+    },
+    {
+      "name": "RMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.255783941496624,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8215552544079856,
+      "max_speedup_x": 2.469748853263091
+    },
+    {
+      "name": "ROC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7440778341793572,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7132107023411371,
+      "max_speedup_x": 1.767333049766057
+    },
+    {
+      "name": "ROC",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.6967732235815904,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.5024336049095335,
+      "max_speedup_x": 3.7449914464930623
+    },
+    {
+      "name": "ROC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4237159453148969,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3991853985764942,
+      "max_speedup_x": 1.5313654467418576
+    },
+    {
+      "name": "ROCP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9427780341485927,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9275229357798163,
+      "max_speedup_x": 1.9692378328741964
+    },
+    {
+      "name": "ROCP",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.761327632935069,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.148954495430403,
+      "max_speedup_x": 3.908372614172011
+    },
+    {
+      "name": "ROCP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.420120005950708,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4099699577371558,
+      "max_speedup_x": 1.504794945563265
+    },
+    {
+      "name": "ROCR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9340455178820248,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9184331797235026,
+      "max_speedup_x": 1.938197026022305
+    },
+    {
+      "name": "ROCR",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.8556231003039514,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.799216342678891,
+      "max_speedup_x": 3.9083312181502237
+    },
+    {
+      "name": "ROCR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4356161002671932,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4274604793472718,
+      "max_speedup_x": 1.4700190280493366
+    },
+    {
+      "name": "ROCR100",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.951529411764706,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9342043863742417,
+      "max_speedup_x": 1.96633475580844
+    },
+    {
+      "name": "ROCR100",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.8070722018848815,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.788032473918661,
+      "max_speedup_x": 3.851262753617566
+    },
+    {
+      "name": "ROCR100",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4255456216708828,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3841006731167456,
+      "max_speedup_x": 1.4576295887616002
+    },
+    {
+      "name": "RSI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.158179012345679,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1543765562152843,
+      "max_speedup_x": 1.164156044804944
+    },
+    {
+      "name": "RSI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.146911307792848,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1441583593631397,
+      "max_speedup_x": 1.1479273471659825
+    },
+    {
+      "name": "RSI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1122143051824165,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1074725839690833,
+      "max_speedup_x": 1.1365573378022504
+    },
+    {
+      "name": "RVI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6502353444587077,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6072263017356474,
+      "max_speedup_x": 1.6864864864864866
+    },
+    {
+      "name": "RVI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8330677943388078,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8145603792634213,
+      "max_speedup_x": 1.88915988559012
+    },
+    {
+      "name": "RVI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.8337942781786878,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8211329668832053,
+      "max_speedup_x": 1.8442528576823527
+    },
+    {
+      "name": "RVOL",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.213490364025696,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.8995973154362416,
+      "max_speedup_x": 1.2187899446101407
+    },
+    {
+      "name": "RVOL",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2160415925624546,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2100220681877838,
+      "max_speedup_x": 1.2225891677675031
+    },
+    {
+      "name": "RVOL",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1021802404486594,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0840690996004567,
+      "max_speedup_x": 1.1401810135669306
+    },
+    {
+      "name": "SAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.911831812255541,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8889067524115757,
+      "max_speedup_x": 1.929853449695373
+    },
+    {
+      "name": "SAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9099328583486046,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9057027220303393,
+      "max_speedup_x": 1.9132189401180342
+    },
+    {
+      "name": "SAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.0892797231198457,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0812691986718517,
+      "max_speedup_x": 2.0940260664561188
+    },
+    {
+      "name": "SAREXT",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.8064465160372887,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8024632875414495,
+      "max_speedup_x": 2.0134993250337483
+    },
+    {
+      "name": "SAREXT",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9639244613996485,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9609215192272758,
+      "max_speedup_x": 1.9679441515885456
+    },
+    {
+      "name": "SAREXT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.1326027154139675,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0691951211108432,
+      "max_speedup_x": 2.141608282664625
+    },
+    {
+      "name": "SIN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.139819674337236,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1355316285329744,
+      "max_speedup_x": 1.1417312316323807
+    },
+    {
+      "name": "SIN",
+      "n": 100000,
+      "median_finkit_speedup_x": 4.19194130213988,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.9538797491215965,
+      "max_speedup_x": 4.326676559455062
+    },
+    {
+      "name": "SIN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.827886996323253,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.692465704486996,
+      "max_speedup_x": 4.39153923633367
+    },
+    {
+      "name": "SINH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0762249166843936,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0255952380952382,
+      "max_speedup_x": 1.0823256467941507
+    },
+    {
+      "name": "SINH",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.393648111785926,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.830023067599797,
+      "max_speedup_x": 6.068731947959001
+    },
+    {
+      "name": "SINH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 9.66088969344452,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 9.173337447059152,
+      "max_speedup_x": 9.803006678238358
+    },
+    {
+      "name": "SMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5000000000000002,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4862385321100915,
+      "max_speedup_x": 1.5148809523809526
+    },
+    {
+      "name": "SMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.9391320279764843,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.922471628315255,
+      "max_speedup_x": 1.946915615596389
+    },
+    {
+      "name": "SMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3999786899656375,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.369605549314066,
+      "max_speedup_x": 1.4171247916183365
+    },
+    {
+      "name": "SMI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7817520080321285,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7421463295069244,
+      "max_speedup_x": 1.795778497245932
+    },
+    {
+      "name": "SMI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.996663633606309,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.822361242452899,
+      "max_speedup_x": 2.125751447378857
+    },
+    {
+      "name": "SMI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.9061352334799528,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.864706922539303,
+      "max_speedup_x": 1.925209690467067
+    },
+    {
+      "name": "SQRT",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.84804469273743,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.8362930077691453,
+      "max_speedup_x": 2.9133594186696476
+    },
+    {
+      "name": "SQRT",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.3139167283244766,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.306313371799899,
+      "max_speedup_x": 3.32383363275083
+    },
+    {
+      "name": "SQRT",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.0846407062745524,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0474856479338706,
+      "max_speedup_x": 2.093663633299629
+    },
+    {
+      "name": "STDDEV",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5630099728014506,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.552977154164418,
+      "max_speedup_x": 1.5944182674882204
+    },
+    {
+      "name": "STDDEV",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.483521831666267,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4699936302319907,
+      "max_speedup_x": 1.4941802361417806
+    },
+    {
+      "name": "STDDEV",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4283536967811536,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3983961645280147,
+      "max_speedup_x": 1.4367681723232593
+    },
+    {
+      "name": "STOCH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.628819652486519,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.469116555308092,
+      "max_speedup_x": 1.6825726141078836
+    },
+    {
+      "name": "STOCH",
+      "n": 100000,
+      "median_finkit_speedup_x": 2.439216690299879,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.73856706784669,
+      "max_speedup_x": 3.6632638686714065
+    },
+    {
+      "name": "STOCH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7531721464625338,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.738429540823115,
+      "max_speedup_x": 1.9108667357878713
+    },
+    {
+      "name": "STOCHF",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.3500104014978156,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3423749870587016,
+      "max_speedup_x": 1.3614671251432742
+    },
+    {
+      "name": "STOCHF",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6745172132118649,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0939002957041286,
+      "max_speedup_x": 2.217781831928077
+    },
+    {
+      "name": "STOCHF",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2720883014768642,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2521921227014983,
+      "max_speedup_x": 1.2749572126761697
+    },
+    {
+      "name": "STOCHRSI",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0942924860675163,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0903893100346909,
+      "max_speedup_x": 1.1006426735218509
+    },
+    {
+      "name": "STOCHRSI",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4882279123377773,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4522076927285659,
+      "max_speedup_x": 1.5535071260329751
+    },
+    {
+      "name": "STOCHRSI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0804999692137185,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0550377848555008,
+      "max_speedup_x": 1.1061993022642689
+    },
+    {
+      "name": "SUB",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.9033515198752926,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8712179984484096,
+      "max_speedup_x": 1.9415584415584415
+    },
+    {
+      "name": "SUB",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.4122935779816514,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3529733628472653,
+      "max_speedup_x": 1.4263670256835128
+    },
+    {
+      "name": "SUB",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1045447594826687,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.096928958950941,
+      "max_speedup_x": 1.1666632721644026
+    },
+    {
+      "name": "SUM",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6146690518783542,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5884221673138015,
+      "max_speedup_x": 1.641988555078684
+    },
+    {
+      "name": "SUM",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.969816209604738,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.9637573069945575,
+      "max_speedup_x": 1.9717914384256443
+    },
+    {
+      "name": "SUM",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.346842346395235,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2688082456945582,
+      "max_speedup_x": 1.3488695670436526
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.108530196698626,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1026921194322075,
+      "max_speedup_x": 1.1132778049975502
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.2292273786530576,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.8067786696129725,
+      "max_speedup_x": 1.2381236135661458
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3695879829292734,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3429311395490553,
+      "max_speedup_x": 1.4220468839336764
+    },
+    {
+      "name": "T3",
+      "n": 1000,
+      "median_finkit_speedup_x": 9.930239898989898,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 9.868164676304211,
+      "max_speedup_x": 10.47370059134765
+    },
+    {
+      "name": "T3",
+      "n": 100000,
+      "median_finkit_speedup_x": 13.53000438020149,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 12.31923962569203,
+      "max_speedup_x": 14.539366025467354
+    },
+    {
+      "name": "T3",
+      "n": 1000000,
+      "median_finkit_speedup_x": 12.666969290281834,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 12.512726288101502,
+      "max_speedup_x": 13.674015502668173
+    },
+    {
+      "name": "TAN",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.0934991342672753,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0880809016519994,
+      "max_speedup_x": 1.1012406553205025
+    },
+    {
+      "name": "TAN",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.344369539184814,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.933321426445198,
+      "max_speedup_x": 5.762305669603728
+    },
+    {
+      "name": "TAN",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.449028173803856,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.31614579233252,
+      "max_speedup_x": 5.908662205595658
+    },
+    {
+      "name": "TANH",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2937527691626052,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.286435469710272,
+      "max_speedup_x": 1.3069151324651997
+    },
+    {
+      "name": "TANH",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.2927375654648383,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.055747500778794,
+      "max_speedup_x": 3.400978747633924
+    },
+    {
+      "name": "TANH",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.0505575830016656,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.9713583573469053,
+      "max_speedup_x": 3.3405337361530716
+    },
+    {
+      "name": "TEMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.8865495040890896,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.85724197745013,
+      "max_speedup_x": 3.903802743531863
+    },
+    {
+      "name": "TEMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 5.431358397798777,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.417673547639216,
+      "max_speedup_x": 5.45601856873251
+    },
+    {
+      "name": "TEMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.264479362015913,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.223213968208812,
+      "max_speedup_x": 4.315495148507519
+    },
+    {
+      "name": "TRANGE",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6467477525118983,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5820971867007672,
+      "max_speedup_x": 1.6968421052631582
+    },
+    {
+      "name": "TRANGE",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.799726657555252,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7609290723853643,
+      "max_speedup_x": 1.8127437794216545
+    },
+    {
+      "name": "TRANGE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.1224400836926196,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1130523707447542,
+      "max_speedup_x": 1.142586510240636
+    },
+    {
+      "name": "TRIMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2905191873589166,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2576742101725298,
+      "max_speedup_x": 1.2949966040298846
+    },
+    {
+      "name": "TRIMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.351796081671704,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3431510401351563,
+      "max_speedup_x": 1.3605951385797879
+    },
+    {
+      "name": "TRIMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.167426103233574,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1294892571488315,
+      "max_speedup_x": 1.182374346506491
+    },
+    {
+      "name": "TRIX",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.132552760913559,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.820519098922625,
+      "max_speedup_x": 3.1519839564532304
+    },
+    {
+      "name": "TRIX",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.751349767068769,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.717050193513546,
+      "max_speedup_x": 3.792880910005416
+    },
+    {
+      "name": "TRIX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 3.7841413297968143,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.7307401812688825,
+      "max_speedup_x": 3.837377954980693
+    },
+    {
+      "name": "TSF",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.5772700814901048,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5716565129097768,
+      "max_speedup_x": 2.605750071164247
+    },
+    {
+      "name": "TSF",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6958944162983725,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6773354376625895,
+      "max_speedup_x": 1.7056659910878187
+    },
+    {
+      "name": "TSF",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6409005628517823,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5705338709453935,
+      "max_speedup_x": 1.8197871635201943
+    },
+    {
+      "name": "TSI",
+      "n": 1000,
+      "median_finkit_speedup_x": 5.1835818214478175,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.128651883139739,
+      "max_speedup_x": 5.318906193408185
+    },
+    {
+      "name": "TSI",
+      "n": 100000,
+      "median_finkit_speedup_x": 7.399472623844512,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 7.371643593793551,
+      "max_speedup_x": 7.42926655589841
+    },
+    {
+      "name": "TSI",
+      "n": 1000000,
+      "median_finkit_speedup_x": 5.685094261834264,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 5.5472149615285495,
+      "max_speedup_x": 5.714215127328012
+    },
+    {
+      "name": "TYPPRICE",
+      "n": 1000,
+      "median_finkit_speedup_x": 2.1789189189189186,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.0686274509803924,
+      "max_speedup_x": 2.2003257328990227
+    },
+    {
+      "name": "TYPPRICE",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.498188502793097,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.421018391532159,
+      "max_speedup_x": 3.5352540073542538
+    },
+    {
+      "name": "TYPPRICE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.2676499171097009,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.228708431758066,
+      "max_speedup_x": 1.2763815625949348
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1384850803366489,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.1363636363636362,
+      "max_speedup_x": 1.1536860554277577
+    },
+    {
+      "name": "ULTOSC",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0414259665655459,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0129237916378373,
+      "max_speedup_x": 1.0533526723722326
+    },
+    {
+      "name": "ULTOSC",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0024756277161884,
+      "rounds_faster_than_talib": 3,
+      "round_count": 5,
+      "min_speedup_x": 0.9738514923792937,
+      "max_speedup_x": 1.0647473965442396
+    },
+    {
+      "name": "VAR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.364909600203718,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3543247344461304,
+      "max_speedup_x": 1.8199747155499368
+    },
+    {
+      "name": "VAR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.112395040585763,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0917240541456459,
+      "max_speedup_x": 1.1245010869177863
+    },
+    {
+      "name": "VAR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0827591997816823,
+      "rounds_faster_than_talib": 4,
+      "round_count": 5,
+      "min_speedup_x": 0.9149222536414285,
+      "max_speedup_x": 1.1626383040775776
+    },
+    {
+      "name": "VHF",
+      "n": 1000,
+      "median_finkit_speedup_x": 3.4654570830425677,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 3.4134104046242775,
+      "max_speedup_x": 3.5015798712697483
+    },
+    {
+      "name": "VHF",
+      "n": 100000,
+      "median_finkit_speedup_x": 3.1600913276955063,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8790480379814039,
+      "max_speedup_x": 3.870384231536926
+    },
+    {
+      "name": "VHF",
+      "n": 1000000,
+      "median_finkit_speedup_x": 2.7198450431413983,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 2.617673700808535,
+      "max_speedup_x": 3.010608815378369
+    },
+    {
+      "name": "VORTEX",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.4538702111024238,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.374054253552316,
+      "max_speedup_x": 1.4866310160427807
+    },
+    {
+      "name": "VORTEX",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.1004058620069177,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0790228176155747,
+      "max_speedup_x": 1.3687306534480739
+    },
+    {
+      "name": "VORTEX",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.0748895962944862,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0153933890460838,
+      "max_speedup_x": 1.2642207931823068
+    },
+    {
+      "name": "VWAP",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.1503686457120683,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.13892656461926,
+      "max_speedup_x": 1.1627230411171452
+    },
+    {
+      "name": "VWAP",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.876677964094898,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8464432635015446,
+      "max_speedup_x": 1.8796354825115884
+    },
+    {
+      "name": "VWAP",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4501496859754874,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.156918530765882,
+      "max_speedup_x": 1.5663747710622706
+    },
+    {
+      "name": "VWMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.6560238399318858,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6152707275803722,
+      "max_speedup_x": 1.6709355328847406
+    },
+    {
+      "name": "VWMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8936256784664167,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8828164063091868,
+      "max_speedup_x": 1.918486984986308
+    },
+    {
+      "name": "VWMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.6364163620131245,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6349468821564728,
+      "max_speedup_x": 1.6446433203631647
+    },
+    {
+      "name": "WAD",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.287884690299961,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2720983858570332,
+      "max_speedup_x": 1.3088235294117647
+    },
+    {
+      "name": "WAD",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.0193948921971252,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.0122346686310462,
+      "max_speedup_x": 1.0218190318056517
+    },
+    {
+      "name": "WAD",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3162788632764904,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2661596539693372,
+      "max_speedup_x": 1.3310570293764987
+    },
+    {
+      "name": "WCLPRICE",
+      "n": 1000,
+      "median_finkit_speedup_x": 5.039630836047774,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.523902059852313,
+      "max_speedup_x": 5.128555798687089
+    },
+    {
+      "name": "WCLPRICE",
+      "n": 100000,
+      "median_finkit_speedup_x": 12.831223628691983,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 12.672174889991574,
+      "max_speedup_x": 13.083084655253652
+    },
+    {
+      "name": "WCLPRICE",
+      "n": 1000000,
+      "median_finkit_speedup_x": 4.28666274767454,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 4.00440117572044,
+      "max_speedup_x": 4.309788300740004
+    },
+    {
+      "name": "WILLR",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.498211091234347,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.4854605993340733,
+      "max_speedup_x": 1.5248433303491495
+    },
+    {
+      "name": "WILLR",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.5430785314556303,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.5350986976617391,
+      "max_speedup_x": 1.5508934699480341
+    },
+    {
+      "name": "WILLR",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.4305824921761363,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.3302122921255841,
+      "max_speedup_x": 1.4312672304648322
+    },
+    {
+      "name": "WMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.2250332889480693,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2102212855637515,
+      "max_speedup_x": 1.2578849721706866
+    },
+    {
+      "name": "WMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.6342708170801477,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.6326452772372597,
+      "max_speedup_x": 1.6415841191591718
+    },
+    {
+      "name": "WMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.3124473152849385,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.2656620306111852,
+      "max_speedup_x": 1.3979864543291232
+    },
+    {
+      "name": "ZLEMA",
+      "n": 1000,
+      "median_finkit_speedup_x": 1.7252556434497397,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.705116103454786,
+      "max_speedup_x": 1.731739961759082
+    },
+    {
+      "name": "ZLEMA",
+      "n": 100000,
+      "median_finkit_speedup_x": 1.8960849188743099,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.8903528461124082,
+      "max_speedup_x": 1.9007961505475908
+    },
+    {
+      "name": "ZLEMA",
+      "n": 1000000,
+      "median_finkit_speedup_x": 1.7320354872310622,
+      "rounds_faster_than_talib": 5,
+      "round_count": 5,
+      "min_speedup_x": 1.7219436645615724,
+      "max_speedup_x": 1.7363870912563788
+    }
+  ]
+}

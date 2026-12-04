@@ -368,9 +368,19 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
     let sum_x2 = p * p1 * (2.0 * p - 1.0) / 6.0;
     let divisor = sum_x * sum_x - p * sum_x2;
     let inv_divisor = 1.0 / divisor;
+    // Fold the shared denominator into each coefficient once. The output
+    // recurrence then needs two multiplies and one subtraction instead of
+    // three multiplies and a subtraction per bar.
+    let slope_weight = p * inv_divisor;
+    let level_weight = sum_x * inv_divisor;
 
     let mut sum_y: f64 = 0.0;
     let mut sum_xy: f64 = 0.0;
+    // `|period * old| > 100 * sum(|window|)` cannot be true for finite data
+    // when period <= 100 because `sum(|window|) >= |old|`. Skip this drift
+    // guard's maintenance on the common short-period paths (including the
+    // TA-Lib-compatible period 14 call).
+    let track_drift = period > 100;
     let mut sum_abs: f64 = 0.0;
 
     let chunks = period / 4;
@@ -386,17 +396,21 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
         );
         sum_y += horizontal_sum_avx2(v_data);
         sum_xy += horizontal_sum_avx2(_mm256_mul_pd(v_data, v_w));
-        for &value in &data[off..off + 4] {
-            sum_abs += value.abs();
+        if track_drift {
+            for &value in &data[off..off + 4] {
+                sum_abs += value.abs();
+            }
         }
     }
     for (i, &val) in data.iter().enumerate().take(period).skip(chunks * 4) {
         sum_y += val;
         sum_xy += (p1 - i as f64) * val;
-        sum_abs += val.abs();
+        if track_drift {
+            sum_abs += val.abs();
+        }
     }
 
-    result[period - 1] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+    result[period - 1] = sum_xy * slope_weight - sum_y * level_weight;
 
     // Re-anchor the rolling sums periodically. Without this, low-order error
     // accumulates across long series even though each window only changes by
@@ -404,29 +418,54 @@ pub(crate) unsafe fn linreg_slope_avx2(data: &[f64], period: usize, result: &mut
     // numeric contract. The seed cost is amortized over many output bars.
     let reseed_interval = period.saturating_mul(32).max(1);
     let mut bars_since_reseed = reseed_interval;
-    for i in period..len {
-        let old_val = data[i - period];
-        let new_val = data[i];
-        let weighted_trailing = p * old_val;
-        sum_xy = sum_xy + sum_y - weighted_trailing;
-        sum_y = sum_y - old_val + new_val;
-        sum_abs = sum_abs - old_val.abs() + new_val.abs();
-        bars_since_reseed -= 1;
-        if bars_since_reseed == 0 || weighted_trailing.abs() > 100.0 * sum_abs {
-            bars_since_reseed = reseed_interval;
-            let first = i + 1 - period;
-            sum_y = 0.0;
-            sum_xy = 0.0;
-            sum_abs = 0.0;
-            let mut weight = p1;
-            for &value in &data[first..=i] {
-                sum_y += value;
-                sum_xy += weight * value;
-                sum_abs += value.abs();
-                weight -= 1.0;
+    if track_drift {
+        for i in period..len {
+            let old_val = data[i - period];
+            let new_val = data[i];
+            let weighted_trailing = p * old_val;
+            sum_xy = sum_xy + sum_y - weighted_trailing;
+            sum_y = sum_y - old_val + new_val;
+            sum_abs = sum_abs - old_val.abs() + new_val.abs();
+            bars_since_reseed -= 1;
+            if bars_since_reseed == 0 || weighted_trailing.abs() > 100.0 * sum_abs {
+                bars_since_reseed = reseed_interval;
+                let first = i + 1 - period;
+                sum_y = 0.0;
+                sum_xy = 0.0;
+                sum_abs = 0.0;
+                let mut weight = p1;
+                for &value in &data[first..=i] {
+                    sum_y += value;
+                    sum_xy += weight * value;
+                    sum_abs += value.abs();
+                    weight -= 1.0;
+                }
             }
+            result[i] = sum_xy * slope_weight - sum_y * level_weight;
         }
-        result[i] = (p * sum_xy - sum_x * sum_y) * inv_divisor;
+    } else {
+        for i in period..len {
+            let old_val = data[i - period];
+            let new_val = data[i];
+            sum_xy = sum_xy + sum_y - p * old_val;
+            sum_y = sum_y - old_val + new_val;
+            bars_since_reseed -= 1;
+            if bars_since_reseed == 0 {
+                bars_since_reseed = reseed_interval;
+                if i + 1 < len {
+                    let first = i + 1 - period;
+                    sum_y = 0.0;
+                    sum_xy = 0.0;
+                    let mut weight = p1;
+                    for &value in &data[first..=i] {
+                        sum_y += value;
+                        sum_xy += weight * value;
+                        weight -= 1.0;
+                    }
+                }
+            }
+            result[i] = sum_xy * slope_weight - sum_y * level_weight;
+        }
     }
 
     for r in result.iter_mut().take(period - 1) {

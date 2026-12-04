@@ -100,6 +100,39 @@ pub fn atr_into(
     output[period] = previous_atr;
 
     let inverse_period = 1.0 / period as f64;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("fma") {
+        let decay = 1.0 - inverse_period;
+        if std::is_x86_feature_detected!("avx2") {
+            let _ = unsafe {
+                atr_steady_avx2::<false>(
+                    high,
+                    low,
+                    close,
+                    output,
+                    period + 1,
+                    previous_atr,
+                    inverse_period,
+                    decay,
+                )
+            };
+        } else {
+            unsafe {
+                atr_steady_fma(
+                    high,
+                    low,
+                    close,
+                    output,
+                    period + 1,
+                    previous_atr,
+                    inverse_period,
+                    decay,
+                )
+            };
+        }
+        return Ok(());
+    }
+
     let output_ptr = output.as_mut_ptr();
     let mut index = period + 1;
     while index < high.len() {
@@ -111,6 +144,191 @@ pub fn atr_into(
         index += 1;
     }
     Ok(())
+}
+
+/// Compute formula-profile ATR while checking inputs during the seed and
+/// recurrence passes. Scanning all three input columns before calling
+/// `atr_into` duplicated the kernel's input traffic, so this path detects
+/// exceptional values as each row is already loaded and
+/// falls back to the general executor if it encounters an exceptional value.
+/// That preserves the executor's established NaN and warm-up behavior while
+/// keeping finite inputs on a single-pass path.
+pub(crate) fn atr_formula_into(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    period: usize,
+    output: &mut [f64],
+) -> Result<bool> {
+    validate_ohlc(high, low, close)?;
+    validate_input(high.len(), period + 1)?;
+    validate_output(high.len(), output.len())?;
+
+    output[..period].fill(f64::NAN);
+    let mut tr_seed = 0.0;
+    for index in 0..=period {
+        if !high[index].is_finite() || !low[index].is_finite() || !close[index].is_finite() {
+            return Ok(false);
+        }
+        if index > 0 {
+            tr_seed += true_range_at(high, low, close, index);
+        }
+    }
+
+    let mut previous_atr = tr_seed / period as f64;
+    output[period] = previous_atr;
+    let inverse_period = 1.0 / period as f64;
+    let decay = 1.0 - inverse_period;
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("fma") && std::is_x86_feature_detected!("avx2") {
+        let valid = unsafe {
+            atr_steady_avx2::<true>(
+                high,
+                low,
+                close,
+                output,
+                period + 1,
+                previous_atr,
+                inverse_period,
+                decay,
+            )
+        };
+        return Ok(valid);
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    let use_fma = std::is_x86_feature_detected!("fma");
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+    let use_fma = false;
+    for index in period + 1..high.len() {
+        if !high[index].is_finite() || !low[index].is_finite() || !close[index].is_finite() {
+            return Ok(false);
+        }
+        let true_range = true_range_at(high, low, close, index);
+        previous_atr = if use_fma {
+            previous_atr.mul_add(decay, true_range * inverse_period)
+        } else {
+            previous_atr + (true_range - previous_atr) * inverse_period
+        };
+        output[index] = previous_atr;
+    }
+    Ok(true)
+}
+
+/// Compute four independent true ranges in parallel while retaining the
+/// original serial Wilder recurrence and its FMA rounding for each output.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn atr_steady_avx2<const CHECK_FINITE_INPUTS: bool>(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    output: &mut [f64],
+    start: usize,
+    mut previous_atr: f64,
+    inverse_period: f64,
+    decay: f64,
+) -> bool {
+    use core::arch::x86_64::*;
+
+    let abs_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(i64::MIN));
+    let zero = _mm256_setzero_pd();
+    let high_ptr = high.as_ptr();
+    let low_ptr = low.as_ptr();
+    let close_ptr = close.as_ptr();
+    let output_ptr = output.as_mut_ptr();
+    let mut ranges = [0.0_f64; 4];
+    let mut index = start;
+
+    while index + 4 <= high.len() {
+        let (ranges_vec, exceptional_mask) = unsafe {
+            let highs = _mm256_loadu_pd(high_ptr.add(index));
+            let lows = _mm256_loadu_pd(low_ptr.add(index));
+            let previous_closes = _mm256_loadu_pd(close_ptr.add(index - 1));
+            if CHECK_FINITE_INPUTS {
+                let infinity = _mm256_set1_pd(f64::INFINITY);
+                let nonfinite = _mm256_or_pd(
+                    _mm256_cmp_pd(_mm256_andnot_pd(abs_mask, highs), infinity, _CMP_NLT_UQ),
+                    _mm256_or_pd(
+                        _mm256_cmp_pd(_mm256_andnot_pd(abs_mask, lows), infinity, _CMP_NLT_UQ),
+                        _mm256_cmp_pd(
+                            _mm256_andnot_pd(abs_mask, _mm256_loadu_pd(close_ptr.add(index))),
+                            infinity,
+                            _CMP_NLT_UQ,
+                        ),
+                    ),
+                );
+                if _mm256_movemask_pd(nonfinite) != 0 {
+                    return false;
+                }
+            }
+            let high_low = _mm256_sub_pd(highs, lows);
+            let high_previous = _mm256_andnot_pd(abs_mask, _mm256_sub_pd(highs, previous_closes));
+            let low_previous = _mm256_andnot_pd(abs_mask, _mm256_sub_pd(lows, previous_closes));
+            let invalid = _mm256_or_pd(
+                _mm256_cmp_pd(high_low, high_low, _CMP_UNORD_Q),
+                _mm256_or_pd(
+                    _mm256_cmp_pd(high_previous, high_previous, _CMP_UNORD_Q),
+                    _mm256_cmp_pd(low_previous, low_previous, _CMP_UNORD_Q),
+                ),
+            );
+            let true_ranges = _mm256_max_pd(_mm256_max_pd(high_low, high_previous), low_previous);
+            // Preserve scalar f64::max signed-zero behavior on degenerate
+            // zero-range bars; ordinary positive ranges stay on the SIMD path.
+            let zero_range = _mm256_cmp_pd(true_ranges, zero, _CMP_EQ_OQ);
+            (
+                true_ranges,
+                _mm256_movemask_pd(_mm256_or_pd(invalid, zero_range)),
+            )
+        };
+        unsafe { _mm256_storeu_pd(ranges.as_mut_ptr(), ranges_vec) };
+
+        for lane in 0..4 {
+            let true_range = if exceptional_mask & (1 << lane) != 0 {
+                true_range_at(high, low, close, index + lane)
+            } else {
+                ranges[lane]
+            };
+            previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
+            unsafe { *output_ptr.add(index + lane) = previous_atr };
+        }
+        index += 4;
+    }
+
+    while index < high.len() {
+        if CHECK_FINITE_INPUTS
+            && (!high[index].is_finite() || !low[index].is_finite() || !close[index].is_finite())
+        {
+            return false;
+        }
+        let true_range = true_range_at(high, low, close, index);
+        previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
+        unsafe { *output_ptr.add(index) = previous_atr };
+        index += 1;
+    }
+    true
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn atr_steady_fma(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    output: &mut [f64],
+    start: usize,
+    mut previous_atr: f64,
+    inverse_period: f64,
+    decay: f64,
+) {
+    for index in start..high.len() {
+        let true_range = true_range_at(high, low, close, index);
+        // Compute the independent input scaling before the dependent update;
+        // the equivalent recurrence shortens the previous-ATR dependency path.
+        previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
+        output[index] = previous_atr;
+    }
 }
 
 /// Normalized Average True Range (NATR), expressed as a percentage of close.
@@ -160,6 +378,15 @@ pub fn natr_into(
         return Ok(());
     }
 
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
+        // NATR has the same serial Wilder recurrence as ATR, followed by an
+        // independent normalization. Normalize four completed recurrence
+        // values with one packed divide instead of four scalar divides.
+        unsafe { natr_into_avx2(high, low, close, period, output) };
+        return Ok(());
+    }
+
     output[..period].fill(f64::NAN);
 
     let mut tr_sum = 0.0;
@@ -169,7 +396,7 @@ pub fn natr_into(
     let mut previous_atr = tr_sum / period as f64;
 
     let seed_close = close[period];
-    output[period] = if !crate::utils::is_zero(seed_close) {
+    output[period] = if !crate::utils::is_exact_zero(seed_close) {
         previous_atr / seed_close * 100.0
     } else {
         0.0
@@ -183,7 +410,7 @@ pub fn natr_into(
         let true_range = true_range_at(high, low, close, index);
         previous_atr += (true_range - previous_atr) * inverse_period;
         let current_close = unsafe { *close_ptr.add(index) };
-        let current_natr = if !crate::utils::is_zero(current_close) {
+        let current_natr = if !crate::utils::is_exact_zero(current_close) {
             previous_atr / current_close * 100.0
         } else {
             0.0
@@ -194,6 +421,98 @@ pub fn natr_into(
         index += 1;
     }
     Ok(())
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn natr_into_avx2(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    period: usize,
+    output: &mut [f64],
+) {
+    use core::arch::x86_64::*;
+
+    output[..period].fill(f64::NAN);
+    let mut tr_sum = 0.0;
+    for index in 1..=period {
+        tr_sum += true_range_at(high, low, close, index);
+    }
+    let mut previous_atr = tr_sum / period as f64;
+    let seed_close = close[period];
+    output[period] = if !crate::utils::is_exact_zero(seed_close) {
+        previous_atr / seed_close * 100.0
+    } else {
+        0.0
+    };
+
+    let inverse_period = 1.0 / period as f64;
+    let decay = 1.0 - inverse_period;
+    let abs_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(i64::MIN));
+    let zero = _mm256_setzero_pd();
+    let hundred = _mm256_set1_pd(100.0);
+    let high_ptr = high.as_ptr();
+    let low_ptr = low.as_ptr();
+    let close_ptr = close.as_ptr();
+    let output_ptr = output.as_mut_ptr();
+    let mut ranges = [0.0_f64; 4];
+    let mut values = [0.0_f64; 4];
+    let mut index = period + 1;
+
+    while index + 4 <= high.len() {
+        let (ranges_vec, invalid_mask) = unsafe {
+            let highs = _mm256_loadu_pd(high_ptr.add(index));
+            let lows = _mm256_loadu_pd(low_ptr.add(index));
+            let previous_closes = _mm256_loadu_pd(close_ptr.add(index - 1));
+            let high_low = _mm256_sub_pd(highs, lows);
+            let high_previous = _mm256_andnot_pd(abs_mask, _mm256_sub_pd(highs, previous_closes));
+            let low_previous = _mm256_andnot_pd(abs_mask, _mm256_sub_pd(lows, previous_closes));
+            let invalid = _mm256_or_pd(
+                _mm256_cmp_pd(high_low, high_low, _CMP_UNORD_Q),
+                _mm256_or_pd(
+                    _mm256_cmp_pd(high_previous, high_previous, _CMP_UNORD_Q),
+                    _mm256_cmp_pd(low_previous, low_previous, _CMP_UNORD_Q),
+                ),
+            );
+            let ranges = _mm256_max_pd(_mm256_max_pd(high_low, high_previous), low_previous);
+            (ranges, _mm256_movemask_pd(invalid))
+        };
+        unsafe { _mm256_storeu_pd(ranges.as_mut_ptr(), ranges_vec) };
+
+        for lane in 0..4 {
+            let true_range = if invalid_mask & (1 << lane) != 0 {
+                true_range_at(high, low, close, index + lane)
+            } else {
+                ranges[lane]
+            };
+            previous_atr = decay.mul_add(previous_atr, inverse_period * true_range);
+            values[lane] = previous_atr;
+        }
+
+        let normalized = unsafe {
+            let atrs = _mm256_loadu_pd(values.as_ptr());
+            let closes = _mm256_loadu_pd(close_ptr.add(index));
+            let is_zero = _mm256_cmp_pd(closes, zero, _CMP_EQ_OQ);
+            let scaled = _mm256_mul_pd(_mm256_div_pd(atrs, closes), hundred);
+            _mm256_blendv_pd(scaled, zero, is_zero)
+        };
+        unsafe { _mm256_storeu_pd(output_ptr.add(index), normalized) };
+        index += 4;
+    }
+
+    while index < high.len() {
+        let true_range = true_range_at(high, low, close, index);
+        previous_atr = decay.mul_add(previous_atr, inverse_period * true_range);
+        let current_close = unsafe { *close_ptr.add(index) };
+        let current_natr = if !crate::utils::is_exact_zero(current_close) {
+            previous_atr / current_close * 100.0
+        } else {
+            0.0
+        };
+        unsafe { output_ptr.add(index).write(current_natr) };
+        index += 1;
+    }
 }
 
 /// True Range (TRANGE) with TA-Lib-compatible first-row warm-up.
@@ -302,6 +621,58 @@ mod tests {
         assert_array_matches_slice(&expected, &output);
         assert!(output[..5].iter().all(|value| value.is_nan()));
         assert!(output[5].is_finite());
+    }
+
+    #[test]
+    fn atr_zero_range_block_preserves_positive_zero() {
+        let high = vec![100.0; 22];
+        let low = vec![100.0; 22];
+        let close = vec![100.0; 22];
+        let mut output = vec![f64::NAN; high.len()];
+
+        atr_into(&high, &low, &close, 14, &mut output).unwrap();
+
+        assert!(output[..14].iter().all(|value| value.is_nan()));
+        assert!(output[14..].iter().all(|value| *value == 0.0));
+        assert!(output[14..].iter().all(|value| !value.is_sign_negative()));
+    }
+
+    #[test]
+    fn atr_fma_path_matches_scalar_reference_with_nan_and_tail() {
+        let len = 101;
+        let mut high: Vec<f64> = (0..len)
+            .map(|index| 100.0 + index as f64 * 0.13 + 0.7)
+            .collect();
+        let mut low: Vec<f64> = (0..len)
+            .map(|index| 100.0 + index as f64 * 0.13 - 0.7)
+            .collect();
+        let mut close: Vec<f64> = (0..len).map(|index| 100.0 + index as f64 * 0.13).collect();
+        high[32] = f64::NAN;
+        close[56] = f64::NAN;
+        low[77] = f64::NAN;
+
+        let period = 14;
+        let mut expected = vec![f64::NAN; len];
+        let mut seed = 0.0;
+        for index in 1..=period {
+            seed += true_range_at(&high, &low, &close, index);
+        }
+        let mut previous = seed / period as f64;
+        expected[period] = previous;
+        for index in period + 1..len {
+            let tr = true_range_at(&high, &low, &close, index);
+            previous += (tr - previous) * (1.0 / period as f64);
+            expected[index] = previous;
+        }
+
+        let actual = atr(&high, &low, &close, period).unwrap();
+        for (index, (&actual, &expected)) in actual.iter().zip(&expected).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert!((actual - expected).abs() <= 1e-12, "index={index}");
+            }
+        }
     }
 
     #[test]

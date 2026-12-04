@@ -56,10 +56,16 @@ fn ts_arg_extreme_into<const WANT_MAX: bool>(
         let value = input[i];
         if !value.is_nan() {
             while let Some(&back) = queue.back() {
-                let dominated = if WANT_MAX {
-                    input[back] <= value
+                let previous = input[back];
+                let tolerance = if previous.is_finite() && value.is_finite() {
+                    64.0 * f64::EPSILON * previous.abs().max(value.abs()).max(1.0)
                 } else {
-                    input[back] >= value
+                    0.0
+                };
+                let dominated = if WANT_MAX {
+                    previous <= value || previous - value <= tolerance
+                } else {
+                    previous >= value || value - previous <= tolerance
                 };
                 if dominated {
                     queue.pop_back();
@@ -248,6 +254,14 @@ mod tests {
         assert_eq!(amax[3], 2.0);
         let amin = ts_argmin(x.view(), 3);
         assert_eq!(amin[3], 1.0);
+    }
+
+    #[test]
+    fn argmax_treats_roundoff_scale_values_as_a_newest_tie() {
+        let input = array![0.981_980_506_061_966_6, 0.981_980_506_061_965_4];
+        let result = ts_argmax(input.view(), 2);
+
+        assert_eq!(result[1], 1.0);
     }
 
     #[test]

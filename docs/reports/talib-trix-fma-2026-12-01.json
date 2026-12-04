@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "TRIX"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "TRIX",
+      "n": 1000,
+      "baseline_median_us": 3.3508649999999998,
+      "candidate_median_us": 2.6060725,
+      "candidate_latency_reduction": 0.22356848191708284,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.734280882374382
+    },
+    {
+      "name": "TRIX",
+      "n": 100000,
+      "baseline_median_us": 278.2387537625418,
+      "candidate_median_us": 196.87599133084797,
+      "candidate_latency_reduction": 0.29283631878041017,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8411071870901884
+    },
+    {
+      "name": "TRIX",
+      "n": 1000000,
+      "baseline_median_us": 3311.514222222222,
+      "candidate_median_us": 2379.5640151515154,
+      "candidate_latency_reduction": 0.2748971865734618,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.7530751483899714
+    }
+  ]
+}

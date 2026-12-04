@@ -91,6 +91,9 @@ pub mod batch;
 /// Declarative multi-node factor graphs, lowered onto the compiled formula plan path.
 pub mod factor_graph;
 #[cfg(feature = "std")]
+/// Canonical portfolio factor-return model specifications and exposure fits.
+pub mod factor_models;
+#[cfg(feature = "std")]
 /// Declarative factor construction: provider boundary with typed parameter validation.
 pub mod factor_provider;
 #[cfg(feature = "std")]
@@ -101,6 +104,9 @@ pub mod factors;
 #[cfg(all(feature = "std", feature = "indicators-all", feature = "formula"))]
 /// Feature engineering: multi-period features, signal detection, and ML label generation.
 pub mod features;
+#[cfg(feature = "std")]
+/// Latent factor estimators for approximate APT and characteristic-instrumented models.
+pub mod latent_factor_models;
 #[cfg(feature = "std")]
 /// Multi-timeframe pattern resonance: 5m/30m/日线 联动信号.
 pub mod multi_period_resonance;

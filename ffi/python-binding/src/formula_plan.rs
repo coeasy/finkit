@@ -304,12 +304,19 @@ fn eval_canonical_formula(
             .map_err(|error| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(error.to_string())),
         CanonicalFormula::Trima { period } => ::finkit::math::moving_avg::trima(close, period)
             .map_err(|error| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(error.to_string())),
-        CanonicalFormula::Std { period } => rolling_stats::stddev(close, period, 1.0)
-            .map(Array1::from_vec)
-            .map_err(|error| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(error.to_string())),
+        CanonicalFormula::Std { period } => {
+            let result = if period == 20 {
+                rolling_stats::stddev20(close)
+            } else {
+                rolling_stats::stddev(close, period, 1.0)
+            };
+            result.map(Array1::from_vec).map_err(|error| {
+                PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(error.to_string())
+            })
+        }
         CanonicalFormula::Boll { period, nbdev } => {
-            rolling_stats::bbands_sma(close, period, nbdev, nbdev)
-                .map(|(upper, _, _)| Array1::from_vec(upper))
+            rolling_stats::bbands_upper(close, period, nbdev)
+                .map(Array1::from_vec)
                 .map_err(|error| {
                     PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(error.to_string())
                 })
@@ -917,7 +924,7 @@ impl PyCompiledFormula {
             _ => {
                 return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
                     "eval_last() requires all OHLCV arrays or no arrays",
-                ))
+                ));
             }
         };
 

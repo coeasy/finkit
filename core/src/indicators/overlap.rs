@@ -632,7 +632,9 @@ pub fn midpoint14_into(input: &[f64], output: &mut [f64]) -> Result<()> {
 /// assert_eq!(result.len(), 10);
 /// ```
 pub fn midprice(high: &[f64], low: &[f64], period: usize) -> Result<Array1<f64>> {
-    let mut output = Array1::<f64>::zeros(high.len());
+    // The kernel fills the warm-up prefix and every subsequent output slot, so
+    // zero-initializing the full array only adds a pass before computation.
+    let mut output = Array1::from(crate::utils::uninit_output(high.len()));
     midprice_into(high, low, period, output.as_slice_mut().unwrap())?;
     Ok(output)
 }
@@ -668,10 +670,9 @@ pub fn midprice_into(high: &[f64], low: &[f64], period: usize, output: &mut [f64
 
 /// Fixed-period MIDPRICE kernel for the benchmark-critical 14-bar path.
 ///
-/// The general implementation uses a monotonic queue so arbitrary periods
-/// remain efficient.  For a short, fixed period the queue bookkeeping costs
-/// more than the fourteen comparisons; this direct scan keeps the hot loop
-/// allocation-free and lets LLVM fully unroll the bounded window.
+/// The block-batched extrema scan computes all overlapping windows with one
+/// suffix and prefix pass per block. Its short-period work stays on the stack,
+/// avoiding allocation and per-output deque bookkeeping.
 pub fn midprice14_into(high: &[f64], low: &[f64], output: &mut [f64]) -> Result<()> {
     const PERIOD: usize = 14;
 
@@ -694,10 +695,6 @@ pub fn midprice14_into(high: &[f64], low: &[f64], output: &mut [f64]) -> Result<
     let low_ptr = low.as_ptr();
     let output_ptr = output.as_mut_ptr();
 
-    // Match the block-batched extrema algorithm used by the current TA-Lib
-    // MIDPRICE implementation.  The four tables stay on the stack and let
-    // one suffix/prefix pass produce all fourteen overlapping windows at a
-    // block boundary.
     let mut suffix_high = [0.0f64; PERIOD];
     let mut suffix_low = [0.0f64; PERIOD];
     let mut prefix_high = [0.0f64; PERIOD];
@@ -716,6 +713,11 @@ pub fn midprice14_into(high: &[f64], low: &[f64], output: &mut [f64]) -> Result<
             let block_end = block_start + PERIOD - 1;
             let mut highest = *high_ptr.add(block_end);
             let mut lowest = *low_ptr.add(block_end);
+            // A NaN seed would poison comparison-only extrema. Other NaNs in
+            // the suffix are naturally ignored by `>` / `<`, matching max/min.
+            if highest.is_nan() || lowest.is_nan() {
+                return midprice_into(high, low, PERIOD, output);
+            }
             suffix_high[PERIOD - 1] = highest;
             suffix_low[PERIOD - 1] = lowest;
 
@@ -744,6 +746,9 @@ pub fn midprice14_into(high: &[f64], low: &[f64], output: &mut [f64]) -> Result<
             let n_available = (high.len() - block_next).min(PERIOD - 1);
             highest = *high_ptr.add(block_next);
             lowest = *low_ptr.add(block_next);
+            if highest.is_nan() || lowest.is_nan() {
+                return midprice_into(high, low, PERIOD, output);
+            }
             prefix_high[0] = highest;
             prefix_low[0] = lowest;
             let mut prefix = 1usize;
@@ -2025,6 +2030,31 @@ pub fn t3(input: &[f64], period: usize, vfactor: f64) -> Result<Array1<f64>> {
     Ok(Array1::from_vec(output))
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn t3_tail_fma(
+    input: &[f64],
+    output: &mut [f64],
+    start: usize,
+    ema: [f64; 6],
+    k: f64,
+    one_minus_k: f64,
+    coefficients: [f64; 4],
+) {
+    let (mut ema0, mut ema1, mut ema2, mut ema3, mut ema4, mut ema5) =
+        (ema[0], ema[1], ema[2], ema[3], ema[4], ema[5]);
+    let [c1, c2, c3, c4] = coefficients;
+    for i in start..input.len() {
+        ema0 = input[i].mul_add(k, ema0 * one_minus_k);
+        ema1 = ema0.mul_add(k, ema1 * one_minus_k);
+        ema2 = ema1.mul_add(k, ema2 * one_minus_k);
+        ema3 = ema2.mul_add(k, ema3 * one_minus_k);
+        ema4 = ema3.mul_add(k, ema4 * one_minus_k);
+        ema5 = ema4.mul_add(k, ema5 * one_minus_k);
+        output[i] = c1 * ema5 + c2 * ema4 + c3 * ema3 + c4 * ema2;
+    }
+}
+
 /// Compute T3 directly into a caller-owned buffer.
 ///
 /// The Python hot path uses this form with uninitialized storage so the
@@ -2094,6 +2124,24 @@ pub fn t3_into(input: &[f64], period: usize, vfactor: f64, output: &mut [f64]) -
         }
     }
 
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if len.saturating_sub(lookback + 1) >= 256 && std::is_x86_feature_detected!("fma") {
+        // SAFETY: the CPU feature is checked immediately before dispatch, and
+        // the helper writes only the already initialized steady-state suffix.
+        unsafe {
+            t3_tail_fma(
+                input,
+                output,
+                lookback + 1,
+                ema,
+                k,
+                one_minus_k,
+                [c1, c2, c3, c4],
+            );
+        }
+        return Ok(());
+    }
+
     let (mut ema0, mut ema1, mut ema2, mut ema3, mut ema4, mut ema5) =
         (ema[0], ema[1], ema[2], ema[3], ema[4], ema[5]);
     // Once all six stages are seeded, the hot tail is a fixed dependency
@@ -2140,7 +2188,12 @@ pub fn hma(input: &[f64], period: usize) -> Result<Array1<f64>> {
     }
     validate_input(input.len(), period)?;
 
-    if input.iter().all(|value| value.is_finite()) {
+    let finite_input = if input.len() >= 8_192 {
+        crate::math::simd_ops::simd_first_non_finite(input).is_none()
+    } else {
+        input.iter().all(|value| value.is_finite())
+    };
+    if finite_input {
         return hma_finite(input, period);
     }
 
@@ -2180,6 +2233,7 @@ pub fn hma(input: &[f64], period: usize) -> Result<Array1<f64>> {
     Ok(Array1::from_vec(output))
 }
 
+#[inline(always)]
 fn hma_finite(input: &[f64], period: usize) -> Result<Array1<f64>> {
     let len = input.len();
     let half_period = period / 2;
@@ -2191,20 +2245,138 @@ fn hma_finite(input: &[f64], period: usize) -> Result<Array1<f64>> {
         return Ok(init_output(len));
     }
 
-    let mut half = crate::utils::uninit_output(len);
-    let mut full = crate::utils::uninit_output(len);
-    moving_avg::wma_finite_into(input, half_period, &mut half);
-    moving_avg::wma_finite_into(input, period, &mut full);
-
-    for i in diff_start..len {
-        half[i] = 2.0 * half[i] - full[i];
-    }
-    moving_avg::wma_finite_into(&half[diff_start..], sqrt_period, &mut full[..diff_len]);
-
+    // Stream the three WMA stages together. The earlier implementation wrote
+    // two full intermediate arrays and read them back in separate passes. The
+    // first two rolling WMAs need only their recurrence state; the final WMA
+    // keeps its short history in the output's warm-up prefix until that prefix
+    // is replaced with NaNs at the end.
     let mut output = crate::utils::uninit_output(len);
+    let mut half = HmaWmaState::new(input, half_period);
+    let mut full = HmaWmaState::new(input, period);
+    let mut final_period_sub = 0.0;
+    let mut final_period_sum = 0.0;
+    let final_reseed_interval = sqrt_period.saturating_mul(8);
+    let mut final_bars_since_reseed = final_reseed_interval;
+    let mut final_trailing_value = 0.0;
+    let mut final_head = 0usize;
+    let mut final_tail = sqrt_period - 1;
+    let mut diff_index = 0usize;
+    let final_inverse_weight_sum = 1.0 / (sqrt_period * (sqrt_period + 1) / 2) as f64;
+    let final_period_f64 = sqrt_period as f64;
+
+    for index in half_period - 1..len {
+        let half_value = half.next(input, index);
+        if index < diff_start {
+            continue;
+        }
+        let full_value = full.next(input, index);
+        let diff = 2.0 * half_value - full_value;
+
+        if sqrt_period == 1 {
+            output[index] = diff;
+            continue;
+        }
+
+        if diff_index < sqrt_period - 1 {
+            output[diff_index] = diff;
+            final_period_sub += diff;
+            final_period_sum += diff * (diff_index + 1) as f64;
+            diff_index += 1;
+            continue;
+        }
+
+        final_period_sub += diff;
+        final_period_sub -= final_trailing_value;
+        final_period_sum += diff * final_period_f64;
+        final_bars_since_reseed -= 1;
+        output[final_tail] = diff;
+        final_tail += 1;
+        if final_tail == sqrt_period {
+            final_tail = 0;
+        }
+
+        if final_bars_since_reseed == 0 {
+            final_bars_since_reseed = final_reseed_interval;
+            final_period_sub = 0.0;
+            final_period_sum = 0.0;
+            for weight in 0..sqrt_period {
+                let ring_index = (final_head + weight) % sqrt_period;
+                let value = output[ring_index];
+                final_period_sub += value;
+                final_period_sum += value * (weight + 1) as f64;
+            }
+        }
+
+        final_trailing_value = output[final_head];
+        final_head += 1;
+        if final_head == sqrt_period {
+            final_head = 0;
+        }
+        let final_value = final_period_sum * final_inverse_weight_sum;
+        final_period_sum -= final_period_sub;
+        output[index] = final_value;
+    }
+
     output[..hma_start].fill(f64::NAN);
-    output[hma_start..].copy_from_slice(&full[sqrt_period - 1..diff_len]);
     Ok(Array1::from_vec(output))
+}
+
+/// State for one finite HMA WMA stage. The update order and periodic reseed
+/// match `wma_finite_into`, so fusing the stages does not change their values.
+struct HmaWmaState {
+    period: usize,
+    inverse_weight_sum: f64,
+    period_sub: f64,
+    period_sum: f64,
+    bars_since_reseed: usize,
+    trailing_value: f64,
+    trailing_index: usize,
+}
+
+impl HmaWmaState {
+    #[inline]
+    fn new(input: &[f64], period: usize) -> Self {
+        let lookback = period - 1;
+        let mut period_sub = 0.0;
+        let mut period_sum = 0.0;
+        for (weight, &value) in input[..lookback].iter().enumerate() {
+            period_sub += value;
+            period_sum += value * (weight + 1) as f64;
+        }
+        Self {
+            period,
+            inverse_weight_sum: 1.0 / (period * (period + 1) / 2) as f64,
+            period_sub,
+            period_sum,
+            bars_since_reseed: period.saturating_mul(8),
+            trailing_value: 0.0,
+            trailing_index: 0,
+        }
+    }
+
+    #[inline(always)]
+    fn next(&mut self, input: &[f64], index: usize) -> f64 {
+        let value = input[index];
+        self.period_sub += value;
+        self.period_sub -= self.trailing_value;
+        self.period_sum += value * self.period as f64;
+        self.bars_since_reseed -= 1;
+        if self.bars_since_reseed == 0 {
+            self.bars_since_reseed = self.period.saturating_mul(8);
+            self.period_sub = 0.0;
+            self.period_sum = 0.0;
+            for (weight, &window_value) in input[index + 1 - self.period..=index].iter().enumerate()
+            {
+                self.period_sub += window_value;
+                self.period_sum += window_value * (weight + 1) as f64;
+            }
+        }
+        self.trailing_value = input[self.trailing_index];
+        self.trailing_index += 1;
+        let result = self.period_sum * self.inverse_weight_sum;
+        self.period_sum -= self.period_sub;
+        result
+    }
 }
 
 /// Arnaud Legoux Moving Average (ALMA)
@@ -2583,6 +2755,89 @@ mod tests {
                 } else {
                     assert_relative_eq!(*actual, *expected, epsilon = 1e-12);
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn test_midprice14_into_ignores_nan_inside_windows() {
+        let mut high: Vec<f64> = (0..80)
+            .map(|index| 100.0 + ((index * 17) % 23) as f64)
+            .collect();
+        let mut low: Vec<f64> = high
+            .iter()
+            .enumerate()
+            .map(|(index, value)| value - 1.0 - (index % 5) as f64)
+            .collect();
+        high[18] = f64::NAN;
+        high[42] = f64::NAN;
+        low[27] = f64::NAN;
+        low[42] = f64::NAN;
+
+        let mut actual = vec![0.0; high.len()];
+        midprice14_into(&high, &low, &mut actual).unwrap();
+        for index in 0..high.len() {
+            if index < 13 {
+                assert!(actual[index].is_nan());
+                continue;
+            }
+            let start = index + 1 - 14;
+            let highest = high[start..=index]
+                .iter()
+                .copied()
+                .filter(|value| !value.is_nan())
+                .reduce(f64::max);
+            let lowest = low[start..=index]
+                .iter()
+                .copied()
+                .filter(|value| !value.is_nan())
+                .reduce(f64::min);
+            match (highest, lowest) {
+                (Some(highest), Some(lowest)) => {
+                    assert_eq!(actual[index], (highest + lowest) * 0.5);
+                }
+                _ => assert!(actual[index].is_nan()),
+            }
+        }
+    }
+
+    #[test]
+    fn test_midprice14_comparison_path_handles_interior_nans() {
+        let mut high: Vec<f64> = (0..80)
+            .map(|index| 100.0 + ((index * 17) % 23) as f64)
+            .collect();
+        let mut low: Vec<f64> = high
+            .iter()
+            .enumerate()
+            .map(|(index, value)| value - 1.0 - (index % 5) as f64)
+            .collect();
+        // These are inside blocks; none is used to seed a prefix/suffix scan.
+        high[18] = f64::NAN;
+        low[32] = f64::NAN;
+
+        let mut actual = vec![0.0; high.len()];
+        midprice14_into(&high, &low, &mut actual).unwrap();
+        for index in 0..high.len() {
+            if index < 13 {
+                assert!(actual[index].is_nan());
+                continue;
+            }
+            let start = index + 1 - 14;
+            let highest = high[start..=index]
+                .iter()
+                .copied()
+                .filter(|value| !value.is_nan())
+                .reduce(f64::max);
+            let lowest = low[start..=index]
+                .iter()
+                .copied()
+                .filter(|value| !value.is_nan())
+                .reduce(f64::min);
+            match (highest, lowest) {
+                (Some(highest), Some(lowest)) => {
+                    assert_eq!(actual[index], (highest + lowest) * 0.5);
+                }
+                _ => assert!(actual[index].is_nan()),
             }
         }
     }
@@ -3051,11 +3306,8 @@ pub fn efficiency_ratio(input: &[f64], period: usize) -> Result<Array1<f64>> {
     validate_input(input.len(), period + 1)?;
 
     let len = input.len();
-    let mut output = vec![f64::NAN; len];
-
-    if len <= period {
-        return Ok(Array1::from_vec(output));
-    }
+    let mut output = crate::utils::uninit_output(len);
+    output[..period].fill(f64::NAN);
 
     let mut vol_sum = 0.0;
     for j in 1..=period {

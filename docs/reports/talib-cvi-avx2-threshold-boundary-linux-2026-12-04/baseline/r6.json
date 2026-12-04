@@ -1,0 +1,185 @@
+{
+  "environment": {
+    "python": "3.14.10 (main, Nov  9 2026, 00:00:00) [GCC 16.2.1 20261029 (Red Hat 16.2.1-3)]",
+    "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "cpu": "",
+    "numpy": "2.5.5",
+    "finkit": "0.7.0",
+    "finkit_module": "/home/user/finkit-cvi-short-baseline-site/finkit/__init__.py",
+    "finkit_source_git_sha": "0ab0abdc5eaad0da5774ceb72a6d7dd0c2162236",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09) (Fedora 1.100.0-1.fc44)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:22)"
+  },
+  "sizes": [
+    512,
+    513,
+    1024,
+    4096,
+    8192,
+    16383
+  ],
+  "case_count": 1,
+  "observation_count": 6,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 1,
+    "observed_function_count": 1,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [
+      {
+        "name": "CVI",
+        "n": 512,
+        "finkit_speedup_x": 0.7497773384058347
+      },
+      {
+        "name": "CVI",
+        "n": 513,
+        "finkit_speedup_x": 0.7407827986718836
+      },
+      {
+        "name": "CVI",
+        "n": 1024,
+        "finkit_speedup_x": 0.7356372117569346
+      },
+      {
+        "name": "CVI",
+        "n": 4096,
+        "finkit_speedup_x": 0.7510351898730178
+      },
+      {
+        "name": "CVI",
+        "n": 8192,
+        "finkit_speedup_x": 0.7222947166367479
+      },
+      {
+        "name": "CVI",
+        "n": 16383,
+        "finkit_speedup_x": 0.7421148230397986
+      }
+    ],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": false,
+    "aggregate_geomean_finkit_speedup": 0.7402108612534767,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": false,
+    "observation_count": 6,
+    "expected_observation_count": 6
+  },
+  "all_current_geomean_exceeds_speed_floor": false,
+  "all_matched_observations_faster": false,
+  "strict_slow_observations": [
+    {
+      "name": "CVI",
+      "n": 512,
+      "finkit_speedup_x": 0.7497773384058347
+    },
+    {
+      "name": "CVI",
+      "n": 513,
+      "finkit_speedup_x": 0.7407827986718836
+    },
+    {
+      "name": "CVI",
+      "n": 1024,
+      "finkit_speedup_x": 0.7356372117569346
+    },
+    {
+      "name": "CVI",
+      "n": 4096,
+      "finkit_speedup_x": 0.7510351898730178
+    },
+    {
+      "name": "CVI",
+      "n": 8192,
+      "finkit_speedup_x": 0.7222947166367479
+    },
+    {
+      "name": "CVI",
+      "n": 16383,
+      "finkit_speedup_x": 0.7421148230397986
+    }
+  ],
+  "geomean_finkit_speedup": 0.7402108612534767,
+  "rows": [
+    {
+      "name": "CVI",
+      "n": 512,
+      "finkit_us": 1.633645,
+      "talib_us": 1.22487,
+      "finkit_speedup_x": 0.7497773384058347,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2107134221035048e-16,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 513,
+      "finkit_us": 1.62034,
+      "talib_us": 1.2003199999999998,
+      "finkit_speedup_x": 0.7407827986718836,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2107134221035048e-16,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 1024,
+      "finkit_us": 2.823355,
+      "talib_us": 2.076965,
+      "finkit_speedup_x": 0.7356372117569346,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2107134221035048e-16,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 4096,
+      "finkit_us": 9.494635,
+      "talib_us": 7.1308050000000005,
+      "finkit_speedup_x": 0.7510351898730178,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2528592270933164e-16,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 8192,
+      "finkit_us": 19.093425,
+      "talib_us": 13.79108,
+      "finkit_speedup_x": 0.7222947166367479,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2528592270933164e-16,
+      "loops": 200
+    },
+    {
+      "name": "CVI",
+      "n": 16383,
+      "finkit_us": 36.600319999999996,
+      "talib_us": 27.16164,
+      "finkit_speedup_x": 0.7421148230397986,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 8.881784197001252e-16,
+      "max_rel": 2.2528592270933164e-16,
+      "loops": 200
+    }
+  ]
+}

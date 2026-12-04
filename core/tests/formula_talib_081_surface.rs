@@ -506,3 +506,52 @@ fn talib_081_formula_surface_matches_golden() {
         failures.join("\n")
     );
 }
+
+#[test]
+fn heikin_ashi_component_formulas_match_full_transform() {
+    let open = Array1::from_vec(vec![10.0, 11.0, f64::NAN, 13.0, 14.0, 15.0]);
+    let high = Array1::from_vec(vec![12.0, 13.0, 14.0, 15.0, 16.0, 17.0]);
+    let low = Array1::from_vec(vec![9.0, 10.0, 11.0, 12.0, 13.0, 14.0]);
+    let close = Array1::from_vec(vec![11.0, 12.0, 13.0, 14.0, 15.0, 16.0]);
+    let ctx = FormulaContext::new(
+        open.clone(),
+        high.clone(),
+        low.clone(),
+        close.clone(),
+        Array1::zeros(open.len()),
+        None,
+    );
+    let args = vec![open.clone(), high.clone(), low.clone(), close.clone()];
+    let full = finkit::indicators::chart::heikin_ashi(
+        open.as_slice().unwrap(),
+        high.as_slice().unwrap(),
+        low.as_slice().unwrap(),
+        close.as_slice().unwrap(),
+    )
+    .unwrap();
+    let functions = get_builtin_functions();
+
+    for (name, expected) in [
+        ("HA_OPEN", full.ha_open),
+        ("HA_HIGH", full.ha_high),
+        ("HA_LOW", full.ha_low),
+    ] {
+        let actual = functions[name](&ctx, &args).unwrap();
+        for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
+            assert!(
+                actual == expected || (actual.is_nan() && expected.is_nan()),
+                "{name} index={index}: actual={actual}, expected={expected}"
+            );
+        }
+    }
+
+    for name in ["HA", "HA_CLOSE", "HEIKIN_ASHI"] {
+        let actual = functions[name](&ctx, &args).unwrap();
+        for (index, (&actual, &expected)) in actual.iter().zip(full.ha_close.iter()).enumerate() {
+            assert!(
+                actual == expected || (actual.is_nan() && expected.is_nan()),
+                "{name} index={index}: actual={actual}, expected={expected}"
+            );
+        }
+    }
+}

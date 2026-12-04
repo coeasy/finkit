@@ -146,7 +146,10 @@ def main() -> int:
                     errors.append(
                         f"{source.relative_to(ROOT)}:{lineno}: missing local link target: {target}"
                     )
-                elif tracked is not None and relative not in tracked:
+                elif tracked is not None and relative not in tracked and not (
+                    candidate.is_dir()
+                    and any(path.startswith(f"{relative.rstrip('/')}/") for path in tracked)
+                ):
                     errors.append(
                         f"{source.relative_to(ROOT)}:{lineno}: link target exists on disk but is "
                         f"not tracked by git, so a fresh clone will not have it: {target} "

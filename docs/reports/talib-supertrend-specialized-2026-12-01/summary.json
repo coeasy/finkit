@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "SUPERTREND"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "SUPERTREND",
+      "n": 1000,
+      "baseline_median_us": 4.9375325,
+      "candidate_median_us": 5.0301375,
+      "candidate_latency_reduction": -0.014303681951217229,
+      "candidate_faster_rounds": 5,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.4765946482735241
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 100000,
+      "baseline_median_us": 563.6646964285715,
+      "candidate_median_us": 563.3264292328042,
+      "candidate_latency_reduction": -0.00122092441528443,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.3495271765140756
+    },
+    {
+      "name": "SUPERTREND",
+      "n": 1000000,
+      "baseline_median_us": 6453.5432,
+      "candidate_median_us": 6610.3567,
+      "candidate_latency_reduction": -0.03548308386290466,
+      "candidate_faster_rounds": 7,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.4276762924150516
+    }
+  ]
+}

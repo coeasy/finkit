@@ -1,0 +1,103 @@
+{
+  "benchmark": "CVI@100K repeated public Python API",
+  "date": "2026-11-28",
+  "reference": "TA-Lib Python/C 0.8.1",
+  "method": "Each row is the benchmark script median from five internal paired samples; five separate processes per build stage, alternating build stages.",
+  "measurements": [
+    {
+      "variant": "hma-stage",
+      "run": 1,
+      "finkit_us": 421.53478260869565,
+      "talib_us": 383.6434782608696,
+      "speedup_x": 0.9101110847524059,
+      "parity": true,
+      "module": "D:\\finkit-python-hma-fused-check-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "hma-stage",
+      "run": 2,
+      "finkit_us": 266.4952380952381,
+      "talib_us": 395.7904761904762,
+      "speedup_x": 1.4851690372382247,
+      "parity": true,
+      "module": "D:\\finkit-python-hma-fused-check-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "hma-stage",
+      "run": 3,
+      "finkit_us": 714.9901960784314,
+      "talib_us": 398.22549019607845,
+      "speedup_x": 0.5569663645463396,
+      "parity": true,
+      "module": "D:\\finkit-python-hma-fused-check-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "hma-stage",
+      "run": 4,
+      "finkit_us": 429.6,
+      "talib_us": 398.424,
+      "speedup_x": 0.9274301675977653,
+      "parity": true,
+      "module": "D:\\finkit-python-hma-fused-check-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "hma-stage",
+      "run": 5,
+      "finkit_us": 424.92439024390245,
+      "talib_us": 394.7853658536585,
+      "speedup_x": 0.9290720300311676,
+      "parity": true,
+      "module": "D:\\finkit-python-hma-fused-check-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "nvi-pvi-stage",
+      "run": 1,
+      "finkit_us": 421.08846153846156,
+      "talib_us": 391.7307692307692,
+      "speedup_x": 0.9302814135527889,
+      "parity": true,
+      "module": "D:\\finkit-python-nvi-pvi-unroll-candidate-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "nvi-pvi-stage",
+      "run": 2,
+      "finkit_us": 432.36,
+      "talib_us": 394.42,
+      "speedup_x": 0.9122490517161624,
+      "parity": true,
+      "module": "D:\\finkit-python-nvi-pvi-unroll-candidate-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "nvi-pvi-stage",
+      "run": 3,
+      "finkit_us": 816.1697674418605,
+      "talib_us": 404.49069767441864,
+      "speedup_x": 0.4955962764244785,
+      "parity": true,
+      "module": "D:\\finkit-python-nvi-pvi-unroll-candidate-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "nvi-pvi-stage",
+      "run": 4,
+      "finkit_us": 684.8,
+      "talib_us": 396.22923076923075,
+      "speedup_x": 0.5786057692307692,
+      "parity": true,
+      "module": "D:\\finkit-python-nvi-pvi-unroll-candidate-20261128\\finkit\\__init__.py"
+    },
+    {
+      "variant": "nvi-pvi-stage",
+      "run": 5,
+      "finkit_us": 677.476,
+      "talib_us": 392.116,
+      "speedup_x": 0.578789506934563,
+      "parity": true,
+      "module": "D:\\finkit-python-nvi-pvi-unroll-candidate-20261128\\finkit\\__init__.py"
+    }
+  ],
+  "notes": [
+    "All 10 runs passed numerical parity.",
+    "Observed spread is wide; no single speed ratio should be claimed as stable.",
+    "The full 603-row strict gate report remains the release authority."
+  ]
+}

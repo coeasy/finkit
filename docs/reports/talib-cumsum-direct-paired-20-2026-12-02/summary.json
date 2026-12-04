@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "CUMSUM"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.00775,
+      "candidate_median_us": 0.83,
+      "candidate_latency_reduction": 0.17207511599336123,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0242277407631737,
+      "name": "CUMSUM"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 45.4395,
+      "candidate_median_us": 45.41,
+      "candidate_latency_reduction": 0.007857511080512414,
+      "candidate_faster_rounds": 13,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.3987404751820585,
+      "name": "CUMSUM"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1122.1228354978355,
+      "candidate_median_us": 1134.8272727272729,
+      "candidate_latency_reduction": -0.007780824464289626,
+      "candidate_faster_rounds": 8,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.167108006953772,
+      "name": "CUMSUM"
+    }
+  ]
+}

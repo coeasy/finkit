@@ -19,19 +19,171 @@ use crate::math::simd_ops;
 use crate::utils::validate_input;
 use ndarray::Array1;
 
+// Spawning Rayon work is measurable on the small TA-Lib comparison vectors.
+// Keep those calls on the current thread and parallelize only when each input
+// is large enough to amortize the pool/scheduling cost.
+const PARALLEL_MATH_MIN_LEN: usize = 8_192;
+// Keep large vector transforms parallel: a single libmvec stream loses to the
+// existing Rayon path once it can use multiple cores.
+#[cfg(all(
+    feature = "rayon",
+    feature = "std",
+    target_os = "linux",
+    target_arch = "x86_64",
+    target_env = "gnu",
+    finkit_glibc_vector_math
+))]
+const VECTOR_MATH_PARALLEL_MIN_LEN: usize = 262_144;
+#[cfg(all(
+    feature = "rayon",
+    feature = "std",
+    target_os = "linux",
+    target_arch = "x86_64",
+    target_env = "gnu",
+    finkit_glibc_vector_math
+))]
+const VECTOR_MATH_CHUNK_LEN: usize = 16_384;
+
+#[derive(Clone, Copy)]
+enum VectorMath {
+    Acos,
+    Asin,
+    Atan,
+    Cos,
+    Cosh,
+    Exp,
+    Ln,
+    Log10,
+    Sin,
+    Sinh,
+    Tan,
+    Tanh,
+}
+
+// glibc's vector math ABI is available on GNU/Linux x86_64. These symbols are
+// part of libmvec and have a GLIBC_2.22 baseline, below this project's Linux
+// wheel floor (manylinux_2_34). Other targets keep the portable Rayon/scalar
+// implementation below.
+#[cfg(all(
+    feature = "std",
+    target_os = "linux",
+    target_arch = "x86_64",
+    target_env = "gnu",
+    finkit_glibc_vector_math
+))]
+mod glibc_vector_math {
+    use super::VectorMath;
+
+    unsafe extern "C" {
+        fn finkit_glibc_vector_math_available(operation: u32) -> i32;
+        fn finkit_glibc_vector_math_map(
+            input: *const f64,
+            output: *mut f64,
+            length: usize,
+            operation: u32,
+        );
+    }
+
+    pub(super) unsafe fn available(operation: VectorMath) -> bool {
+        let operation_code = match operation {
+            VectorMath::Acos => 0,
+            VectorMath::Asin => 1,
+            VectorMath::Atan => 2,
+            VectorMath::Cos => 3,
+            VectorMath::Cosh => 4,
+            VectorMath::Exp => 5,
+            VectorMath::Ln => 6,
+            VectorMath::Log10 => 7,
+            VectorMath::Sin => 8,
+            VectorMath::Sinh => 9,
+            VectorMath::Tan => 10,
+            VectorMath::Tanh => 11,
+        };
+        unsafe { finkit_glibc_vector_math_available(operation_code) != 0 }
+    }
+
+    pub(super) unsafe fn map_into(data: &[f64], output: &mut [f64], operation: VectorMath) {
+        let length = data.len().min(output.len());
+        let operation_code = match operation {
+            VectorMath::Acos => 0,
+            VectorMath::Asin => 1,
+            VectorMath::Atan => 2,
+            VectorMath::Cos => 3,
+            VectorMath::Cosh => 4,
+            VectorMath::Exp => 5,
+            VectorMath::Ln => 6,
+            VectorMath::Log10 => 7,
+            VectorMath::Sin => 8,
+            VectorMath::Sinh => 9,
+            VectorMath::Tan => 10,
+            VectorMath::Tanh => 11,
+        };
+        unsafe {
+            finkit_glibc_vector_math_map(data.as_ptr(), output.as_mut_ptr(), length, operation_code)
+        };
+    }
+}
+
 #[cfg(feature = "rayon")]
 use rayon::prelude::*;
 
 #[inline]
-fn map_expensive<F>(data: &[f64], function: F) -> Vec<f64>
+fn map_expensive_with_threshold<F>(data: &[f64], function: F, parallel_min_len: usize) -> Vec<f64>
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
     #[cfg(feature = "rayon")]
-    if data.len() >= 8_192 {
+    if data.len() >= parallel_min_len {
         return data.par_iter().map(|&value| function(value)).collect();
     }
+    let _ = parallel_min_len;
     data.iter().map(|&value| function(value)).collect()
+}
+
+#[inline]
+fn try_vector_math(data: &[f64], operation: VectorMath) -> Option<Vec<f64>> {
+    #[cfg(all(
+        feature = "std",
+        target_os = "linux",
+        target_arch = "x86_64",
+        target_env = "gnu",
+        finkit_glibc_vector_math
+    ))]
+    {
+        if data.len() >= 32
+            && std::is_x86_feature_detected!("avx")
+            && unsafe { glibc_vector_math::available(operation) }
+        {
+            let mut output = crate::utils::uninit_output(data.len());
+            #[cfg(feature = "rayon")]
+            if data.len() >= VECTOR_MATH_PARALLEL_MIN_LEN {
+                data.par_chunks(VECTOR_MATH_CHUNK_LEN)
+                    .zip(output.par_chunks_mut(VECTOR_MATH_CHUNK_LEN))
+                    .for_each(|(input_chunk, output_chunk)| unsafe {
+                        glibc_vector_math::map_into(input_chunk, output_chunk, operation)
+                    });
+                return Some(output);
+            }
+            unsafe { glibc_vector_math::map_into(data, &mut output, operation) };
+            return Some(output);
+        }
+    }
+    let _ = (data, operation);
+    None
+}
+
+#[inline]
+fn map_math_with_threshold<F>(
+    data: &[f64],
+    function: F,
+    operation: VectorMath,
+    parallel_min_len: usize,
+) -> Vec<f64>
+where
+    F: Fn(f64) -> f64 + Sync + Send,
+{
+    try_vector_math(data, operation)
+        .unwrap_or_else(|| map_expensive_with_threshold(data, function, parallel_min_len))
 }
 
 /// Element-wise transform whose out-of-domain/non-finite input maps to a
@@ -41,11 +193,16 @@ where
 /// the separate serial pre-scan the naive form performs. The reported index
 /// equals the first out-of-domain input because the map is position preserving.
 #[inline]
-fn map_finite_checked<F>(data: &[f64], function: F, constraint: &'static str) -> Result<Array1<f64>>
+fn map_finite_checked<F>(
+    data: &[f64],
+    function: F,
+    constraint: &'static str,
+    operation: VectorMath,
+) -> Result<Array1<f64>>
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
-    let output = map_expensive(data, function);
+    let output = map_math_with_threshold(data, function, operation, PARALLEL_MATH_MIN_LEN);
     if let Some(index) = simd_ops::simd_first_non_finite(&output) {
         return Err(TaError::InvalidParameter {
             name: format!("data[{}]", index),
@@ -87,11 +244,11 @@ fn map_rounding(data: &[f64], kernel: fn(&[f64], &mut [f64])) -> Vec<f64> {
 /// The error contract is unchanged: the first offending bar still rejects the
 /// whole call at the same index, because the map is monotone in position.
 #[inline]
-fn map_positive<F>(data: &[f64], function: F) -> Result<Array1<f64>>
+fn map_positive<F>(data: &[f64], function: F, operation: VectorMath) -> Result<Array1<f64>>
 where
     F: Fn(f64) -> f64 + Sync + Send,
 {
-    let output = map_expensive(data, function);
+    let output = map_math_with_threshold(data, function, operation, PARALLEL_MATH_MIN_LEN);
     if let Some(index) = simd_ops::simd_first_non_finite(&output) {
         return Err(TaError::InvalidParameter {
             name: format!("data[{index}]"),
@@ -124,7 +281,12 @@ where
 /// ```
 pub fn acos(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    map_finite_checked(data, f64::acos, "value in [-1, 1] and finite")
+    map_finite_checked(
+        data,
+        f64::acos,
+        "value in [-1, 1] and finite",
+        VectorMath::Acos,
+    )
 }
 
 /// 反正弦 (Vector Arc Sine)
@@ -150,7 +312,12 @@ pub fn acos(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn asin(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    map_finite_checked(data, f64::asin, "value in [-1, 1] and finite")
+    map_finite_checked(
+        data,
+        f64::asin,
+        "value in [-1, 1] and finite",
+        VectorMath::Asin,
+    )
 }
 
 /// 反正切 (Vector Arc Tangent)
@@ -172,7 +339,12 @@ pub fn asin(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn atan(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::atan)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::atan,
+        VectorMath::Atan,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 向上取整 (Vector Ceiling)
@@ -216,7 +388,12 @@ pub fn ceil(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn cos(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::cos)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::cos,
+        VectorMath::Cos,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 双曲余弦 (Vector Hyperbolic Cosine)
@@ -241,7 +418,12 @@ pub fn cos(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn cosh(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::cosh)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::cosh,
+        VectorMath::Cosh,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 指数函数 (Vector Exponential)
@@ -263,7 +445,12 @@ pub fn cosh(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn exp(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::exp)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::exp,
+        VectorMath::Exp,
+        32_768,
+    )))
 }
 
 /// 向下取整 (Vector Floor)
@@ -311,7 +498,7 @@ pub fn floor(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn ln(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    map_positive(data, f64::ln)
+    map_positive(data, f64::ln, VectorMath::Ln)
 }
 
 /// 常用对数 (Vector Base-10 Logarithm)
@@ -344,7 +531,7 @@ pub fn log10(data: &[f64]) -> Result<Array1<f64>> {
     // function used to carry — one of the two logarithms validated its input
     // and the other validated its output, for the same domain and the same
     // error contract.
-    map_positive(data, f64::log10)
+    map_positive(data, f64::log10, VectorMath::Log10)
 }
 
 /// 正弦 (Vector Sine)
@@ -366,7 +553,12 @@ pub fn log10(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn sin(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::sin)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::sin,
+        VectorMath::Sin,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 双曲正弦 (Vector Hyperbolic Sine)
@@ -391,7 +583,12 @@ pub fn sin(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn sinh(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::sinh)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::sinh,
+        VectorMath::Sinh,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 平方根 (Vector Square Root)
@@ -446,7 +643,12 @@ pub fn sqrt(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn tan(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::tan)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::tan,
+        VectorMath::Tan,
+        PARALLEL_MATH_MIN_LEN,
+    )))
 }
 
 /// 双曲正切 (Vector Hyperbolic Tangent)
@@ -471,7 +673,12 @@ pub fn tan(data: &[f64]) -> Result<Array1<f64>> {
 /// ```
 pub fn tanh(data: &[f64]) -> Result<Array1<f64>> {
     validate_input(data.len(), 1)?;
-    Ok(Array1::from_vec(map_expensive(data, f64::tanh)))
+    Ok(Array1::from_vec(map_math_with_threshold(
+        data,
+        f64::tanh,
+        VectorMath::Tanh,
+        32_768,
+    )))
 }
 
 #[cfg(test)]

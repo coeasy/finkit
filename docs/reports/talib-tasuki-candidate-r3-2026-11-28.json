@@ -1,0 +1,83 @@
+{
+  "environment": {
+    "python": "3.13.13 | packaged by conda-forge | (main, Apr  8 2026, 01:56:49) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "numpy": "2.5.3",
+    "finkit": "0.6.0",
+    "finkit_module": "D:\\work_2026\\finkit-benchmark-20261128\\Lib\\site-packages\\finkit\\__init__.py",
+    "finkit_source_git_sha": "00c4b68b6771d649284610693645d9d9e8e7bad7",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:26)"
+  },
+  "sizes": [
+    100000,
+    1000000
+  ],
+  "case_count": 1,
+  "observation_count": 2,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 1,
+    "observed_function_count": 1,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [
+      {
+        "name": "CDLTASUKIGAP",
+        "n": 100000,
+        "finkit_speedup_x": 0.7395714245029312
+      }
+    ],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": false,
+    "aggregate_geomean_finkit_speedup": 0.9356953059795575,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": false,
+    "observation_count": 2,
+    "expected_observation_count": 2
+  },
+  "all_current_geomean_exceeds_speed_floor": false,
+  "all_matched_observations_faster": false,
+  "strict_slow_observations": [
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_speedup_x": 0.7395714245029312
+    }
+  ],
+  "geomean_finkit_speedup": 0.9356953059795575,
+  "rows": [
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 100000,
+      "finkit_us": 223.44636363636366,
+      "talib_us": 165.25454545454545,
+      "finkit_speedup_x": 0.7395714245029312,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 110
+    },
+    {
+      "name": "CDLTASUKIGAP",
+      "n": 1000000,
+      "finkit_us": 1661.0384615384614,
+      "talib_us": 1966.3846153846155,
+      "finkit_speedup_x": 1.1838284668997616,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 13
+    }
+  ]
+}

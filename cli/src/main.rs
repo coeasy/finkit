@@ -1,6 +1,7 @@
 #![allow(missing_docs)]
 
 mod csv_io;
+mod factor_catalog_command;
 mod feature_command;
 mod panel_command;
 
@@ -270,26 +271,31 @@ enum Commands {
         #[arg(short, long, value_enum, default_value_t = OutputFormat::Csv)]
         format: OutputFormat,
     },
+    /// List callable feature sets, factor libraries, and factor-return models as JSON.
+    FactorCatalog,
     /// Evaluate a factor or formula over a time-by-symbol CSV panel.
     ///
-    /// Usage: finkit-cli factor-panel --input panel.csv --factor Alpha6
+    /// Usage: finkit-cli factor-panel --input panel.csv --library gtja_alpha191 --factor Alpha1
     ///        finkit-cli factor-panel --input panel.csv --expr "MA(CS_RANK(CLOSE), 5)"
     FactorPanel {
         /// CSV with timestamp,symbol and numeric market fields.
         #[arg(short, long)]
         input: PathBuf,
-        /// Built-in library name used with --factor (defaults to worldquant101).
+        /// Built-in library name required with --factor or --all.
         #[arg(long, conflicts_with = "manifest")]
         library: Option<String>,
         /// JSON object mapping caller-owned factor names to expressions.
         #[arg(long, requires = "factor")]
         manifest: Option<PathBuf>,
         /// One factor name from the selected library.
-        #[arg(long, conflicts_with = "expression")]
+        #[arg(long, conflicts_with_all = ["expression", "all"])]
         factor: Option<String>,
         /// Formula expression to evaluate directly.
-        #[arg(long = "expr", conflicts_with = "factor")]
+        #[arg(long = "expr", conflicts_with_all = ["factor", "all", "manifest"])]
         expression: Option<String>,
+        /// Evaluate every factor in the selected built-in library.
+        #[arg(long, conflicts_with_all = ["factor", "expression", "manifest"])]
+        all: bool,
         /// Write long-form CSV output to this path; stdout is used otherwise.
         #[arg(short, long)]
         output: Option<String>,
@@ -970,12 +976,19 @@ fn main() {
         } => {
             feature_command::run_features(&pack, &input, period, output, format);
         }
+        Commands::FactorCatalog => {
+            if let Err(error) = factor_catalog_command::run() {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
         Commands::FactorPanel {
             input,
             library,
             manifest,
             factor,
             expression,
+            all,
             output,
         } => {
             if let Err(error) = panel_command::run(
@@ -984,6 +997,7 @@ fn main() {
                 manifest.as_deref(),
                 factor.as_deref(),
                 expression.as_deref(),
+                all,
                 output.as_deref(),
             ) {
                 eprintln!("{error}");

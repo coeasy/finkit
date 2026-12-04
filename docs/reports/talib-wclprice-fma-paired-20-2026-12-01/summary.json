@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "WCLPRICE"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 0.7421424999999999,
+      "candidate_median_us": 0.7378675,
+      "candidate_latency_reduction": -0.0011687287129655277,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.6836279044847984,
+      "name": "WCLPRICE"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 28.4914825,
+      "candidate_median_us": 27.968754999999998,
+      "candidate_latency_reduction": 0.02097872451687738,
+      "candidate_faster_rounds": 15,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.9571415659027613,
+      "name": "WCLPRICE"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 899.1945843137255,
+      "candidate_median_us": 870.3336666666667,
+      "candidate_latency_reduction": 0.0401502657203448,
+      "candidate_faster_rounds": 14,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8465950262485569,
+      "name": "WCLPRICE"
+    }
+  ]
+}

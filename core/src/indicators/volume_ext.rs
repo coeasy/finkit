@@ -7,6 +7,73 @@ use ndarray::Array1;
 const EOM_DIVISOR: f64 = 100_000_000.0;
 const NVI_PVI_INITIAL: f64 = 1000.0;
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn money_flow_volume4(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    volume: &[f64],
+    index: usize,
+) -> [f64; 4] {
+    use core::arch::x86_64::*;
+
+    let mut result = [0.0; 4];
+    // SAFETY: callers check AVX2 support and ensure four input rows remain.
+    unsafe {
+        let h = _mm256_loadu_pd(high.as_ptr().add(index));
+        let l = _mm256_loadu_pd(low.as_ptr().add(index));
+        let c = _mm256_loadu_pd(close.as_ptr().add(index));
+        let v = _mm256_loadu_pd(volume.as_ptr().add(index));
+        let range = _mm256_sub_pd(h, l);
+        let positive_range = _mm256_cmp_pd(range, _mm256_setzero_pd(), _CMP_GT_OQ);
+        let safe_range = _mm256_blendv_pd(_mm256_set1_pd(1.0), range, positive_range);
+        let numerator = _mm256_sub_pd(_mm256_sub_pd(c, l), _mm256_sub_pd(h, c));
+        let mfm = _mm256_div_pd(numerator, safe_range);
+        let mfv = _mm256_mul_pd(_mm256_and_pd(mfm, positive_range), v);
+        _mm256_storeu_pd(result.as_mut_ptr(), mfv);
+    }
+    result
+}
+
+#[inline(always)]
+fn cmf_advance(
+    index: usize,
+    mfv: f64,
+    period: usize,
+    mfv_ring: &mut [f64],
+    ring_index: &mut usize,
+    sum_mfv: &mut f64,
+    sum_vol: &mut f64,
+    null_run: &mut usize,
+    volume: &[f64],
+    output: &mut [f64],
+) {
+    *sum_mfv -= mfv_ring[*ring_index];
+    *sum_vol -= volume[index - period];
+    mfv_ring[*ring_index] = mfv;
+    *sum_mfv += mfv;
+    *sum_vol += volume[index];
+    let zero_volume = usize::from(volume[index] == 0.0);
+    *null_run = (*null_run + zero_volume) * zero_volume;
+
+    if *null_run >= period {
+        *null_run = period;
+        *sum_mfv = 0.0;
+        *sum_vol = 0.0;
+        output[index] = 0.0;
+    } else if *sum_vol > 0.0 {
+        output[index] = *sum_mfv / *sum_vol;
+    } else {
+        output[index] = 0.0;
+    }
+
+    *ring_index += 1;
+    if *ring_index == period {
+        *ring_index = 0;
+    }
+}
+
 fn volume_index_nan_path(close: &[f64], volume: &[f64], decrease: bool) -> Array1<f64> {
     let len = close.len();
     let mut output = vec![NVI_PVI_INITIAL; len];
@@ -39,6 +106,188 @@ fn volume_index_nan_path(close: &[f64], volume: &[f64], decrease: bool) -> Array
             output[index] = previous;
         }
     }
+    Array1::from_vec(output)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+fn volume_index_scalar<const DECREASE: bool>(close: &[f64], volume: &[f64]) -> Array1<f64> {
+    let len = close.len();
+    let mut output = crate::utils::uninit_output(len);
+    let output_ptr = output.as_mut_ptr();
+    // SAFETY: callers validate a nonempty, same-length input before entry.
+    unsafe { output_ptr.write(NVI_PVI_INITIAL) };
+    let mut previous = NVI_PVI_INITIAL;
+    let (close_ptr, volume_ptr) = (close.as_ptr(), volume.as_ptr());
+    let mut previous_close = close[0];
+    let mut previous_volume = volume[0];
+    macro_rules! update_volume_index {
+        ($index:expr) => {{
+            let index = $index;
+            // SAFETY: inputs have equal length and index remains within 1..len.
+            let (current_close, current_volume) =
+                unsafe { (*close_ptr.add(index), *volume_ptr.add(index)) };
+            if current_close.is_nan() | current_volume.is_nan() {
+                return volume_index_nan_path(close, volume, DECREASE);
+            }
+            let volume_changed = if DECREASE {
+                current_volume < previous_volume
+            } else {
+                current_volume > previous_volume
+            };
+            if volume_changed && previous_close != 0.0 {
+                let next = if previous_close.is_infinite() {
+                    let mut next = previous;
+                    next += ((current_close - previous_close) / previous_close) * next;
+                    next
+                } else {
+                    (current_close / previous_close) * previous
+                };
+                if next.is_finite() {
+                    previous = next;
+                }
+            }
+            // SAFETY: the output slot is written once after initialized slot 0.
+            unsafe { output_ptr.add(index).write(previous) };
+            previous_close = current_close;
+            previous_volume = current_volume;
+        }};
+    }
+    let mut index = 1usize;
+    while index + 3 < len {
+        update_volume_index!(index);
+        update_volume_index!(index + 1);
+        update_volume_index!(index + 2);
+        update_volume_index!(index + 3);
+        index += 4;
+    }
+    while index < len {
+        update_volume_index!(index);
+        index += 1;
+    }
+    Array1::from_vec(output)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn volume_index_avx2<const DECREASE: bool>(close: &[f64], volume: &[f64]) -> Array1<f64> {
+    use core::arch::x86_64::*;
+
+    let len = close.len();
+    let mut output = crate::utils::uninit_output(len);
+    let output_ptr = output.as_mut_ptr();
+    // SAFETY: callers validate a nonempty, same-length input before dispatch.
+    unsafe { output_ptr.write(NVI_PVI_INITIAL) };
+    let mut previous = NVI_PVI_INITIAL;
+    let (close_ptr, volume_ptr) = (close.as_ptr(), volume.as_ptr());
+    let mut index = 1usize;
+
+    while index + 3 < len {
+        // SAFETY: four rows remain in each input at `index`; the previous
+        // close/volume vectors begin at index - 1 and also stay in bounds.
+        let (current_close, previous_close_vec, current_volume, previous_volume_vec) = unsafe {
+            let current_close = _mm256_loadu_pd(close_ptr.add(index));
+            let previous_close_vec = _mm256_loadu_pd(close_ptr.add(index - 1));
+            let current_volume = _mm256_loadu_pd(volume_ptr.add(index));
+            let previous_volume_vec = _mm256_loadu_pd(volume_ptr.add(index - 1));
+            (
+                current_close,
+                previous_close_vec,
+                current_volume,
+                previous_volume_vec,
+            )
+        };
+
+        let finite = _mm256_set1_pd(f64::INFINITY);
+        let zero = _mm256_setzero_pd();
+        let abs_mask = _mm256_set1_pd(-0.0);
+        let current_close_finite = _mm256_cmp_pd(
+            _mm256_andnot_pd(abs_mask, current_close),
+            finite,
+            _CMP_LT_OQ,
+        );
+        let previous_close_finite = _mm256_cmp_pd(
+            _mm256_andnot_pd(abs_mask, previous_close_vec),
+            finite,
+            _CMP_LT_OQ,
+        );
+        let previous_close_nonzero = _mm256_cmp_pd(previous_close_vec, zero, _CMP_NEQ_OQ);
+        let current_volume_ordered = _mm256_cmp_pd(current_volume, current_volume, _CMP_ORD_Q);
+        let previous_volume_ordered =
+            _mm256_cmp_pd(previous_volume_vec, previous_volume_vec, _CMP_ORD_Q);
+        let valid_close_mask = _mm256_movemask_pd(current_close_finite)
+            & _mm256_movemask_pd(previous_close_finite)
+            & _mm256_movemask_pd(previous_close_nonzero);
+        let valid_volume_mask = _mm256_movemask_pd(current_volume_ordered)
+            & _mm256_movemask_pd(previous_volume_ordered);
+        if valid_close_mask != 0b1111 || valid_volume_mask != 0b1111 {
+            return volume_index_scalar::<DECREASE>(close, volume);
+        }
+
+        let ratios = _mm256_div_pd(current_close, previous_close_vec);
+        let ratios_finite = _mm256_cmp_pd(_mm256_andnot_pd(abs_mask, ratios), finite, _CMP_LT_OQ);
+        if _mm256_movemask_pd(ratios_finite) != 0b1111 {
+            return volume_index_scalar::<DECREASE>(close, volume);
+        }
+        let changed = if DECREASE {
+            _mm256_cmp_pd(current_volume, previous_volume_vec, _CMP_LT_OQ)
+        } else {
+            _mm256_cmp_pd(current_volume, previous_volume_vec, _CMP_GT_OQ)
+        };
+        let ones = _mm256_set1_pd(1.0);
+        let factors = _mm256_blendv_pd(ones, ratios, changed);
+        let shifted_one = _mm256_permute4x64_pd::<0x90>(factors);
+        let shifted_one = _mm256_blend_pd(shifted_one, ones, 0b0001);
+        let first_scan = _mm256_mul_pd(factors, shifted_one);
+        let shifted_two = _mm256_permute4x64_pd::<0x40>(first_scan);
+        let shifted_two = _mm256_blend_pd(shifted_two, ones, 0b0011);
+        let prefixes = _mm256_mul_pd(first_scan, shifted_two);
+        let values = _mm256_mul_pd(_mm256_set1_pd(previous), prefixes);
+        let values_finite = _mm256_cmp_pd(_mm256_andnot_pd(abs_mask, values), finite, _CMP_LT_OQ);
+        if _mm256_movemask_pd(values_finite) != 0b1111 {
+            return volume_index_scalar::<DECREASE>(close, volume);
+        }
+        // SAFETY: each four-value block and destination range stay in bounds.
+        unsafe { _mm256_storeu_pd(output_ptr.add(index), values) };
+        let last_pair = _mm256_extractf128_pd::<1>(values);
+        previous = _mm_cvtsd_f64(_mm_unpackhi_pd(last_pair, last_pair));
+        index += 4;
+    }
+
+    let mut previous_close = close[index - 1];
+    let mut previous_volume = volume[index - 1];
+    while index < len {
+        let current_close = close[index];
+        let current_volume = volume[index];
+        if current_close.is_nan() | current_volume.is_nan()
+            || !current_close.is_finite()
+            || !previous_close.is_finite()
+        {
+            return volume_index_scalar::<DECREASE>(close, volume);
+        }
+        let volume_changed = if DECREASE {
+            current_volume < previous_volume
+        } else {
+            current_volume > previous_volume
+        };
+        if volume_changed && previous_close != 0.0 {
+            let next = if previous_close.is_infinite() {
+                let mut next = previous;
+                next += ((current_close - previous_close) / previous_close) * next;
+                next
+            } else {
+                (current_close / previous_close) * previous
+            };
+            if next.is_finite() {
+                previous = next;
+            }
+        }
+        // SAFETY: each remaining output slot is written once in order.
+        unsafe { output_ptr.add(index).write(previous) };
+        previous_close = current_close;
+        previous_volume = current_volume;
+        index += 1;
+    }
+
     Array1::from_vec(output)
 }
 
@@ -98,7 +347,15 @@ pub fn cmf(
     // Keep only MFV in the ring; the outgoing volume is already available in
     // the input slice. This halves rolling-state traffic without changing the
     // sum update order.
-    let mut mfv_ring = vec![0.0f64; period];
+    const STACK_PERIOD: usize = 64;
+    let mut heap_ring;
+    let mut stack_ring = [0.0f64; STACK_PERIOD];
+    let mfv_ring = if period <= STACK_PERIOD {
+        &mut stack_ring[..period]
+    } else {
+        heap_ring = vec![0.0f64; period];
+        &mut heap_ring[..]
+    };
     let mut sum_mfv = 0.0;
     let mut sum_vol = 0.0;
     let mut null_run = 0usize;
@@ -124,37 +381,49 @@ pub fn cmf(
     };
 
     let mut ring_index = 0usize;
-    for i in period..len {
-        sum_mfv -= mfv_ring[ring_index];
-        sum_vol -= volume[i - period];
+    let mut i = period;
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        while i + 4 <= len {
+            let mfv = unsafe { money_flow_volume4(high, low, close, volume, i) };
+            for (lane, value) in mfv.into_iter().enumerate() {
+                cmf_advance(
+                    i + lane,
+                    value,
+                    period,
+                    mfv_ring,
+                    &mut ring_index,
+                    &mut sum_mfv,
+                    &mut sum_vol,
+                    &mut null_run,
+                    volume,
+                    &mut output,
+                );
+            }
+            i += 4;
+        }
+    }
 
+    while i < len {
         let range = high[i] - low[i];
         let mfv = if range > 0.0 {
             (((close[i] - low[i]) - (high[i] - close[i])) / range) * volume[i]
         } else {
             0.0
         };
-        mfv_ring[ring_index] = mfv;
-        sum_mfv += mfv;
-        sum_vol += volume[i];
-        let zero_volume = usize::from(volume[i] == 0.0);
-        null_run = (null_run + zero_volume) * zero_volume;
-
-        if null_run >= period {
-            null_run = period;
-            sum_mfv = 0.0;
-            sum_vol = 0.0;
-            output[i] = 0.0;
-        } else if sum_vol > 0.0 {
-            output[i] = sum_mfv / sum_vol;
-        } else {
-            output[i] = 0.0;
-        }
-
-        ring_index += 1;
-        if ring_index == period {
-            ring_index = 0;
-        }
+        cmf_advance(
+            i,
+            mfv,
+            period,
+            mfv_ring,
+            &mut ring_index,
+            &mut sum_mfv,
+            &mut sum_vol,
+            &mut null_run,
+            volume,
+            &mut output,
+        );
+        i += 1;
     }
 
     Ok(Array1::from_vec(output))
@@ -418,27 +687,7 @@ pub fn kvo(
 /// Otherwise: NVI = NVI_prev
 #[inline]
 pub fn nvi(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
-    validate_same_length("close, volume", &[close.len(), volume.len()])?;
-    validate_input(close.len(), 1)?;
-
-    let len = close.len();
-    if close[0].is_nan() || volume[0].is_nan() {
-        return Ok(volume_index_nan_path(close, volume, true));
-    }
-    let mut output = Vec::with_capacity(len);
-    output.push(NVI_PVI_INITIAL);
-    let mut prev = NVI_PVI_INITIAL;
-    for i in 1..len {
-        if close[i].is_nan() || volume[i].is_nan() {
-            return Ok(volume_index_nan_path(close, volume, true));
-        }
-        if volume[i] < volume[i - 1] {
-            let inv_cp = 1.0 / close[i - 1];
-            prev *= 1.0 + (close[i] - close[i - 1]) * inv_cp;
-        }
-        output.push(prev);
-    }
-    Ok(Array1::from_vec(output))
+    volume_index::<true>(close, volume)
 }
 
 /// Positive Volume Index (PVI)
@@ -451,25 +700,81 @@ pub fn nvi(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
 /// Otherwise: PVI = PVI_prev
 #[inline]
 pub fn pvi(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
+    volume_index::<false>(close, volume)
+}
+
+#[inline]
+fn volume_index<const DECREASE: bool>(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
     validate_same_length("close, volume", &[close.len(), volume.len()])?;
     validate_input(close.len(), 1)?;
 
     let len = close.len();
     if close[0].is_nan() || volume[0].is_nan() {
-        return Ok(volume_index_nan_path(close, volume, false));
+        return Ok(volume_index_nan_path(close, volume, DECREASE));
     }
-    let mut output = Vec::with_capacity(len);
-    output.push(NVI_PVI_INITIAL);
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        // SAFETY: runtime feature detection is the dispatch precondition.
+        return Ok(unsafe { volume_index_avx2::<DECREASE>(close, volume) });
+    }
+    let mut output = crate::utils::uninit_output(len);
+    let output_ptr = output.as_mut_ptr();
+    // SAFETY: `validate_input(..., 1)` above guarantees one slot exists; the
+    // loop below writes every remaining slot before the vector is read.
+    unsafe { output_ptr.write(NVI_PVI_INITIAL) };
     let mut prev = NVI_PVI_INITIAL;
-    for i in 1..len {
-        if close[i].is_nan() || volume[i].is_nan() {
-            return Ok(volume_index_nan_path(close, volume, false));
-        }
-        if volume[i] > volume[i - 1] {
-            let inv_cp = 1.0 / close[i - 1];
-            prev *= 1.0 + (close[i] - close[i - 1]) * inv_cp;
-        }
-        output.push(prev);
+    let (close_ptr, volume_ptr) = (close.as_ptr(), volume.as_ptr());
+    let mut previous_close = close[0];
+    let mut previous_volume = volume[0];
+    macro_rules! update_volume_index {
+        ($index:expr) => {{
+            let index = $index;
+            // SAFETY: both arrays have equal length (validated above), and
+            // `index` stays within `1..len`; each preceding slot is valid.
+            let (current_close, current_volume) =
+                unsafe { (*close_ptr.add(index), *volume_ptr.add(index)) };
+            if current_close.is_nan() | current_volume.is_nan() {
+                return Ok(volume_index_nan_path(close, volume, DECREASE));
+            }
+            let volume_changed = if DECREASE {
+                current_volume < previous_volume
+            } else {
+                current_volume > previous_volume
+            };
+            if volume_changed && previous_close != 0.0 {
+                // For finite prices, cancel `1 + (close - prev_close) /
+                // prev_close` to one ratio and one multiply. Preserve the
+                // original exceptional arithmetic for infinities, where that
+                // cancellation changes IEEE results.
+                let next = if previous_close.is_infinite() {
+                    let mut next = prev;
+                    next += ((current_close - previous_close) / previous_close) * next;
+                    next
+                } else {
+                    (current_close / previous_close) * prev
+                };
+                if next.is_finite() {
+                    prev = next;
+                }
+            }
+            // SAFETY: each processed index is written once in order after the
+            // initialized first value.
+            unsafe { output_ptr.add(index).write(prev) };
+            previous_close = current_close;
+            previous_volume = current_volume;
+        }};
+    }
+    let mut index = 1usize;
+    while index + 3 < len {
+        update_volume_index!(index);
+        update_volume_index!(index + 1);
+        update_volume_index!(index + 2);
+        update_volume_index!(index + 3);
+        index += 4;
+    }
+    while index < len {
+        update_volume_index!(index);
+        index += 1;
     }
     Ok(Array1::from_vec(output))
 }
@@ -584,6 +889,11 @@ pub fn pvt(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
     if close[0].is_nan() || volume[0].is_nan() {
         return Ok(pvt_nan_path(close, volume));
     }
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        // SAFETY: the runtime check above guarantees the target feature.
+        return Ok(unsafe { pvt_avx2(close, volume) });
+    }
     let mut output = Vec::with_capacity(len);
     output.push(0.0);
     let output_ptr = output.as_mut_ptr();
@@ -603,6 +913,57 @@ pub fn pvt(close: &[f64], volume: &[f64]) -> Result<Array1<f64>> {
     // initialized before this length is exposed.
     unsafe { output.set_len(len) };
     Ok(Array1::from_vec(output))
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+unsafe fn pvt_avx2(close: &[f64], volume: &[f64]) -> Array1<f64> {
+    use core::arch::x86_64::{
+        _mm256_div_pd, _mm256_loadu_pd, _mm256_mul_pd, _mm256_set1_pd, _mm256_storeu_pd,
+        _mm256_sub_pd,
+    };
+
+    let len = close.len();
+    let mut output = Vec::with_capacity(len);
+    output.push(0.0);
+    let output_ptr = output.as_mut_ptr();
+    let mut acc = 0.0;
+    let mut index = 1usize;
+    while index + 3 < len {
+        if close[index..index + 4].iter().any(|value| value.is_nan())
+            || volume[index..index + 4].iter().any(|value| value.is_nan())
+        {
+            return pvt_nan_path(close, volume);
+        }
+        // SAFETY: AVX2 was checked by the caller, and four values are in range.
+        let previous_close = unsafe { _mm256_loadu_pd(close.as_ptr().add(index - 1)) };
+        let current_close = unsafe { _mm256_loadu_pd(close.as_ptr().add(index)) };
+        let current_volume = unsafe { _mm256_loadu_pd(volume.as_ptr().add(index)) };
+        let delta = _mm256_sub_pd(current_close, previous_close);
+        let volume_delta = _mm256_mul_pd(current_volume, delta);
+        let inverse = _mm256_div_pd(_mm256_set1_pd(1.0), previous_close);
+        let terms = _mm256_mul_pd(volume_delta, inverse);
+        let mut term_values = [0.0; 4];
+        unsafe { _mm256_storeu_pd(term_values.as_mut_ptr(), terms) };
+        for (offset, term) in term_values.into_iter().enumerate() {
+            acc += term;
+            // SAFETY: `output` reserved `len` elements and this index is unique.
+            unsafe { output_ptr.add(index + offset).write(acc) };
+        }
+        index += 4;
+    }
+    for i in index..len {
+        if close[i].is_nan() || volume[i].is_nan() {
+            return pvt_nan_path(close, volume);
+        }
+        let inv_cp = 1.0 / close[i - 1];
+        acc += volume[i] * (close[i] - close[i - 1]) * inv_cp;
+        // SAFETY: `output` reserved `len` elements and each index is written once.
+        unsafe { output_ptr.add(i).write(acc) };
+    }
+    // SAFETY: index zero was initialized by `push`; indices 1..len were written.
+    unsafe { output.set_len(len) };
+    Array1::from_vec(output)
 }
 
 /// Money Flow Index (MFI) - Extended version with divergence detection
@@ -919,6 +1280,76 @@ mod tests {
     }
 
     #[test]
+    fn large_finite_volume_indexes_match_the_ordered_reference() {
+        let len = 65_536;
+        let mut close: Vec<f64> = (0..len)
+            .map(|i| 80.0 + (i % 997) as f64 * 0.03125)
+            .collect();
+        let mut volume: Vec<f64> = (0..len)
+            .map(|i| 1_000.0 + (i % 1_003) as f64 * 0.5)
+            .collect();
+        // Force an overflowing candidate update that must leave the preceding
+        // index unchanged for both NVI and PVI.
+        close[0] = 1.0;
+        close[1] = 1.0e-308;
+        close[2] = 1.0e308;
+        for decrease in [true, false] {
+            volume[0] = 1_000.0;
+            volume[1] = if decrease { 900.0 } else { 1_100.0 };
+            volume[2] = if decrease { 800.0 } else { 1_200.0 };
+            let result = if decrease {
+                nvi(&close, &volume).unwrap()
+            } else {
+                pvi(&close, &volume).unwrap()
+            };
+            let mut expected = Vec::with_capacity(len);
+            let mut previous_index = NVI_PVI_INITIAL;
+            expected.push(previous_index);
+            for index in 1..len {
+                let changed = if decrease {
+                    volume[index] < volume[index - 1]
+                } else {
+                    volume[index] > volume[index - 1]
+                };
+                if changed {
+                    let candidate = (close[index] / close[index - 1]) * previous_index;
+                    if candidate.is_finite() {
+                        previous_index = candidate;
+                    }
+                }
+                expected.push(previous_index);
+            }
+            assert_eq!(result.as_slice().unwrap(), expected.as_slice());
+            assert_eq!(result[2], result[1]);
+        }
+    }
+
+    #[test]
+    fn volume_indexes_preserve_nan_fallback_after_unrolled_prefix() {
+        let len = 96;
+        let mut close: Vec<f64> = (0..len).map(|i| 50.0 + i as f64 * 0.25).collect();
+        let mut volume: Vec<f64> = (0..len).map(|i| 1_000.0 + i as f64).collect();
+        close[19] = f64::NAN;
+        volume[38] = f64::NAN;
+
+        for decrease in [true, false] {
+            let actual = if decrease {
+                nvi(&close, &volume).unwrap()
+            } else {
+                pvi(&close, &volume).unwrap()
+            };
+            let expected = volume_index_nan_path(&close, &volume, decrease);
+            for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
+                if expected.is_nan() {
+                    assert!(actual.is_nan(), "index={index}");
+                } else {
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "index={index}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn test_pvt_basic() {
         let close = vec![10.0, 11.0, 10.0, 12.0];
         let volume = vec![100.0, 200.0, 150.0, 300.0];
@@ -930,6 +1361,54 @@ mod tests {
         assert_relative_eq!(result[2], 6.363636, epsilon = 1e-5);
         // 6.3636 + 300 * (12-10)/10 = 66.3636
         assert_relative_eq!(result[3], 66.363636, epsilon = 1e-5);
+    }
+
+    #[test]
+    fn test_pvt_vector_path_matches_scalar_order_for_infinities() {
+        let close = [
+            10.0,
+            11.0,
+            0.0,
+            2.0,
+            f64::INFINITY,
+            3.0,
+            f64::NEG_INFINITY,
+            5.0,
+            0.0,
+            1.0,
+            2.0,
+        ];
+        let volume = [
+            100.0, 200.0, 50.0, 80.0, 90.0, 100.0, 110.0, 120.0, 130.0, 140.0, 150.0,
+        ];
+        let actual = pvt(&close, &volume).unwrap();
+        let mut expected = vec![0.0; close.len()];
+        let mut acc = 0.0;
+        for i in 1..close.len() {
+            let inverse = 1.0 / close[i - 1];
+            acc += volume[i] * (close[i] - close[i - 1]) * inverse;
+            expected[i] = acc;
+        }
+        for (index, (&actual, &expected)) in actual.iter().zip(&expected).enumerate() {
+            if expected.is_nan() {
+                assert!(actual.is_nan(), "index={index}");
+            } else {
+                assert_eq!(actual.to_bits(), expected.to_bits(), "index={index}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_pvt_vector_path_falls_back_on_nan_inside_block() {
+        let close = [10.0, 11.0, 12.0, f64::NAN, 14.0, 15.0, 16.0, 17.0];
+        let volume = [100.0, 200.0, 150.0, 300.0, 250.0, 350.0, 200.0, 400.0];
+        let actual = pvt(&close, &volume).unwrap();
+        assert_eq!(actual[0], 0.0);
+        assert!(actual[1].is_finite());
+        assert!(actual[2].is_finite());
+        assert!(actual.as_slice().unwrap()[3..]
+            .iter()
+            .all(|value| value.is_nan()));
     }
 
     #[test]

@@ -1,0 +1,45 @@
+{
+  "rounds": 20,
+  "names": [
+    "MACDFIX"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "name": "MACDFIX",
+      "n": 1000,
+      "baseline_median_us": 3.4907250000000003,
+      "candidate_median_us": 2.4938425,
+      "candidate_latency_reduction": 0.2913378057021861,
+      "candidate_faster_rounds": 19,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.8982971992197204
+    },
+    {
+      "name": "MACDFIX",
+      "n": 100000,
+      "baseline_median_us": 409.6763041666667,
+      "candidate_median_us": 307.2146,
+      "candidate_latency_reduction": 0.24919205623461038,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.266996895401462
+    },
+    {
+      "name": "MACDFIX",
+      "n": 1000000,
+      "baseline_median_us": 5549.3150000000005,
+      "candidate_median_us": 5593.098,
+      "candidate_latency_reduction": -0.007173072509305323,
+      "candidate_faster_rounds": 10,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.5895377083793107
+    }
+  ]
+}

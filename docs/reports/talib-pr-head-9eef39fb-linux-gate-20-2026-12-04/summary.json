@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "PERCENTRANK"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 11.193999999999999,
+      "candidate_median_us": 10.508500000000002,
+      "candidate_latency_reduction": 0.07468980553424515,
+      "candidate_faster_rounds": 35,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 2.68933865070745,
+      "name": "PERCENTRANK"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 1225.55625,
+      "candidate_median_us": 1123.2625,
+      "candidate_latency_reduction": 0.08603646485199684,
+      "candidate_faster_rounds": 35,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 2.7230312103418806,
+      "name": "PERCENTRANK"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 14108.7,
+      "candidate_median_us": 12304.75,
+      "candidate_latency_reduction": 0.1420451667747772,
+      "candidate_faster_rounds": 39,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 2.588285032831401,
+      "name": "PERCENTRANK"
+    }
+  ]
+}

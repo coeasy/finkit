@@ -1,0 +1,31 @@
+{
+  "rounds": 20,
+  "observations": 60,
+  "api_errors": 0,
+  "parity_failures": 0,
+  "slow_medians": 3,
+  "geomean_median_speedup": 0.5628319376545207,
+  "medians": [
+    {
+      "name": "RMA",
+      "n": 1000,
+      "median_speedup": 0.5153230293630892,
+      "median_finkit_us": 2.1488500000000004,
+      "median_talib_us": 1.09801
+    },
+    {
+      "name": "RMA",
+      "n": 100000,
+      "median_speedup": 0.5736398241112055,
+      "median_finkit_us": 145.7924564164649,
+      "median_talib_us": 83.92793503809892
+    },
+    {
+      "name": "RMA",
+      "n": 1000000,
+      "median_speedup": 0.6031389211325782,
+      "median_finkit_us": 1532.6328235294118,
+      "median_talib_us": 927.6811102941176
+    }
+  ]
+}

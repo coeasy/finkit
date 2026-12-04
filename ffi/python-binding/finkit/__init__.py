@@ -6,7 +6,8 @@ Optional pandas integration is registered by the finkit.accessor module.
 
 from __future__ import annotations
 
-from functools import wraps
+from functools import update_wrapper, wraps
+import inspect as _inspect
 
 import numpy as np
 import builtins as _builtins
@@ -20,6 +21,7 @@ _native_all = getattr(
     [name for name in dir(_native) if not name.startswith("_")],
 )
 _native_numpy_direct = frozenset(getattr(_native, "__numpy_direct_names__", ()))
+_compat_numpy_direct = frozenset(getattr(_native, "__compat_numpy_direct_names__", ()))
 
 from finkit.exceptions import (  # noqa: E402,F401
     FinkitError,
@@ -29,11 +31,40 @@ from finkit.exceptions import (  # noqa: E402,F401
 )
 
 from finkit.accessor import TaAccessor  # noqa: E402,F401
+from .factor_data import (  # noqa: E402,F401
+    load_china_global_q_dataset,
+    OpenAPSource,
+    load_aqr_dataset,
+    load_aqr_factor_data,
+    load_dgtw_dataset,
+    load_fixed_income_factor_data,
+    load_french_factor_data,
+    load_goyal_welch_predictors,
+    load_hxz_factor_data,
+    load_jkp_dataset,
+    load_option_factor_data,
+    load_pastor_stambaugh_dataset,
+    openap_source,
+    read_factor_dataset,
+)
+from .factor_catalog import factor_catalog  # noqa: E402,F401
 
 
-def _translate_native_errors(name, function):
-    """Convert common native validation errors to stable Python exceptions."""
+def _convert_numeric_result(value):
+    """Convert legacy numeric lists to NumPy arrays without touching text."""
+    if isinstance(value, dict):
+        return {key: _convert_numeric_result(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_convert_numeric_result(item) for item in value)
+    if isinstance(value, list):
+        if not value or all(_is_numeric_scalar(item) for item in value):
+            return np.asarray(value)
+        return [_convert_numeric_result(item) for item in value]
+    return value
 
+
+def _generic_translate_native_errors(name, function):
+    """Fallback for callables whose signature cannot be specialized."""
     @wraps(function)
     def wrapped(*args, **kwargs):
         if name == "macd":
@@ -64,48 +95,137 @@ def _translate_native_errors(name, function):
     return wrapped
 
 
+def _specialize_native_callable(name, function, *, convert_result=False):
+    """Build an exact-signature facade and keep error translation off its hot path.
+
+    The old ``*args, **kwargs`` decorator allocated an argument tuple and
+    keyword dictionary for every indicator call. For short arrays that Python
+    work dominated the native kernel. A signature-matched wrapper keeps the
+    same parameter and exception contracts while removing that allocation.
+    """
+    try:
+        signature = _inspect.signature(function)
+        parameters = signature.parameters
+        signature_source = str(signature)[1:-1]
+        call_arguments = []
+        for parameter in parameters.values():
+            if parameter.kind in (
+                _inspect.Parameter.POSITIONAL_ONLY,
+                _inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            ):
+                call_arguments.append(parameter.name)
+            elif parameter.kind is _inspect.Parameter.VAR_POSITIONAL:
+                call_arguments.append(f"*{parameter.name}")
+            elif parameter.kind is _inspect.Parameter.KEYWORD_ONLY:
+                call_arguments.append(f"{parameter.name}={parameter.name}")
+            elif parameter.kind is _inspect.Parameter.VAR_KEYWORD:
+                call_arguments.append(f"**{parameter.name}")
+
+        used_names = set(parameters)
+
+        def unique_name(stem):
+            candidate = f"__finkit_{stem}"
+            suffix = 0
+            while candidate in used_names:
+                suffix += 1
+                candidate = f"__finkit_{stem}_{suffix}"
+            used_names.add(candidate)
+            return candidate
+
+        target_name = unique_name("target")
+        invalid_name = unique_name("invalid_error")
+        insufficient_name = unique_name("insufficient_error")
+        convert_name = unique_name("convert_result") if convert_result else None
+        result_name = unique_name("result")
+        error_name = unique_name("caught_error")
+        message_name = unique_name("error_message")
+        lowered_name = unique_name("lowered_error_message")
+        wrapper_name = unique_name("wrapper")
+        source = [f"def {wrapper_name}({signature_source}):"]
+        if name == "macd" and all(
+            key in parameters for key in ("fastperiod", "slowperiod", "signalperiod")
+        ):
+            source.extend(
+                [
+                    "    if fastperiod <= 0 or slowperiod <= 0 or signalperiod <= 0:",
+                    f"        raise {invalid_name}('MACD periods must be greater than 0')",
+                ]
+            )
+        source.append("    try:")
+        source.append(
+            f"        {result_name} = {target_name}({', '.join(call_arguments)})"
+        )
+        source.extend(
+            [
+                f"    except OverflowError as {error_name}:",
+                f"        raise {invalid_name}(str({error_name})) from {error_name}",
+                f"    except ValueError as {error_name}:",
+                f"        {message_name} = str({error_name})",
+                f"        {lowered_name} = {message_name}.lower()",
+                "        if (",
+                f"            'input data is empty' in {lowered_name}",
+                f"            or 'less than required minimum' in {lowered_name}",
+                f"            or 'insufficient data' in {lowered_name}",
+                "        ):",
+                f"            raise {insufficient_name}({message_name}) from {error_name}",
+                "        if (",
+                f"            'invalid parameter' in {lowered_name}",
+                f"            or 'period must be greater than' in {lowered_name}",
+                "        ):",
+                f"            raise {invalid_name}({message_name}) from {error_name}",
+                "        raise",
+            ]
+        )
+        if convert_result:
+            source.append(f"    return {convert_name}({result_name})")
+        else:
+            source.append(f"    return {result_name}")
+        namespace = {
+            target_name: function,
+            invalid_name: InvalidParameterError,
+            insufficient_name: InsufficientDataError,
+        }
+        if convert_name is not None:
+            namespace[convert_name] = _convert_numeric_result
+        code = compile("\n".join(source) + "\n", "<finkit-fast-wrapper>", "exec")
+        exec(code, namespace)
+        wrapper = namespace[wrapper_name]
+        return update_wrapper(wrapper, function)
+    except (TypeError, ValueError, SyntaxError):
+        wrapped = _generic_translate_native_errors(name, function)
+        if not convert_result:
+            return wrapped
+
+        @wraps(wrapped)
+        def converted(*args, **kwargs):
+            return _convert_numeric_result(wrapped(*args, **kwargs))
+
+        return converted
+
+
+def _translate_native_errors(name, function):
+    """Convert common native validation errors to stable Python exceptions."""
+    return _specialize_native_callable(name, function)
+
+
 def _is_numeric_scalar(item):
     """True for real numbers; false for bool, str, bytes and containers."""
     return isinstance(item, (int, float, np.number)) and not isinstance(item, bool)
 
 
-def _as_numpy_result(name, function):
-    """Expose legacy native numeric results as NumPy arrays consistently.
-
-    Only *numeric* series are converted. The predicate used to be "this list
-    contains no containers", which also matches a list of strings -- so
-    `available_factor_libraries()` returned
-    `array(['alpha158', 'worldquant101'])` instead of the documented list of
-    names, and `x == [...]` on it raised "truth value of an array is ambiguous".
-    """
-
-    def convert(value):
-        if isinstance(value, dict):
-            return {key: convert(item) for key, item in value.items()}
-        if isinstance(value, tuple):
-            return tuple(convert(item) for item in value)
-        if isinstance(value, list):
-            if not value or all(_is_numeric_scalar(item) for item in value):
-                return np.asarray(value)
-            return [convert(item) for item in value]
-        return value
-
-    @wraps(function)
-    def wrapped(*args, **kwargs):
-        return convert(function(*args, **kwargs))
-
-    return wrapped
-
-
 for _name in _native_all:
     _function = globals().get(_name)
     if callable(_function) and not isinstance(_function, type):
-        wrapped = _translate_native_errors(_name, _function)
-        globals()[_name] = (
-            wrapped
-            if _name in _native_numpy_direct
-            else _as_numpy_result(_name, wrapped)
-        )
+        if _name in _compat_numpy_direct:
+            # These Rust bindings translate semantic errors only on the error
+            # path, so successful NumPy-direct calls do not need a Python shim.
+            globals()[_name] = _function
+        elif _name in _native_numpy_direct:
+            globals()[_name] = _specialize_native_callable(_name, _function)
+        else:
+            globals()[_name] = _specialize_native_callable(
+                _name, _function, convert_result=True
+            )
 
 
 def _as_contiguous_float64(values):
@@ -318,7 +438,19 @@ if hasattr(_native, "_fast_unary_period"):
     def cmo(close, timeperiod=14):
         return _unary_period(7, close, timeperiod)
 
-    for _fast_name in ("dema", "tema", "midpoint", "rsi", "mom", "roc", "cmo"):
+    def rma(close, timeperiod=30):
+        return _unary_period(8, close, timeperiod)
+
+    for _fast_name in (
+        "dema",
+        "tema",
+        "midpoint",
+        "rsi",
+        "mom",
+        "roc",
+        "cmo",
+        "rma",
+    ):
         globals()[_fast_name] = _translate_native_errors(
             _fast_name, globals()[_fast_name]
         )
@@ -391,14 +523,14 @@ if hasattr(_native, "_fast_unary_period_scale"):
 
     def stddev(close, timeperiod=20, nbdev=1.0):
         try:
-            return _unary_period_scale_native("stddev", close, timeperiod, nbdev)
+            return _unary_period_scale_native(1, close, timeperiod, nbdev)
         except (TypeError, ValueError, OverflowError):
             close = _as_contiguous_float64(close)
             return _native._fast_unary_period_scale(1, close, timeperiod, nbdev)
 
     def var(close, timeperiod=5, nbdev=1.0):
         try:
-            return _unary_period_scale_native("var", close, timeperiod, nbdev)
+            return _unary_period_scale_native(2, close, timeperiod, nbdev)
         except (TypeError, ValueError, OverflowError):
             close = _as_contiguous_float64(close)
             return _native._fast_unary_period_scale(2, close, timeperiod, nbdev)
@@ -422,7 +554,7 @@ if hasattr(_native, "_fast_binary_period"):
 
     def midprice(high, low, timeperiod=14):
         try:
-            return _binary_period_native("midprice", high, low, timeperiod)
+            return _binary_period_native(1, high, low, timeperiod)
         except (TypeError, ValueError, OverflowError):
             high = _as_contiguous_float64(high)
             low = _as_contiguous_float64(low)
@@ -430,7 +562,7 @@ if hasattr(_native, "_fast_binary_period"):
 
     def correlation(input_a, input_b, timeperiod=14):
         try:
-            return _binary_period_native("correl", input_a, input_b, timeperiod)
+            return _binary_period_native(2, input_a, input_b, timeperiod)
         except (TypeError, ValueError, OverflowError):
             input_a = _as_contiguous_float64(input_a)
             input_b = _as_contiguous_float64(input_b)
@@ -901,6 +1033,13 @@ def register_accessor():
     TaAccessor._register()
 
 
+if hasattr(_native, "cumsum"):
+    # The compatibility binding already returns a NumPy array. Expose its
+    # native callable directly instead of wrapping it with the legacy
+    # list-to-array result converter on every call.
+    cumsum = _native.cumsum
+
+
 # `KlineData`/`KlineChart` arrive with the native star-import above (the
 # `#[pyclass(name = ...)]` on the Rust structs makes those the registered names),
 # so they are listed here only to document the assured surface; `dict.fromkeys`
@@ -913,6 +1052,21 @@ __all__ = list(dict.fromkeys(list(_native_all) + [
     "InvalidParameterError",
     "IndicatorNotFoundError",
     "TaAccessor",
+    "OpenAPSource",
+    "openap_source",
+    "read_factor_dataset",
+    "load_aqr_dataset",
+    "load_aqr_factor_data",
+    "load_dgtw_dataset",
+    "load_fixed_income_factor_data",
+    "load_french_factor_data",
+    "load_goyal_welch_predictors",
+    "load_hxz_factor_data",
+    "load_jkp_dataset",
+    "load_option_factor_data",
+    "load_china_global_q_dataset",
+    "load_pastor_stambaugh_dataset",
+    "factor_catalog",
     "register_accessor",
     "reduce_sum",
     "reduce_mean",

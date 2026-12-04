@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "COPPOCK"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 4.79587,
+      "candidate_median_us": 4.7751925,
+      "candidate_latency_reduction": 0.00526035099757427,
+      "candidate_faster_rounds": 11,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.6610779974366712,
+      "name": "COPPOCK"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 423.0252268186475,
+      "candidate_median_us": 413.4015414746544,
+      "candidate_latency_reduction": 0.019058606883354312,
+      "candidate_faster_rounds": 18,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.7172725391123254,
+      "name": "COPPOCK"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 4826.8470333333335,
+      "candidate_median_us": 4872.012166666666,
+      "candidate_latency_reduction": -0.007721920405525551,
+      "candidate_faster_rounds": 8,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 0.6585916404729499,
+      "name": "COPPOCK"
+    }
+  ]
+}

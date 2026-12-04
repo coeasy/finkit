@@ -1,0 +1,71 @@
+{
+  "rounds": 20,
+  "medians": [
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 1000,
+      "previous_median_us": 1.678445,
+      "pointer_median_us": 1.66057,
+      "pointer_latency_reduction": 0.010649738299437828,
+      "pointer_faster_rounds": 11,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.3484708934597336
+    },
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 100000,
+      "previous_median_us": 104.268075,
+      "pointer_median_us": 103.48635250000001,
+      "pointer_latency_reduction": 0.00749723728955376,
+      "pointer_faster_rounds": 12,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.2192139002851488
+    },
+    {
+      "kind": "indicator",
+      "name": "ATR14",
+      "n": 1000000,
+      "previous_median_us": 1177.869355263158,
+      "pointer_median_us": 1179.4067256728779,
+      "pointer_latency_reduction": -0.0013052130126744999,
+      "pointer_faster_rounds": 10,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.1136474441506807
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 1000,
+      "previous_median_us": 1.6463174999999999,
+      "pointer_median_us": 1.64767,
+      "pointer_latency_reduction": -0.0008215304763510289,
+      "pointer_faster_rounds": 8,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.3244805241595259
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 100000,
+      "previous_median_us": 102.7355975,
+      "pointer_median_us": 101.4008575,
+      "pointer_latency_reduction": 0.012991991407846681,
+      "pointer_faster_rounds": 13,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.2184616509015034
+    },
+    {
+      "kind": "formula",
+      "name": "ATR14",
+      "n": 1000000,
+      "previous_median_us": 1131.0602708333333,
+      "pointer_median_us": 1110.142956521739,
+      "pointer_latency_reduction": 0.018493545261016875,
+      "pointer_faster_rounds": 13,
+      "rounds": 20,
+      "pointer_talib_latency_ratio_median": 1.1290980328966143
+    }
+  ]
+}

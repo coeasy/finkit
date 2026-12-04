@@ -110,6 +110,24 @@ starts with 59 NaN rows) in CSV output or `null` in JSON output. A missing
 required column is an input error; the CLI does not silently synthesize a
 substitute.
 
+## Factor catalog
+
+List the feature sets, built-in formula libraries, input dependencies, panel
+requirements, factor-return models, and JSON axis contracts supported by the
+CLI:
+
+```bash
+./target/release/finkit-cli factor-catalog
+```
+
+The JSON output includes factor names and dependencies, but never includes
+formula bodies. GTJA Alpha191 is marked with `redistribution_unconfirmed`.
+The WorldQuant 101 formula set is excluded while redistribution rights remain
+unconfirmed. Dataset file readers are currently exposed through Python's
+`finkit.factor_catalog()`.
+The `research_boundary` field distinguishes feature/factor calculations and
+return-exposure fits from reproducing a paper's portfolio returns or backtest.
+
 ## Panel factors
 
 `factor-panel` reads one row per timestamp and symbol. Timestamps are integer
@@ -119,17 +137,21 @@ text values in `sector`, `industry`, or `subindustry` are encoded as stable
 category IDs.
 
 ```bash
-./target/release/finkit-cli factor-panel --input panel.csv --factor Alpha6
+./target/release/finkit-cli factor-panel --input panel.csv --library gtja_alpha191 --factor Alpha1
+./target/release/finkit-cli factor-panel --input panel.csv --library classic_momentum --all --output all-factors.csv
 ./target/release/finkit-cli factor-panel --input panel.csv --expr "MA(CS_RANK(CLOSE), 5)" --output result.csv
 ./target/release/finkit-cli factor-panel --input panel.csv --manifest factors.json --factor momentum
 ```
 
 The CSV must include `timestamp`, `symbol`, and the fields used by the selected
-factor or expression. `--factor` selects from `--library` (default:
-`worldquant101`), or from `--manifest` when a manifest is supplied; `--expr`
-evaluates one expression directly. Supply exactly one of `--factor` and
-`--expr`. Output is long-form `timestamp,symbol,value` CSV in sorted timestamp
-and symbol order.
+factor or expression. `--factor` selects from the explicitly named `--library`,
+or from `--manifest` when a manifest is supplied; `--expr`
+evaluates one expression directly. Supply exactly one of `--factor`, `--expr`,
+or `--all`. The batch form requires a built-in `--library` and evaluates every
+factor in that library over the input panel. Single-factor and expression output
+is long-form `timestamp,symbol,value`; batch output is
+`timestamp,symbol,factor,value`. Rows are sorted by timestamp, symbol, then
+factor name.
 
 To load caller-owned factors, pass `--manifest` with `--factor`. The JSON file
 is an object whose keys are factor names and whose values are expressions; all

@@ -102,6 +102,30 @@ pub fn supertrend_talib_compat(
     atr_period: usize,
     multiplier: f64,
 ) -> Result<(Array1<f64>, Array1<f64>)> {
+    supertrend_talib_compat_as::<f64>(high, low, close, atr_period, multiplier)
+}
+
+/// TA-Lib-compatible SuperTrend outputs with its native `int32` direction
+/// array. This entry point is used by the Python compatibility wrapper so its
+/// return dtypes match TA-Lib without a post-kernel conversion pass.
+#[doc(hidden)]
+pub fn supertrend_talib_compat_i32(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    atr_period: usize,
+    multiplier: f64,
+) -> Result<(Array1<f64>, Array1<i32>)> {
+    supertrend_talib_compat_as::<i32>(high, low, close, atr_period, multiplier)
+}
+
+fn supertrend_talib_compat_as<Direction: From<i32> + Copy>(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    atr_period: usize,
+    multiplier: f64,
+) -> Result<(Array1<f64>, Array1<Direction>)> {
     if high.len() != low.len() || high.len() != close.len() {
         return Err(TaError::InvalidParameter {
             name: "high, low, close".to_string(),
@@ -115,40 +139,55 @@ pub fn supertrend_talib_compat(
             constraint: "must be greater than 0".to_string(),
         });
     }
-    let warmup = crate::math::leading_warmup(high)
+    let _warmup = crate::math::leading_warmup(high)
         .max(crate::math::leading_warmup(low))
         .max(crate::math::leading_warmup(close));
-    if warmup == 0 && atr_period > 0 {
-        return Ok(supertrend_talib_fused(
-            high, low, close, atr_period, multiplier,
-        ));
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if _warmup == 0 && atr_period > 0 && std::is_x86_feature_detected!("fma") {
+        if high.len() >= 256 && std::is_x86_feature_detected!("avx2") {
+            return Ok(unsafe {
+                supertrend_talib_fused_avx2_fma::<Direction>(
+                    high, low, close, atr_period, multiplier,
+                )
+            });
+        }
+        return Ok(unsafe {
+            supertrend_talib_fused_fma::<Direction>(high, low, close, atr_period, multiplier)
+        });
     }
     let (direction, trend_line, _, _) =
-        supertrend_impl::<f64, false>(high, low, close, atr_period, multiplier)?;
+        supertrend_impl::<Direction, false>(high, low, close, atr_period, multiplier)?;
     Ok((trend_line, direction))
 }
 
 /// Tight TA-Lib two-output path for the no-leading-warm-up case. This keeps
 /// the ATR and trend recurrences fused while loading each bar's OHLC values
 /// once and avoids the generic callback's output-mode branches.
-#[inline]
-fn supertrend_talib_fused(
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn supertrend_talib_fused_fma<Direction: From<i32> + Copy>(
     high: &[f64],
     low: &[f64],
     close: &[f64],
     atr_period: usize,
     multiplier: f64,
-) -> (Array1<f64>, Array1<f64>) {
+) -> (Array1<f64>, Array1<Direction>) {
     let len = close.len();
     let high_ptr = high.as_ptr();
     let low_ptr = low.as_ptr();
     let close_ptr = close.as_ptr();
     let mut trend_line = crate::utils::uninit_output(len);
-    let mut direction = crate::utils::uninit_output(len);
+    let mut direction = Vec::<MaybeUninit<Direction>>::with_capacity(len);
+    // SAFETY: every prefix and recurrence slot is written before conversion
+    // back to `Vec<Direction>` below.
+    unsafe { direction.set_len(len) };
     trend_line[..atr_period].fill(f64::NAN);
-    direction[..atr_period].fill(0.0);
+    for value in &mut direction[..atr_period] {
+        value.write(Direction::from(0));
+    }
 
     let inverse_period = 1.0 / atr_period as f64;
+    let decay = 1.0 - inverse_period;
     let mut tr_seed = 0.0;
     for index in 1..=atr_period {
         // SAFETY: the caller validates equal slice lengths and at least
@@ -167,7 +206,7 @@ fn supertrend_talib_fused(
     let mut previous_atr = tr_seed / atr_period as f64;
     let mut final_upper = f64::NAN;
     let mut final_lower = f64::NAN;
-    let mut current_trend = 1.0;
+    let mut is_uptrend = true;
     let mut previous_line_valid = false;
 
     let first = atr_period;
@@ -176,7 +215,7 @@ fn supertrend_talib_fused(
     let atr_value = previous_atr;
     if atr_value.is_nan() {
         trend_line[first] = f64::NAN;
-        direction[first] = 0.0;
+        direction[first].write(Direction::from(0));
     } else {
         let midpoint = (current_high + current_low) / 2.0;
         let basic_upper = midpoint + multiplier * atr_value;
@@ -185,7 +224,7 @@ fn supertrend_talib_fused(
         final_lower = basic_lower;
         let line = final_lower;
         trend_line[first] = line;
-        direction[first] = current_trend;
+        direction[first].write(Direction::from(1));
         previous_line_valid = !line.is_nan();
     }
 
@@ -203,12 +242,12 @@ fn supertrend_talib_fused(
         let true_range = (current_high - current_low)
             .max((current_high - previous_close).abs())
             .max((current_low - previous_close).abs());
-        previous_atr += (true_range - previous_atr) * inverse_period;
+        previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
         let atr_value = previous_atr;
 
         if atr_value.is_nan() {
             trend_line[i] = f64::NAN;
-            direction[i] = 0.0;
+            direction[i].write(Direction::from(0));
             previous_line_valid = false;
             continue;
         }
@@ -229,23 +268,274 @@ fn supertrend_talib_fused(
                 final_lower
             };
         if previous_line_valid {
-            if current_close > final_upper {
-                current_trend = 1.0;
-            } else if current_close < final_lower {
-                current_trend = -1.0;
+            if is_uptrend {
+                if current_close < final_lower {
+                    is_uptrend = false;
+                }
+            } else if current_close > final_upper {
+                is_uptrend = true;
             }
         }
-        let line = if current_trend == 1.0 {
-            final_lower
+        let (line, trend) = if is_uptrend {
+            (final_lower, Direction::from(1))
         } else {
-            final_upper
+            (final_upper, Direction::from(-1))
         };
         trend_line[i] = line;
-        direction[i] = current_trend;
+        direction[i].write(trend);
         previous_line_valid = !line.is_nan();
     }
 
-    (Array1::from_vec(trend_line), Array1::from_vec(direction))
+    (
+        Array1::from_vec(trend_line),
+        Array1::from_vec(assume_init_copy_vec(direction)),
+    )
+}
+
+/// AVX2 path for long, finite SuperTrend runs. It computes four true ranges
+/// and midpoints together, then applies the ATR and trend recurrences in order
+/// so the output sequence and FMA rounding stay compatible with the scalar
+/// reference. Chunks containing non-finite range inputs fall back row by row.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn supertrend_talib_fused_avx2_fma<Direction: From<i32> + Copy>(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    atr_period: usize,
+    multiplier: f64,
+) -> (Array1<f64>, Array1<Direction>) {
+    use core::arch::x86_64::*;
+
+    let len = close.len();
+    let high_ptr = high.as_ptr();
+    let low_ptr = low.as_ptr();
+    let close_ptr = close.as_ptr();
+    let mut trend_line = crate::utils::uninit_output(len);
+    let mut direction = Vec::<MaybeUninit<Direction>>::with_capacity(len);
+    // SAFETY: every prefix and recurrence slot is written before conversion
+    // back to `Vec<Direction>` below.
+    unsafe { direction.set_len(len) };
+    trend_line[..atr_period].fill(f64::NAN);
+    for value in &mut direction[..atr_period] {
+        value.write(Direction::from(0));
+    }
+
+    let inverse_period = 1.0 / atr_period as f64;
+    let decay = 1.0 - inverse_period;
+    let mut tr_seed = 0.0;
+    for index in 1..=atr_period {
+        // SAFETY: caller validates equal slice lengths and `atr_period + 1`
+        // rows before entering this helper.
+        let (current_high, current_low, previous_close) = unsafe {
+            (
+                *high_ptr.add(index),
+                *low_ptr.add(index),
+                *close_ptr.add(index - 1),
+            )
+        };
+        tr_seed += (current_high - current_low)
+            .max((current_high - previous_close).abs())
+            .max((current_low - previous_close).abs());
+    }
+    let mut previous_atr = tr_seed / atr_period as f64;
+    let mut final_upper = f64::NAN;
+    let mut final_lower = f64::NAN;
+    let mut is_uptrend = true;
+    let mut previous_line_valid = false;
+
+    let first = atr_period;
+    // SAFETY: `first == atr_period < len` by caller validation.
+    let (current_high, current_low) = unsafe { (*high_ptr.add(first), *low_ptr.add(first)) };
+    let atr_value = previous_atr;
+    if atr_value.is_nan() {
+        trend_line[first] = f64::NAN;
+        direction[first].write(Direction::from(0));
+    } else {
+        let midpoint = (current_high + current_low) / 2.0;
+        let basic_upper = midpoint + multiplier * atr_value;
+        let basic_lower = midpoint - multiplier * atr_value;
+        final_upper = basic_upper;
+        final_lower = basic_lower;
+        trend_line[first] = final_lower;
+        direction[first].write(Direction::from(1));
+        previous_line_valid = !final_lower.is_nan();
+    }
+
+    macro_rules! update_row {
+        ($row:expr, $midpoint:expr, $current_close:expr, $previous_close:expr, $true_range:expr) => {{
+            let row_index = $row;
+            let midpoint = $midpoint;
+            let current_close = $current_close;
+            let previous_close = $previous_close;
+            let true_range = $true_range;
+            previous_atr = previous_atr.mul_add(decay, true_range * inverse_period);
+            let atr_value = previous_atr;
+
+            if atr_value.is_nan() {
+                trend_line[row_index] = f64::NAN;
+                direction[row_index].write(Direction::from(0));
+                previous_line_valid = false;
+            } else {
+                let basic_upper = midpoint + multiplier * atr_value;
+                let basic_lower = midpoint - multiplier * atr_value;
+                final_upper = if final_upper.is_nan()
+                    || basic_upper < final_upper
+                    || previous_close > final_upper
+                {
+                    basic_upper
+                } else {
+                    final_upper
+                };
+                final_lower = if final_lower.is_nan()
+                    || basic_lower > final_lower
+                    || previous_close < final_lower
+                {
+                    basic_lower
+                } else {
+                    final_lower
+                };
+                if previous_line_valid {
+                    if is_uptrend {
+                        if current_close < final_lower {
+                            is_uptrend = false;
+                        }
+                    } else if current_close > final_upper {
+                        is_uptrend = true;
+                    }
+                }
+                let (line, trend) = if is_uptrend {
+                    (final_lower, Direction::from(1))
+                } else {
+                    (final_upper, Direction::from(-1))
+                };
+                trend_line[row_index] = line;
+                direction[row_index].write(trend);
+                previous_line_valid = !line.is_nan();
+            }
+        }};
+    }
+
+    let sign_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(i64::MIN));
+    let infinity = _mm256_set1_pd(f64::INFINITY);
+    let zero = _mm256_setzero_pd();
+    let mut index = first + 1;
+    while len - index >= 4 {
+        // SAFETY: at least four rows remain and the close offset is positive.
+        let (current_high, current_low, previous_close, current_close) = unsafe {
+            (
+                _mm256_loadu_pd(high_ptr.add(index)),
+                _mm256_loadu_pd(low_ptr.add(index)),
+                _mm256_loadu_pd(close_ptr.add(index - 1)),
+                _mm256_loadu_pd(close_ptr.add(index)),
+            )
+        };
+        let finite_high = _mm256_cmp_pd(
+            _mm256_andnot_pd(sign_mask, current_high),
+            infinity,
+            _CMP_LT_OQ,
+        );
+        let finite_low = _mm256_cmp_pd(
+            _mm256_andnot_pd(sign_mask, current_low),
+            infinity,
+            _CMP_LT_OQ,
+        );
+        let finite_previous_close = _mm256_cmp_pd(
+            _mm256_andnot_pd(sign_mask, previous_close),
+            infinity,
+            _CMP_LT_OQ,
+        );
+        let finite_inputs = _mm256_and_pd(
+            _mm256_and_pd(finite_high, finite_low),
+            finite_previous_close,
+        );
+
+        if _mm256_movemask_pd(finite_inputs) == 0b1111 {
+            let high_low = _mm256_sub_pd(current_high, current_low);
+            let high_previous =
+                _mm256_andnot_pd(sign_mask, _mm256_sub_pd(current_high, previous_close));
+            let low_previous =
+                _mm256_andnot_pd(sign_mask, _mm256_sub_pd(current_low, previous_close));
+            let true_range = _mm256_max_pd(_mm256_max_pd(high_low, high_previous), low_previous);
+            // Match scalar `f64::max` for the all-zero range case.
+            let true_range = _mm256_max_pd(true_range, zero);
+            let midpoint = _mm256_mul_pd(
+                _mm256_add_pd(current_high, current_low),
+                _mm256_set1_pd(0.5),
+            );
+            let mut true_ranges = [0.0; 4];
+            let mut midpoints = [0.0; 4];
+            let mut previous_closes = [0.0; 4];
+            let mut current_closes = [0.0; 4];
+            // SAFETY: each stack array has four writable f64 elements.
+            unsafe {
+                _mm256_storeu_pd(true_ranges.as_mut_ptr(), true_range);
+                _mm256_storeu_pd(midpoints.as_mut_ptr(), midpoint);
+                _mm256_storeu_pd(previous_closes.as_mut_ptr(), previous_close);
+                _mm256_storeu_pd(current_closes.as_mut_ptr(), current_close);
+            }
+            for lane in 0..4 {
+                update_row!(
+                    index + lane,
+                    midpoints[lane],
+                    current_closes[lane],
+                    previous_closes[lane],
+                    true_ranges[lane]
+                );
+            }
+            index += 4;
+        } else {
+            // Keep Rust's scalar NaN/Inf handling for an exceptional row.
+            // SAFETY: `index < len` and the slices have equal lengths.
+            let (current_high, current_low, current_close, previous_close) = unsafe {
+                (
+                    *high_ptr.add(index),
+                    *low_ptr.add(index),
+                    *close_ptr.add(index),
+                    *close_ptr.add(index - 1),
+                )
+            };
+            let true_range = (current_high - current_low)
+                .max((current_high - previous_close).abs())
+                .max((current_low - previous_close).abs());
+            update_row!(
+                index,
+                (current_high + current_low) / 2.0,
+                current_close,
+                previous_close,
+                true_range
+            );
+            index += 1;
+        }
+    }
+
+    while index < len {
+        // SAFETY: `index < len` and the slices have equal lengths.
+        let (current_high, current_low, current_close, previous_close) = unsafe {
+            (
+                *high_ptr.add(index),
+                *low_ptr.add(index),
+                *close_ptr.add(index),
+                *close_ptr.add(index - 1),
+            )
+        };
+        let true_range = (current_high - current_low)
+            .max((current_high - previous_close).abs())
+            .max((current_low - previous_close).abs());
+        update_row!(
+            index,
+            (current_high + current_low) / 2.0,
+            current_close,
+            previous_close,
+            true_range
+        );
+        index += 1;
+    }
+
+    (
+        Array1::from_vec(trend_line),
+        Array1::from_vec(assume_init_copy_vec(direction)),
+    )
 }
 
 fn supertrend_impl<Direction: From<i32> + Copy, const INCLUDE_BANDS: bool>(
@@ -659,6 +949,50 @@ mod tests {
             assert_eq!(direction[i], f64::from(native.direction[i]));
             if !trend[i].is_nan() {
                 assert_eq!(trend[i], native.trend_line[i]);
+            }
+        }
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    #[test]
+    fn test_supertrend_avx2_batches_preserve_nan_zero_and_tail_behavior() {
+        if !std::is_x86_feature_detected!("avx2") || !std::is_x86_feature_detected!("fma") {
+            return;
+        }
+
+        let len = 1_025;
+        let mut high: Vec<f64> = (0..len)
+            .map(|i| 90.0 + (i as f64 * 0.013).sin() + i as f64 * 0.001)
+            .collect();
+        let mut close: Vec<f64> = high.iter().map(|value| value - 0.6).collect();
+        close[512] = 0.0;
+        high[777] = f64::NAN;
+        let low: Vec<f64> = high
+            .iter()
+            .map(|value| {
+                if value.is_nan() {
+                    f64::NAN
+                } else {
+                    value - 1.25
+                }
+            })
+            .collect();
+
+        let expected = supertrend(&high, &low, &close, 14, 3.0).unwrap();
+        let (actual_line, actual_direction) =
+            supertrend_talib_compat(&high, &low, &close, 14, 3.0).unwrap();
+        for index in 0..len {
+            assert_eq!(
+                actual_line[index].is_nan(),
+                expected.trend_line[index].is_nan(),
+                "NaN mask mismatch at {index}"
+            );
+            assert_eq!(
+                actual_direction[index],
+                f64::from(expected.direction[index])
+            );
+            if !expected.trend_line[index].is_nan() {
+                assert_eq!(actual_line[index], expected.trend_line[index]);
             }
         }
     }

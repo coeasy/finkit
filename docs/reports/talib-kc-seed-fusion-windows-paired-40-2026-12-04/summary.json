@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "KC"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 7.08075,
+      "candidate_median_us": 7.255750000000001,
+      "candidate_latency_reduction": -0.018014526901210526,
+      "candidate_faster_rounds": 13,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 1.543737018402596,
+      "name": "KC"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 1264.7,
+      "candidate_median_us": 1237.2755244755244,
+      "candidate_latency_reduction": 0.02489069118156867,
+      "candidate_faster_rounds": 23,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 1.819539978574276,
+      "name": "KC"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 8613.900000000001,
+      "candidate_median_us": 8392.5,
+      "candidate_latency_reduction": 0.039583043068176726,
+      "candidate_faster_rounds": 23,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 1.7974723827738224,
+      "name": "KC"
+    }
+  ]
+}

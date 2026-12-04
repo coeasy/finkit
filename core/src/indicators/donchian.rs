@@ -1,6 +1,6 @@
 use crate::error::{Result, TaError};
 use crate::math::statistics::{rolling_max, rolling_min};
-use crate::utils::{init_output, validate_input};
+use crate::utils::{uninit_output, validate_input};
 use ndarray::Array1;
 
 /// Donchian Channel Result
@@ -70,21 +70,25 @@ pub fn donchian(high: &[f64], low: &[f64], period: usize) -> Result<DonchianResu
     let lower = rolling_min(low, period)?;
 
     let len = high.len();
-    let mut middle = init_output(len);
-    let mut width = init_output(len);
+    let mut middle = uninit_output(len);
+    let mut width = uninit_output(len);
 
     for i in 0..len {
-        if !upper[i].is_nan() && !lower[i].is_nan() {
-            middle[i] = (upper[i] + lower[i]) / 2.0;
-            width[i] = upper[i] - lower[i];
+        let (upper, lower) = (upper[i], lower[i]);
+        if upper.is_nan() || lower.is_nan() {
+            middle[i] = f64::NAN;
+            width[i] = f64::NAN;
+        } else {
+            middle[i] = (upper + lower) / 2.0;
+            width[i] = upper - lower;
         }
     }
 
     Ok(DonchianResult {
         upper,
         lower,
-        middle,
-        width,
+        middle: Array1::from_vec(middle),
+        width: Array1::from_vec(width),
     })
 }
 

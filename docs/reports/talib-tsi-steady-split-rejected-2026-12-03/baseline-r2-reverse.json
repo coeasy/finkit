@@ -1,0 +1,103 @@
+{
+  "gate": "public-overlap-current-wheel",
+  "rounds": 30,
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "per_round_target_us": 100000.0,
+  "max_loops": 20000,
+  "timing_method": "20 alternating rounds; loop count calibrated from the median of three four-call batches per side",
+  "case_count": 1,
+  "expected_case_count": 1,
+  "observation_count": 3,
+  "errors": [],
+  "parity_failures": [],
+  "slow_observations": [
+    {
+      "name": "TSI",
+      "n": 1000,
+      "rounds": 30,
+      "finkit_us": 2.1285016499999996,
+      "talib_us": 2.068905925,
+      "finkit_speedup_x": 0.9587270439030691,
+      "finkit_faster_rounds": 5,
+      "loops_min": 20000,
+      "loops_max": 20000,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.3145040611561853e-13,
+      "max_rel": 1.3145040611561853e-13
+    },
+    {
+      "name": "TSI",
+      "n": 1000000,
+      "rounds": 30,
+      "finkit_us": 1909.5863548387097,
+      "talib_us": 1778.4575967741935,
+      "finkit_speedup_x": 0.9468154209038508,
+      "finkit_faster_rounds": 5,
+      "loops_min": 31,
+      "loops_max": 31,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.6076029396572267e-13,
+      "max_rel": 1.5698553568199713e-13
+    }
+  ],
+  "all_observations_faster": false,
+  "geomean_finkit_speedup": 0.9698508887027318,
+  "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+  "finkit_module": "/usr/local/lib/python3.13/site-packages/finkit/__init__.py",
+  "finkit_version": "0.7.0",
+  "talib_python_version": "0.8.1",
+  "talib_core_version": "0.8.1 (Sep 21 2026 16:39:22)",
+  "rows": [
+    {
+      "name": "TSI",
+      "n": 1000,
+      "rounds": 30,
+      "finkit_us": 2.1285016499999996,
+      "talib_us": 2.068905925,
+      "finkit_speedup_x": 0.9587270439030691,
+      "finkit_faster_rounds": 5,
+      "loops_min": 20000,
+      "loops_max": 20000,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.3145040611561853e-13,
+      "max_rel": 1.3145040611561853e-13
+    },
+    {
+      "name": "TSI",
+      "n": 100000,
+      "rounds": 30,
+      "finkit_us": 169.70619472361807,
+      "talib_us": 170.43889824120603,
+      "finkit_speedup_x": 1.0049734845014644,
+      "finkit_faster_rounds": 16,
+      "loops_min": 398,
+      "loops_max": 398,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.5631940186722204e-13,
+      "max_rel": 1.3145040611561853e-13
+    },
+    {
+      "name": "TSI",
+      "n": 1000000,
+      "rounds": 30,
+      "finkit_us": 1909.5863548387097,
+      "talib_us": 1778.4575967741935,
+      "finkit_speedup_x": 0.9468154209038508,
+      "finkit_faster_rounds": 5,
+      "loops_min": 31,
+      "loops_max": 31,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 1.6076029396572267e-13,
+      "max_rel": 1.5698553568199713e-13
+    }
+  ]
+}
