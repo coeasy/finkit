@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-02
+## [0.7.0] - 2026-12-04
 
 ### Added
 
@@ -68,13 +68,17 @@
 
 ### Release status
 
-- This work remains unreleased. The latest completed Linux strict gate at head
-  `55907b7d` measured 140/603
-  public-overlap and 30/160 core/formula medians slower than TA-Lib (0 API or
-  parity failures). Head `70b9cad4` has passed workspace compile, Clippy,
-  Python build-state, docs, binding SSOT, and TA-Lib C comparison checks; its
-  installed-wheel strict gate is still running. No release
-  or tag has been created; the strict per-case Linux gate remains required.
+- Release v0.7.0 is prioritized ahead of complete per-case performance
+  convergence; further optimization continues after publication. The latest
+  completed Linux strict gate at head `9eef39fb` measured 118/603 public
+  overlaps and 22/160 core/formula cases slower than TA-Lib, with zero API,
+  numeric, or NaN-mask parity failures. The exact v0.7.0 candidate is being
+  revalidated; no claim is made that every factor currently beats TA-Lib.
+  See the [full Linux gate report](docs/reports/talib-pr-head-9eef39fb-linux-gate-20-2026-12-04/README.md).
+- Before tagging, require same-SHA correctness tests, documentation checks,
+  Python wheels, dependency/version contracts, and cross-platform/multilang
+  packaging checks to pass. The strict TA-Lib speed gate remains advisory for
+  this release, and all known gaps must be disclosed in release notes.
 
 ## [0.6.0] - 2026-11-26
 
