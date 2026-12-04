@@ -23,6 +23,7 @@ Choose the path that matches your goal:
 | Track the v0.6.0 paper-style panel operator release | [v0.6.0 release checklist](release-checklist-0.6.0.md) |
 | Review Alpha158 / Alpha360 / classic library implementation status | [Factor libraries completion plan](FACTOR_LIBRARIES_COMPLETION_PLAN_2026-11-26.md) |
 | Review the earlier Linux TA-Lib strict gate | [Linux 5af7c808 gate report](reports/talib-pr-head-5af7-linux-gate-20-2026-12-02.md) |
+| Review earlier TA-Lib gate snapshots | [51b415c gate](reports/talib-pr-head-51b415c-linux-gate-20-2026-12-02.md), [87d7200 gate](reports/talib-pr-head-87d7200-linux-gate-20-2026-12-02.md), [r28 public gate](reports/talib-r28-public-gate-20-2026-12-02.md), [r28 core gate](reports/talib-r28-release-core-20-2026-12-02.md) |
 | 盘点经典因子库并查看统一接入路线 | [经典因子库接入范围与实施路线](CLASSIC_FACTOR_LIBRARIES_2026-11.md) |
 | Use the experimental GTJA Alpha191 catalog | [GTJA Alpha191 API and semantics](gtja-alpha191.md) |
 | Fit classic portfolio factor models | [Python guide: portfolio factor-return models](python.md#portfolio-factor-return-models) |

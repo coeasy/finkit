@@ -1,0 +1,139 @@
+{
+  "environment": {
+    "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+    "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "cpu": "",
+    "numpy": "2.5.3",
+    "finkit": "0.7.0",
+    "finkit_module": "/usr/local/lib/python3.13/site-packages/finkit/__init__.py",
+    "finkit_source_git_sha": "0ab0abdc5eaad0da5774ceb72a6d7dd0c2162236",
+    "git_worktree_clean": false,
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:22)"
+  },
+  "sizes": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "case_count": 1,
+  "observation_count": 4,
+  "errors": [],
+  "parity_failures": [],
+  "finkit_only_functions_without_talib_reference": [],
+  "performance_gate": {
+    "expected_function_count": 1,
+    "observed_function_count": 1,
+    "missing_functions": [],
+    "missing_observations": [],
+    "unexpected_functions": [],
+    "invalid_speed_rows": [],
+    "below_speed_floor": [
+      {
+        "name": "CDLTRISTAR",
+        "n": 1000,
+        "finkit_speedup_x": 0.7763041289490412
+      },
+      {
+        "name": "CDLTRISTAR",
+        "n": 10000,
+        "finkit_speedup_x": 0.7951204368576553
+      },
+      {
+        "name": "CDLTRISTAR",
+        "n": 100000,
+        "finkit_speedup_x": 0.7848704257753729
+      },
+      {
+        "name": "CDLTRISTAR",
+        "n": 1000000,
+        "finkit_speedup_x": 0.7755862980437696
+      }
+    ],
+    "minimum_speedup_x": 1.0,
+    "coverage_pass": true,
+    "speed_pass": false,
+    "aggregate_geomean_finkit_speedup": 0.7829305260573542,
+    "minimum_geomean_speedup_x": 1.0,
+    "aggregate_speed_pass": false,
+    "observation_count": 4,
+    "expected_observation_count": 4
+  },
+  "all_current_geomean_exceeds_speed_floor": false,
+  "all_matched_observations_faster": false,
+  "strict_slow_observations": [
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000,
+      "finkit_speedup_x": 0.7763041289490412
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 10000,
+      "finkit_speedup_x": 0.7951204368576553
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 100000,
+      "finkit_speedup_x": 0.7848704257753729
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000000,
+      "finkit_speedup_x": 0.7755862980437696
+    }
+  ],
+  "geomean_finkit_speedup": 0.7829305260573542,
+  "rows": [
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000,
+      "finkit_us": 4.31054,
+      "talib_us": 3.3462899999999998,
+      "finkit_speedup_x": 0.7763041289490412,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 10000,
+      "finkit_us": 39.717285000000004,
+      "talib_us": 31.580025000000003,
+      "finkit_speedup_x": 0.7951204368576553,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 100000,
+      "finkit_us": 408.26767741935487,
+      "talib_us": 320.43722580645164,
+      "finkit_speedup_x": 0.7848704257753729,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 62
+    },
+    {
+      "name": "CDLTRISTAR",
+      "n": 1000000,
+      "finkit_us": 4135.283,
+      "talib_us": 3207.2688333333335,
+      "finkit_speedup_x": 0.7755862980437696,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 6
+    }
+  ]
+}

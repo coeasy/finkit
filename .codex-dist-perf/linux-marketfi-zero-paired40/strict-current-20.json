@@ -1,0 +1,72 @@
+{
+  "gate": "public-overlap-current-wheel",
+  "rounds": 20,
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "per_round_target_us": 5000.0,
+  "max_loops": 20000,
+  "timing_method": "20 alternating rounds; loop count calibrated from the median of three four-call batches per side",
+  "case_count": 1,
+  "expected_case_count": 1,
+  "observation_count": 3,
+  "errors": [],
+  "parity_failures": [],
+  "slow_observations": [],
+  "all_observations_faster": true,
+  "geomean_finkit_speedup": 1.7321167170365472,
+  "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+  "finkit_module": "/workspace/.codex-dist-perf/linux-marketfi-zero-paired40/candidate/finkit/__init__.py",
+  "finkit_version": "0.7.0",
+  "talib_python_version": "0.8.1",
+  "talib_core_version": "0.8.1 (Sep 21 2026 16:39:22)",
+  "rows": [
+    {
+      "name": "MARKETFI",
+      "n": 1000,
+      "rounds": 20,
+      "finkit_us": 0.626358123569794,
+      "talib_us": 1.3639098970251715,
+      "finkit_speedup_x": 2.1953320881549745,
+      "finkit_faster_rounds": 20,
+      "loops_min": 3496,
+      "loops_max": 3496,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0
+    },
+    {
+      "name": "MARKETFI",
+      "n": 100000,
+      "rounds": 20,
+      "finkit_us": 58.26302380952381,
+      "talib_us": 129.2027619047619,
+      "finkit_speedup_x": 2.206594053411867,
+      "finkit_faster_rounds": 20,
+      "loops_min": 21,
+      "loops_max": 21,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0
+    },
+    {
+      "name": "MARKETFI",
+      "n": 1000000,
+      "rounds": 20,
+      "finkit_us": 1245.155,
+      "talib_us": 1424.9755,
+      "finkit_speedup_x": 1.0727753622169385,
+      "finkit_faster_rounds": 16,
+      "loops_min": 1,
+      "loops_max": 1,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0
+    }
+  ]
+}

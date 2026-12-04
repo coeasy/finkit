@@ -1,0 +1,102 @@
+{
+  "environment": {
+    "python": "3.13.18 (main, Nov 24 2026, 05:01:21) [GCC 12.2.0]",
+    "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "numpy": "2.5.3",
+    "finkit": "0.7.0",
+    "talib_python": "0.8.1",
+    "talib_core": "0.8.1 (Sep 21 2026 16:39:22)"
+  },
+  "indicator_observations": 4,
+  "formula_observations": 0,
+  "indicator_geomean_finkit_over_talib_x": 1.0889613642690366,
+  "formula_geomean_finkit_over_reference_x": Infinity,
+  "max_indicator_finkit_over_talib_x": 1.1177625622453597,
+  "strict_speed_gate_pass": false,
+  "strict_slow_observations": [
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 1000,
+      "finkit_us": 2.962965,
+      "talib_us": 2.6508000000000003
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 10000,
+      "finkit_us": 25.393835,
+      "talib_us": 23.65368
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 100000,
+      "finkit_us": 256.56991089108914,
+      "talib_us": 238.57028712871286
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 1000000,
+      "finkit_us": 2884.933777777778,
+      "talib_us": 2647.612777777778
+    }
+  ],
+  "errors": [],
+  "parity_failures": [],
+  "rows": [
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 1000,
+      "finkit_us": 2.962965,
+      "talib_us": 2.6508000000000003,
+      "finkit_over_talib_x": 1.1177625622453597,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 10000,
+      "finkit_us": 25.393835,
+      "talib_us": 23.65368,
+      "finkit_over_talib_x": 1.0735680452259435,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 200
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 100000,
+      "finkit_us": 256.56991089108914,
+      "talib_us": 238.57028712871286,
+      "finkit_over_talib_x": 1.0754478857321623,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 0.0,
+      "max_rel": 0.0,
+      "loops": 101
+    },
+    {
+      "kind": "indicator",
+      "name": "SAR",
+      "n": 1000000,
+      "finkit_us": 2884.933777777778,
+      "talib_us": 2647.612777777778,
+      "finkit_over_talib_x": 1.0896358417635341,
+      "parity": true,
+      "mask_equal": true,
+      "max_abs": 9.094947017729282e-13,
+      "max_rel": 1.929630191117372e-16,
+      "loops": 9
+    }
+  ]
+}

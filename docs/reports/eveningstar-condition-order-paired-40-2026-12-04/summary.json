@@ -1,0 +1,46 @@
+{
+  "family": "public-overlap",
+  "rounds": 40,
+  "names": [
+    "CDLEVENINGSTAR"
+  ],
+  "sizes": [
+    1000,
+    100000,
+    1000000
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 1000,
+      "baseline_median_us": 1.9396575,
+      "candidate_median_us": 2.30533,
+      "candidate_latency_reduction": -0.19239914508943623,
+      "candidate_faster_rounds": 0,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8506663770351852,
+      "name": "CDLEVENINGSTAR"
+    },
+    {
+      "n": 100000,
+      "baseline_median_us": 162.46835961457896,
+      "candidate_median_us": 199.7429075725886,
+      "candidate_latency_reduction": -0.2349045329859324,
+      "candidate_faster_rounds": 0,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.8248288453999313,
+      "name": "CDLEVENINGSTAR"
+    },
+    {
+      "n": 1000000,
+      "baseline_median_us": 1802.467607142857,
+      "candidate_median_us": 2187.014909090909,
+      "candidate_latency_reduction": -0.21267910139542012,
+      "candidate_faster_rounds": 2,
+      "rounds": 40,
+      "candidate_talib_speedup_median": 0.7632129581949915,
+      "name": "CDLEVENINGSTAR"
+    }
+  ]
+}
