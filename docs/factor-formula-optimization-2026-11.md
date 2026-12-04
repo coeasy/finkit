@@ -281,3 +281,7 @@ MAX/MIN 对 30 日窗口另试 65,536–499,999 长度走缓存索引核。尽�
 NVI/PVI 前值缓存路径以 release wheel 做五轮交替公开 API 对照，40 项无 API/parity 错误。100K 中位耗时基本持平；1M 的 NVI 从 1,427 µs 降至 1,363 µs、PVI 从 1,539 µs 降至 1,425 µs。该优化减少每次更新重复读取前一行，不改变计算顺序；保留在当前源码。完整数据见[NVI/PVI 前值缓存报告](reports/nvi-pvi-cached-previous-repeat-2026-11-28.json)。
 
 WAD@1M 将 AVX2 启用阈值从 500K 提至 1.1M，使 1M 改用标量路径。五轮中位 latency 从 1,890 µs 升至 1,993 µs，API/parity 通过但性能退步，已撤回并恢复 500K 阈值；见[WAD 标量对照报告](reports/wad-scalar-1m-repeat-2026-11-28.json)。
+
+## HMA period-20 fixed-state candidate (2026-12-04)
+
+A fixed-size HMA fast path passed parity but did not beat the existing implementation in 40 alternating Windows pairs; it was reverted. See the [paired report](reports/talib-hma-period20-fixed-state-rejected-windows-paired-40-2026-12-04.md).
