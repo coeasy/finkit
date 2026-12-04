@@ -2,11 +2,62 @@
 
 use super::prelude::*;
 
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+const PARALLEL_KERNEL_THRESHOLD: usize = 1_000_000;
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+const PARALLEL_KERNEL_CHUNK: usize = 524_288;
+
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[inline]
+fn parallel_kernel_pool() -> Option<&'static rayon::ThreadPool> {
+    static PARALLEL_KERNEL_POOL: std::sync::OnceLock<Option<rayon::ThreadPool>> =
+        std::sync::OnceLock::new();
+    PARALLEL_KERNEL_POOL
+        .get_or_init(|| {
+            let available = std::thread::available_parallelism().map_or(1, usize::from);
+            (available > 1)
+                .then(|| rayon::ThreadPoolBuilder::new().num_threads(2).build().ok())
+                .flatten()
+        })
+        .as_ref()
+}
+
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[inline]
+fn parallel_output<F>(len: usize, output: &mut [f64], compute: F) -> bool
+where
+    F: Fn(usize, &mut [f64]) + Send + Sync,
+{
+    if len < PARALLEL_KERNEL_THRESHOLD {
+        return false;
+    }
+
+    use rayon::prelude::*;
+    let Some(pool) = parallel_kernel_pool() else {
+        return false;
+    };
+    let len = len.min(output.len());
+    pool.install(|| {
+        output[..len]
+            .par_chunks_mut(PARALLEL_KERNEL_CHUNK)
+            .enumerate()
+            .for_each(|(chunk, values)| compute(chunk * PARALLEL_KERNEL_CHUNK, values));
+    });
+    true
+}
+
 #[inline]
 pub fn simd_add(a: &[f64], b: &[f64], output: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_add_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { binary_add_avx2(a, b, output) };
         }
     }
@@ -18,6 +69,13 @@ pub fn simd_sub(a: &[f64], b: &[f64], output: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_sub_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { binary_sub_avx2(a, b, output) };
         }
     }
@@ -29,6 +87,13 @@ pub fn simd_mult(a: &[f64], b: &[f64], output: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_mult_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { binary_mult_avx2(a, b, output) };
         }
     }
@@ -40,6 +105,13 @@ pub fn simd_div(a: &[f64], b: &[f64], output: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(a.len().min(b.len()), output, |start, values| unsafe {
+                let end = start + values.len();
+                binary_div_avx2(&a[start..end], &b[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { binary_div_avx2(a, b, output) };
         }
     }
@@ -346,6 +418,22 @@ pub fn simd_typical_price(high: &[f64], low: &[f64], close: &[f64], result: &mut
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(
+                high.len().min(low.len()).min(close.len()),
+                result,
+                |start, values| unsafe {
+                    let end = start + values.len();
+                    typical_price_avx2(
+                        &high[start..end],
+                        &low[start..end],
+                        &close[start..end],
+                        values,
+                    )
+                },
+            ) {
+                return;
+            }
             return unsafe { typical_price_avx2(high, low, close, result) };
         }
     }
@@ -356,6 +444,13 @@ pub fn simd_median_price(high: &[f64], low: &[f64], result: &mut [f64]) {
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(high.len().min(low.len()), result, |start, values| unsafe {
+                let end = start + values.len();
+                median_price_avx2(&high[start..end], &low[start..end], values)
+            }) {
+                return;
+            }
             return unsafe { median_price_avx2(high, low, result) };
         }
     }
@@ -1251,6 +1346,23 @@ pub fn simd_avgprice(open: &[f64], high: &[f64], low: &[f64], close: &[f64], res
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
     {
         if is_x86_feature_detected!("avx2") {
+            #[cfg(feature = "rayon")]
+            if parallel_output(
+                open.len().min(high.len()).min(low.len()).min(close.len()),
+                result,
+                |start, values| unsafe {
+                    let end = start + values.len();
+                    avgprice_avx2(
+                        &open[start..end],
+                        &high[start..end],
+                        &low[start..end],
+                        &close[start..end],
+                        values,
+                    )
+                },
+            ) {
+                return;
+            }
             return unsafe { avgprice_avx2(open, high, low, close, result) };
         }
     }

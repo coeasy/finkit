@@ -638,71 +638,82 @@ pub fn harami(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Result<
     validate_input(open.len(), 2)?;
 
     let len = open.len();
+    if len <= 11 {
+        return Ok(Array1::zeros(len));
+    }
     let mut output = Array1::zeros(len);
-
-    if open
-        .iter()
-        .zip(close)
-        .all(|(&open_value, &close_value)| body(open_value, close_value).is_finite())
-    {
-        if len <= 11 {
-            return Ok(output);
+    const PERIOD: usize = 10;
+    let mut seed_bodies = [0.0; PERIOD + 1];
+    let mut long_sum = 0.0;
+    for i in 0..=PERIOD {
+        let value = body(open[i], close[i]);
+        if !value.is_finite() {
+            return Ok(harami_reference(open, close));
         }
-
-        let period = 10;
-        let mut long_sum = 0.0;
-        for index in 0..period {
-            long_sum += body(open[index], close[index]);
+        seed_bodies[i] = value;
+        if i < PERIOD {
+            long_sum += value;
         }
-        let mut short_window = [0.0; 10];
-        let mut short_sum = 0.0;
-        for (slot, index) in (1..=period).enumerate() {
-            let value = body(open[index], close[index]);
-            short_window[slot] = value;
-            short_sum += value;
-        }
-        let mut window_head = 0;
-        let mut previous_body = body(open[period], close[period]);
-        for i in 11..len {
-            let long_avg = long_sum / period as f64;
-            let short_avg = short_sum / period as f64;
-            let current_body = body(open[i], close[i]);
-            if previous_body > long_avg && current_body <= short_avg {
-                let prev_high = open[i - 1].max(close[i - 1]);
-                let prev_low = open[i - 1].min(close[i - 1]);
-                let curr_high = open[i].max(close[i]);
-                let curr_low = open[i].min(close[i]);
-
-                let value = if curr_high < prev_high && curr_low > prev_low {
-                    100
-                } else if curr_high <= prev_high && curr_low >= prev_low {
-                    80
-                } else {
-                    0
-                };
-                if value != 0 {
-                    output[i] = if close[i - 1] >= open[i - 1] {
-                        -value
-                    } else {
-                        value
-                    };
-                }
-            }
-
-            // At the next bar, the long average is the current short average;
-            // move that trailing sum forward by one candle.
-            long_sum = short_sum;
-            let leaving_body = short_window[window_head];
-            short_window[window_head] = current_body;
-            window_head = (window_head + 1) % period;
-            short_sum += current_body - leaving_body;
-            previous_body = current_body;
-        }
-        return Ok(output);
     }
 
-    let bodies = real_body_values(open, close);
+    let mut short_window = [0.0; PERIOD];
+    let mut short_sum = 0.0;
+    for i in 0..PERIOD {
+        let value = seed_bodies[i + 1];
+        short_window[i] = value;
+        short_sum += value;
+    }
+    let mut window_head = 0;
+    let mut previous_body = seed_bodies[PERIOD];
     for i in 11..len {
+        let long_avg = long_sum / PERIOD as f64;
+        let short_avg = short_sum / PERIOD as f64;
+        let current_body = body(open[i], close[i]);
+        if !current_body.is_finite() {
+            return Ok(harami_reference(open, close));
+        }
+        if previous_body > long_avg && current_body <= short_avg {
+            let prev_high = open[i - 1].max(close[i - 1]);
+            let prev_low = open[i - 1].min(close[i - 1]);
+            let curr_high = open[i].max(close[i]);
+            let curr_low = open[i].min(close[i]);
+
+            let value = if curr_high < prev_high && curr_low > prev_low {
+                100
+            } else if curr_high <= prev_high && curr_low >= prev_low {
+                80
+            } else {
+                0
+            };
+            if value != 0 {
+                output[i] = if close[i - 1] >= open[i - 1] {
+                    -value
+                } else {
+                    value
+                };
+            }
+        }
+
+        // At the next bar, the long average is the current short average;
+        // move that trailing sum forward by one candle.
+        long_sum = short_sum;
+        let leaving_body = short_window[window_head];
+        short_window[window_head] = current_body;
+        window_head += 1;
+        if window_head == PERIOD {
+            window_head = 0;
+        }
+        short_sum += current_body - leaving_body;
+        previous_body = current_body;
+    }
+
+    Ok(output)
+}
+
+fn harami_reference(open: &[f64], close: &[f64]) -> PatternResult {
+    let bodies = real_body_values(open, close);
+    let mut output = Array1::zeros(open.len());
+    for i in 11..open.len() {
         let Some(long_avg) = previous_average(&bodies, i - 1, 10) else {
             continue;
         };
@@ -732,7 +743,7 @@ pub fn harami(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Result<
         }
     }
 
-    Ok(output)
+    output
 }
 
 /// Harami Cross (HARAMICROSS)
@@ -754,10 +765,9 @@ pub fn harami_cross(
 
     let len = open.len();
     let mut output = Array1::zeros(len);
-    let period = 10;
-    let mut avg_ranges = RollingAverage::<10>::new();
-
-    for i in 0..len {
+    let mut range_window = [0.0; 10];
+    let mut range_sum = 0.0;
+    for i in 0..10 {
         let true_range = if i == 0 {
             high[i] - low[i]
         } else {
@@ -765,13 +775,26 @@ pub fn harami_cross(
                 .max((high[i] - close[i - 1]).abs())
                 .max((low[i] - close[i - 1]).abs())
         };
-        avg_ranges.push(true_range);
-        if i < period {
-            continue;
+        range_window[i] = true_range;
+        range_sum += true_range;
+    }
+    let mut oldest_range = 0;
+
+    for i in 10..len {
+        let true_range = (high[i] - low[i])
+            .max((high[i] - close[i - 1]).abs())
+            .max((low[i] - close[i - 1]).abs());
+        range_sum -= range_window[oldest_range];
+        range_window[oldest_range] = true_range;
+        range_sum += true_range;
+        oldest_range += 1;
+        if oldest_range == 10 {
+            oldest_range = 0;
         }
+
         let prev_body = body(open[i - 1], close[i - 1]);
         let curr_body = body(open[i], close[i]);
-        let avg_range = avg_ranges.average();
+        let avg_range = range_sum / 10.0;
 
         if curr_body < avg_range * 0.1 && curr_body < prev_body * 0.5 {
             let prev_high = open[i - 1].max(close[i - 1]);
@@ -815,7 +838,65 @@ pub fn morning_star(
     if open.len() <= 12 {
         return Ok(Array1::zeros(open.len()));
     }
+    if open.len() >= 1_000_000 {
+        return morning_star_rolling_ring(open, high, low, close);
+    }
     morning_star_materialized(open, high, low, close)
+}
+
+fn morning_star_rolling_ring(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+) -> Result<PatternResult> {
+    let len = open.len();
+    let mut body_window = [0.0; 16];
+    for index in 0..12 {
+        let value = body(open[index], close[index]);
+        if !value.is_finite() {
+            return morning_star_reference(open, high, low, close);
+        }
+        body_window[index] = value;
+    }
+
+    let mut long_sum = 0.0;
+    let mut star_sum = 0.0;
+    let mut last_sum = 0.0;
+    for j in 0..10 {
+        long_sum += body_window[j];
+        star_sum += body_window[j + 1];
+        last_sum += body_window[j + 2];
+    }
+
+    let mut output = Array1::zeros(len);
+    for i in 12..len {
+        let first_body = body_window[(i - 2) & 15];
+        let star_body = body_window[(i - 1) & 15];
+        let last_body = body(open[i], close[i]);
+        if !last_body.is_finite() {
+            return morning_star_reference(open, high, low, close);
+        }
+
+        if is_bearish(open[i - 2], close[i - 2])
+            && is_bullish(open[i], close[i])
+            && open[i - 1].max(close[i - 1]) < open[i - 2].min(close[i - 2])
+            && close[i] > close[i - 2]
+            && first_body > long_sum / 10.0
+            && star_body <= star_sum / 10.0
+            && last_body > last_sum / 10.0
+        {
+            output[i] = 100;
+        }
+
+        if i + 1 < len {
+            long_sum += first_body - body_window[(i - 12) & 15];
+            star_sum += star_body - body_window[(i - 11) & 15];
+            last_sum += last_body - body_window[(i - 10) & 15];
+            body_window[i & 15] = last_body;
+        }
+    }
+    Ok(output)
 }
 
 fn morning_star_materialized(
@@ -844,6 +925,7 @@ fn morning_star_materialized(
         {
             output[i] = 100;
         }
+
         if i + 1 < len {
             long_sum += bodies[i - 2] - bodies[i - 12];
             star_sum += bodies[i - 1] - bodies[i - 11];
@@ -912,45 +994,33 @@ pub fn evening_star(
         return Ok(output);
     }
 
-    let bodies = real_body_values(open, close);
-    if bodies.iter().any(|value| !value.is_finite()) {
-        for i in 12..len {
-            let Some(long_avg) = previous_average(&bodies, i - 2, 10) else {
-                continue;
-            };
-            let Some(short_avg_star) = previous_average(&bodies, i - 1, 10) else {
-                continue;
-            };
-            let Some(short_avg_last) = previous_average(&bodies, i, 10) else {
-                continue;
-            };
-            if is_bullish(open[i - 2], close[i - 2])
-                && is_bearish(open[i], close[i])
-                && open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
-                && close[i] < close[i - 2]
-                && bodies[i - 2] > long_avg
-                && bodies[i - 1] <= short_avg_star
-                && bodies[i] > short_avg_last
-            {
-                output[i] = -100;
-            }
+    // Only the previous twelve candle bodies are needed. Keeping that rolling
+    // state on the stack removes the full-length body vector, its finite-value
+    // scan, and an additional pass over the cached bodies.
+    let mut body_window = [0.0; 16];
+    for index in 0..12 {
+        let value = body(open[index], close[index]);
+        if !value.is_finite() {
+            return evening_star_reference(open, close);
         }
-        return Ok(output);
+        body_window[index] = value;
     }
-
     let mut long_sum = 0.0;
     let mut star_sum = 0.0;
     let mut last_sum = 0.0;
     for j in 0..10 {
-        long_sum += bodies[j];
-        star_sum += bodies[j + 1];
-        last_sum += bodies[j + 2];
+        long_sum += body_window[j];
+        star_sum += body_window[j + 1];
+        last_sum += body_window[j + 2];
     }
 
     for i in 12..len {
-        let first_body = bodies[i - 2];
-        let star_body = bodies[i - 1];
-        let last_body = bodies[i];
+        let first_body = body_window[(i - 2) & 15];
+        let star_body = body_window[(i - 1) & 15];
+        let last_body = body(open[i], close[i]);
+        if !last_body.is_finite() {
+            return evening_star_reference(open, close);
+        }
         if is_bullish(open[i - 2], close[i - 2])
             && is_bearish(open[i], close[i])
             && open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
@@ -963,12 +1033,40 @@ pub fn evening_star(
         }
 
         if i + 1 < len {
-            long_sum += bodies[i - 2] - bodies[i - 12];
-            star_sum += bodies[i - 1] - bodies[i - 11];
-            last_sum += last_body - bodies[i - 10];
+            long_sum += first_body - body_window[(i - 12) & 15];
+            star_sum += star_body - body_window[(i - 11) & 15];
+            last_sum += last_body - body_window[(i - 10) & 15];
+            body_window[i & 15] = last_body;
         }
     }
 
+    Ok(output)
+}
+
+fn evening_star_reference(open: &[f64], close: &[f64]) -> Result<PatternResult> {
+    let bodies = real_body_values(open, close);
+    let mut output = Array1::zeros(open.len());
+    for i in 12..open.len() {
+        let Some(long_avg) = previous_average(&bodies, i - 2, 10) else {
+            continue;
+        };
+        let Some(short_avg_star) = previous_average(&bodies, i - 1, 10) else {
+            continue;
+        };
+        let Some(short_avg_last) = previous_average(&bodies, i, 10) else {
+            continue;
+        };
+        if is_bullish(open[i - 2], close[i - 2])
+            && is_bearish(open[i], close[i])
+            && open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
+            && close[i] < close[i - 2]
+            && bodies[i - 2] > long_avg
+            && bodies[i - 1] <= short_avg_star
+            && bodies[i] > short_avg_last
+        {
+            output[i] = -100;
+        }
+    }
     Ok(output)
 }
 
@@ -2242,7 +2340,7 @@ pub fn tasuki_gap(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Res
     #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
     let next_index = 6usize;
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
-    if (65_536..500_000).contains(&len) && std::is_x86_feature_detected!("avx2") {
+    if len >= 65_536 && std::is_x86_feature_detected!("avx2") {
         let output_slice = output
             .as_slice_mut()
             .expect("PatternResult is contiguous row-major storage");
@@ -2600,10 +2698,9 @@ pub fn identical_3crows(
 
     let len = open.len();
     let mut output = Array1::zeros(len);
-    let period = 10;
-    let mut avg_ranges = RollingAverage::<10>::new();
-
-    for i in 0..len {
+    let mut range_window = [0.0; 10];
+    let mut range_sum = 0.0;
+    for i in 0..10 {
         let true_range = if i == 0 {
             high[i] - low[i]
         } else {
@@ -2611,11 +2708,24 @@ pub fn identical_3crows(
                 .max((high[i] - close[i - 1]).abs())
                 .max((low[i] - close[i - 1]).abs())
         };
-        avg_ranges.push(true_range);
-        if i < period || i < 2 {
-            continue;
+        range_window[i] = true_range;
+        range_sum += true_range;
+    }
+    let mut oldest_range = 0;
+
+    for i in 10..len {
+        let true_range = (high[i] - low[i])
+            .max((high[i] - close[i - 1]).abs())
+            .max((low[i] - close[i - 1]).abs());
+        range_sum -= range_window[oldest_range];
+        range_window[oldest_range] = true_range;
+        range_sum += true_range;
+        oldest_range += 1;
+        if oldest_range == 10 {
+            oldest_range = 0;
         }
-        let avg_range = avg_ranges.average();
+
+        let avg_range = range_sum / 10.0;
 
         if is_bearish(open[i - 2], close[i - 2])
             && is_bearish(open[i - 1], close[i - 1])
@@ -3624,8 +3734,10 @@ pub fn cdl_takuri(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Res
     validate_input(open.len(), 1)?;
     let len = open.len();
     let mut output = PatternResult::zeros(len);
-    let mut avg_ranges = RollingAverage::<10>::new();
-    for i in 0..len {
+    let mut range_window = [0.0; 10];
+    let mut range_sum = 0.0;
+    let warmup_len = len.min(range_window.len());
+    for i in 0..warmup_len {
         let true_range = if i == 0 {
             high[i] - low[i]
         } else {
@@ -3633,11 +3745,33 @@ pub fn cdl_takuri(open: &[f64], high: &[f64], low: &[f64], close: &[f64]) -> Res
                 .max((high[i] - close[i - 1]).abs())
                 .max((low[i] - close[i - 1]).abs())
         };
-        avg_ranges.push(true_range);
+        range_window[i] = true_range;
+        range_sum += true_range;
         let b = body(open[i], close[i]);
         let ls = lower_shadow(low[i], open[i], close[i]);
         let us = upper_shadow(high[i], open[i], close[i]);
-        let avg = avg_ranges.average();
+        let avg = range_sum / (i + 1) as f64;
+        if b < avg * 0.1 && ls > avg * 2.0 && us < avg * 0.1 {
+            output[i] = 100;
+        }
+    }
+
+    let mut oldest_range = 0;
+    for i in warmup_len..len {
+        let true_range = (high[i] - low[i])
+            .max((high[i] - close[i - 1]).abs())
+            .max((low[i] - close[i - 1]).abs());
+        range_sum -= range_window[oldest_range];
+        range_window[oldest_range] = true_range;
+        range_sum += true_range;
+        oldest_range += 1;
+        if oldest_range == range_window.len() {
+            oldest_range = 0;
+        }
+        let b = body(open[i], close[i]);
+        let ls = lower_shadow(low[i], open[i], close[i]);
+        let us = upper_shadow(high[i], open[i], close[i]);
+        let avg = range_sum / 10.0;
         if b < avg * 0.1 && ls > avg * 2.0 && us < avg * 0.1 {
             output[i] = 100;
         }
@@ -3661,29 +3795,48 @@ pub fn cdl_tristar(
     validate_input(open.len(), 12)?;
     let len = open.len();
     let mut output = PatternResult::zeros(len);
-    let mut avg_window = RollingAverage::<10>::new();
-    let mut avg_history = [0.0; 3];
-    for i in 0..len {
-        let avg_doji = avg_window.average();
-        avg_history[i % 3] = avg_doji;
-        avg_window.push(high[i] - low[i]);
-        if i < 12 {
-            continue;
-        }
-        let threshold = avg_history[(i - 2) % 3] * 0.1;
-        let doji1 = body(open[i - 2], close[i - 2]) <= threshold;
-        let doji2 = body(open[i - 1], close[i - 1]) <= threshold;
-        let doji3 = body(open[i], close[i]) <= threshold;
-        if doji1 && doji2 && doji3 {
-            if open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
-                && open[i].max(close[i]) < open[i - 1].max(close[i - 1])
-            {
-                output[i] = -100;
-            } else if open[i - 1].max(close[i - 1]) < open[i - 2].min(close[i - 2])
-                && open[i].min(close[i]) > open[i - 1].min(close[i - 1])
-            {
-                output[i] = 100;
+    // Seed the fixed 10-range window once, then run only the steady-state
+    // loop. The former generic RollingAverage path kept a warm-up count branch
+    // and indexed a three-slot average history on every row. Tristar only
+    // needs the average from two rows earlier, so two scalar history values
+    // preserve the exact rolling order without the modulo-indexed history.
+    let mut range_window = [0.0; 10];
+    let mut range_sum = 0.0;
+    for (index, slot) in range_window.iter_mut().enumerate() {
+        let range = high[index] - low[index];
+        *slot = range;
+        range_sum += range;
+    }
+    let mut oldest_range = 0;
+    let mut average_two_rows_ago = 0.0;
+    let mut average_one_row_ago = 0.0;
+    for i in 10..len {
+        let average = range_sum / 10.0;
+        if i >= 12 {
+            let threshold = average_two_rows_ago * 0.1;
+            let doji1 = body(open[i - 2], close[i - 2]) <= threshold;
+            let doji2 = body(open[i - 1], close[i - 1]) <= threshold;
+            let doji3 = body(open[i], close[i]) <= threshold;
+            if doji1 && doji2 && doji3 {
+                if open[i - 1].min(close[i - 1]) > open[i - 2].max(close[i - 2])
+                    && open[i].max(close[i]) < open[i - 1].max(close[i - 1])
+                {
+                    output[i] = -100;
+                } else if open[i - 1].max(close[i - 1]) < open[i - 2].min(close[i - 2])
+                    && open[i].min(close[i]) > open[i - 1].min(close[i - 1])
+                {
+                    output[i] = 100;
+                }
             }
+        }
+        average_two_rows_ago = average_one_row_ago;
+        average_one_row_ago = average;
+        range_sum -= range_window[oldest_range];
+        range_window[oldest_range] = high[i] - low[i];
+        range_sum += range_window[oldest_range];
+        oldest_range += 1;
+        if oldest_range == 10 {
+            oldest_range = 0;
         }
     }
     Ok(output)
@@ -3721,8 +3874,6 @@ pub fn cdl_3inside(
     }
     validate_input(open.len(), 3)?;
     let len = open.len();
-    let mut output = PatternResult::zeros(len);
-    let output_ptr = output.as_slice_mut().unwrap().as_mut_ptr();
     // TA-Lib's default BodyLong and BodyShort settings both use a 10-bar
     // real-body average.  The current candle is excluded from each average.
     // Keeping both rolling totals in this fused loop avoids the two helper
@@ -3731,8 +3882,10 @@ pub fn cdl_3inside(
     const BODY_AVG_PERIOD: usize = 10;
     const LOOKBACK: usize = BODY_AVG_PERIOD + 2;
     if len <= LOOKBACK {
-        return Ok(output);
+        return Ok(PatternResult::zeros(len));
     }
+    let mut output = PatternResult::zeros(len);
+    let output_ptr = output.as_slice_mut().unwrap().as_mut_ptr();
     let open_ptr = open.as_ptr();
     let close_ptr = close.as_ptr();
     let mut long_total = 0.0;
@@ -4826,6 +4979,46 @@ mod tests {
     }
 
     #[test]
+    fn morning_star_rolling_ring_matches_reference_and_falls_back_on_nonfinite() {
+        let (open, high, low, close) = make_ohlc(257, 10.0, 1.0);
+        let expected = morning_star_reference(&open, &high, &low, &close).unwrap();
+        let actual = morning_star_rolling_ring(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual, expected);
+
+        let mut exceptional_open = open.clone();
+        exceptional_open[173] = f64::NAN;
+        let expected = morning_star_reference(&exceptional_open, &high, &low, &close).unwrap();
+        let actual = morning_star_rolling_ring(&exceptional_open, &high, &low, &close).unwrap();
+        assert_eq!(actual, expected);
+
+        let mut exceptional_close = close.clone();
+        exceptional_close[19] = f64::INFINITY;
+        let expected = morning_star_reference(&open, &high, &low, &exceptional_close).unwrap();
+        let actual = morning_star_rolling_ring(&open, &high, &low, &exceptional_close).unwrap();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn evening_star_rolling_ring_matches_reference_and_falls_back_on_nonfinite() {
+        let (open, high, low, close) = make_ohlc(257, 10.0, 1.0);
+        let expected = evening_star_reference(&open, &close).unwrap();
+        let actual = evening_star(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual, expected);
+
+        let mut exceptional_open = open.clone();
+        exceptional_open[173] = f64::NAN;
+        let expected = evening_star_reference(&exceptional_open, &close).unwrap();
+        let actual = evening_star(&exceptional_open, &high, &low, &close).unwrap();
+        assert_eq!(actual, expected);
+
+        let mut exceptional_close = close.clone();
+        exceptional_close[19] = f64::INFINITY;
+        let expected = evening_star_reference(&open, &exceptional_close).unwrap();
+        let actual = evening_star(&open, &high, &low, &exceptional_close).unwrap();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
     fn test_cdl_gravestonedoji() {
         let n = 15;
         let open: Vec<f64> = vec![10.0; n];
@@ -4855,6 +5048,16 @@ mod tests {
         let (open, high, low, close) = make_ohlc(5, 10.0, 1.0);
         let result = cdl_harami(&open, &high, &low, &close).unwrap();
         assert_eq!(result.len(), 5);
+    }
+
+    #[test]
+    fn test_harami_non_finite_midstream_falls_back_to_reference() {
+        let (mut open, high, low, mut close) = make_ohlc(64, 10.0, 1.0);
+        open[37] = f64::NAN;
+        close[53] = f64::INFINITY;
+        let expected = harami_reference(&open, &close);
+        let actual = harami(&open, &high, &low, &close).unwrap();
+        assert_eq!(actual, expected);
     }
 
     #[test]

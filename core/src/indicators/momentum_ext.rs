@@ -2321,6 +2321,7 @@ unsafe fn vortex_avx2(high: &[f64], low: &[f64], close: &[f64], period: usize) -
     vi_minus[..period].fill(f64::NAN);
 
     let ring_len = period - 1;
+    let mut ring_cursor = 0usize;
     let mut plus_ring = [0.0; VORTEX_STACK_RING - 1];
     let mut minus_ring = [0.0; VORTEX_STACK_RING - 1];
     let mut range_ring = [0.0; VORTEX_STACK_RING - 1];
@@ -2362,13 +2363,17 @@ unsafe fn vortex_avx2(high: &[f64], low: &[f64], close: &[f64], period: usize) -
                 }
             }
 
-            let slot = (index - period) % ring_len;
+            let slot = ring_cursor;
             vm_plus_sum -= plus_ring[slot];
             vm_minus_sum -= minus_ring[slot];
             tr_sum -= range_ring[slot];
             plus_ring[slot] = incoming.plus;
             minus_ring[slot] = incoming.minus;
             range_ring[slot] = incoming.true_range;
+            ring_cursor += 1;
+            if ring_cursor == ring_len {
+                ring_cursor = 0;
+            }
             index += 1;
         }
     }
@@ -2386,13 +2391,17 @@ unsafe fn vortex_avx2(high: &[f64], low: &[f64], close: &[f64], period: usize) -
             vi_plus[index] = 0.0;
             vi_minus[index] = 0.0;
         }
-        let slot = (index - period) % ring_len;
+        let slot = ring_cursor;
         vm_plus_sum -= plus_ring[slot];
         vm_minus_sum -= minus_ring[slot];
         tr_sum -= range_ring[slot];
         plus_ring[slot] = terms.plus;
         minus_ring[slot] = terms.minus;
         range_ring[slot] = terms.true_range;
+        ring_cursor += 1;
+        if ring_cursor == ring_len {
+            ring_cursor = 0;
+        }
         index += 1;
     }
 

@@ -171,6 +171,125 @@ def load_aqr_dataset(
     )
 
 
+_AQR_DATASETS = {
+    "bab_equity_factors_daily": {
+        "name": "Betting Against Beta: Equity Factors, Daily",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Betting-Against-Beta-Equity-Factors-Daily",
+    },
+    "bab_equity_factors_monthly": {
+        "name": "Betting Against Beta: Equity Factors, Monthly",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Betting-Against-Beta-Equity-Factors-Monthly",
+    },
+    "qmj_factors_daily": {
+        "name": "Quality Minus Junk: Factors, Daily",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Quality-Minus-Junk-Factors-Daily",
+    },
+    "qmj_factors_monthly": {
+        "name": "Quality Minus Junk: Factors, Monthly",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Quality-Minus-Junk-Factors-Monthly",
+    },
+    "hml_devil_factors_daily": {
+        "name": "The Devil in HML's Details: Factors, Daily",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/The-Devil-in-HMLs-Details-Factors-Daily",
+    },
+    "vme_factors_monthly": {
+        "name": "Value and Momentum Everywhere: Factors, Monthly",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Value-and-Momentum-Everywhere-Factors-Monthly",
+    },
+    "tsmom_factors_monthly": {
+        "name": "Time Series Momentum: Factors, Monthly",
+        "dataset_kind": "published_factor_returns",
+        "series_status": "research/hypothetical long-short factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Time-Series-Momentum-Factors-Monthly",
+    },
+    "momentum_indices_monthly": {
+        "name": "AQR Momentum Indices, Monthly",
+        "dataset_kind": "published_index_series",
+        "series_status": "AQR/S&P-maintained index reference series; not an investable fund return",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Momentum-Indices-Monthly",
+        "rights_status": "AQR/S&P index rights and source terms apply; verify before redistribution",
+    },
+    "century_factor_premia_monthly": {
+        "name": "How Do Factor Premia Vary Over Time? A Century of Evidence, Factor Data Monthly",
+        "dataset_kind": "published_cross_asset_factor_returns",
+        "series_status": "research/hypothetical factor portfolio returns; not live fund returns",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Century-of-Factor-Premia-Monthly",
+    },
+    "commodities_long_run_index_levels_monthly": {
+        "name": "Commodities for the Long Run: Index Level Data, Monthly",
+        "dataset_kind": "commodity_index_levels_and_return_components",
+        "series_status": "published commodity futures index levels and return components",
+        "source_url": "https://www.aqr.com/Insights/Datasets/Commodities-for-the-Long-Run-Index-Level-Data-Monthly",
+    },
+}
+
+
+def load_aqr_factor_data(
+    path: Union[str, Path],
+    *,
+    dataset_id: str,
+    vintage: str,
+    frequency: str,
+    source_units: str,
+    as_of: Optional[str] = None,
+    data_license: Optional[str] = None,
+    sheet_name: Any = 0,
+    **options: Any,
+) -> Any:
+    """Read a named caller-downloaded AQR factor dataset or research series.
+
+    Dataset identity and measurement conventions are explicit so a table can
+    be traced to an AQR research series without guessing units or rescaling
+    returns. The source file and its dataset-specific terms remain caller-owned.
+    """
+    key = dataset_id.strip().lower()
+    if key not in _AQR_DATASETS:
+        allowed = ", ".join(sorted(_AQR_DATASETS))
+        raise ValueError(f"unsupported AQR dataset_id {dataset_id!r}; choose one of: {allowed}")
+    if not vintage.strip():
+        raise ValueError("vintage must be a non-empty string")
+    if not frequency.strip():
+        raise ValueError("frequency must be a non-empty string")
+    if not source_units.strip():
+        raise ValueError("source_units must be a non-empty string")
+
+    table = load_aqr_dataset(
+        path, sheet_name=sheet_name, as_of=as_of, **options
+    )
+    table.attrs["finkit_factor_dataset"].update(
+        {
+            "dataset_kind": _AQR_DATASETS[key]["dataset_kind"],
+            "dataset_id": key,
+            "dataset_name": _AQR_DATASETS[key]["name"],
+            "vintage": vintage.strip(),
+            "frequency": frequency.strip().lower(),
+            "source_units": source_units.strip(),
+            "data_license": data_license
+            or "AQR dataset-specific terms apply; verify current source conditions",
+            "source_url": _AQR_DATASETS[key]["source_url"],
+            "series_status": _AQR_DATASETS[key]["series_status"],
+            "values_rescaled": False,
+        }
+    )
+    if "rights_status" in _AQR_DATASETS[key]:
+        table.attrs["finkit_factor_dataset"]["rights_status"] = _AQR_DATASETS[key][
+            "rights_status"
+        ]
+    return table
+
+
 def load_french_factor_data(
     path: Union[str, Path], *, as_of: Optional[str] = None, **options: Any
 ) -> Any:

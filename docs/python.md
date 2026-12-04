@@ -586,7 +586,18 @@ remain separate so their data versions and terms are visible.
 For OpenAP, `openap_source(revision="Data-Release-2026.10")` wraps the
 separately installed upstream client and exposes its signal catalog, firm
 characteristics, and portfolio returns. Use `load_french_factor_data(path)` or
-`load_aqr_dataset(path, sheet_name=...)` for locally downloaded official files;
+`load_aqr_factor_data(path, dataset_id=..., vintage=..., frequency=...,
+source_units=...)` for locally downloaded official files. The AQR catalog
+includes `bab_equity_factors_daily`, `bab_equity_factors_monthly`,
+`qmj_factors_daily`, `qmj_factors_monthly`, `hml_devil_factors_daily`,
+`vme_factors_monthly`, `tsmom_factors_monthly`, `momentum_indices_monthly`,
+`century_factor_premia_monthly`, and
+`commodities_long_run_index_levels_monthly`; `load_aqr_dataset()` remains
+available for other files. The named reader records caller-supplied vintage,
+frequency, and units without rescaling. The factor entries are research or
+hypothetical portfolio data, not live fund returns. Momentum Indices and
+Commodities for the Long Run are separately identified index series; the
+Momentum Indices entry also carries the source's AQR/S&P rights note.
 `load_jkp_dataset(path, dataset_kind="factor_returns", revision=...)` reads
 caller-downloaded JKP tables and records source, vintage, data kind, and license
 metadata. Public factor/portfolio files are marked CC BY-NC 4.0; WRDS-derived

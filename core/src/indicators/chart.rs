@@ -184,6 +184,61 @@ pub fn heikin_ashi(
     })
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum HeikinAshiComponent {
+    Open,
+    High,
+    Low,
+}
+
+/// Compute one Heikin-Ashi column without allocating the other three.
+/// Formula functions use this when a caller asks for only one component.
+#[inline]
+pub(crate) fn heikin_ashi_component(
+    open: &[f64],
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    component: HeikinAshiComponent,
+) -> Result<Array1<f64>> {
+    if open.len() != high.len() || open.len() != low.len() || open.len() != close.len() {
+        return Err(TaError::InvalidParameter {
+            name: "open, high, low, close".to_string(),
+            constraint: "must have the same length".to_string(),
+        });
+    }
+    validate_input(open.len(), 1)?;
+
+    let len = open.len();
+    let mut output = crate::utils::uninit_output(len);
+    let (mut previous_open, mut previous_close) = (0.0, 0.0);
+    let mut has_previous = false;
+    for index in 0..len {
+        let hc = (open[index] + high[index] + low[index] + close[index]) * 0.25;
+        if hc.is_nan() {
+            output[index] = f64::NAN;
+            has_previous = false;
+            continue;
+        }
+
+        let ho = if has_previous {
+            (previous_open + previous_close) * 0.5
+        } else {
+            (open[index] + close[index]) * 0.5
+        };
+        output[index] = match component {
+            HeikinAshiComponent::Open => ho,
+            HeikinAshiComponent::High => high[index].max(ho).max(hc),
+            HeikinAshiComponent::Low => low[index].min(ho).min(hc),
+        };
+        previous_open = ho;
+        previous_close = hc;
+        has_previous = true;
+    }
+
+    Ok(Array1::from_vec(output))
+}
+
 /// AVX2 chunk path for the three independent Heikin-Ashi output columns.
 /// The open recurrence is still evaluated in order; vectorizing the close,
 /// high, and low calculations removes most per-row scalar work without adding
@@ -468,6 +523,30 @@ mod tests {
     }
 
     #[test]
+    fn single_heikin_ashi_components_match_full_output_across_nan_gaps() {
+        let open = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0];
+        let high = [12.0, 13.0, 14.0, 15.0, 16.0, 17.0];
+        let low = [9.0, 10.0, 11.0, 12.0, 13.0, 14.0];
+        let close = [11.0, 12.0, f64::NAN, 14.0, 15.0, 16.0];
+        let full = heikin_ashi(&open, &high, &low, &close).unwrap();
+        let columns = [
+            (HeikinAshiComponent::Open, full.ha_open),
+            (HeikinAshiComponent::High, full.ha_high),
+            (HeikinAshiComponent::Low, full.ha_low),
+        ];
+
+        for (component, expected) in columns {
+            let actual = heikin_ashi_component(&open, &high, &low, &close, component).unwrap();
+            for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
+                assert!(
+                    actual == expected || (actual.is_nan() && expected.is_nan()),
+                    "index={index}: actual={actual}, expected={expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn test_heikin_ashi_vector_chunks_match_scalar_recurrence() {
         let len = 257;
         let open: Vec<f64> = (0..len).map(|i| 100.0 + (i as f64 * 0.031).sin()).collect();
@@ -502,6 +581,46 @@ mod tests {
     }
 
     #[test]
+    fn test_heikin_ashi_avx2_partial_chunk_fallback_matches_scalar() {
+        let len = 1_024;
+        let mut open = vec![1.0; len];
+        let mut high = vec![1.0; len];
+        let mut low = vec![1.0; len];
+        let mut close = vec![1.0; len];
+        // The first AVX2 recurrence lane writes an open value; the next lane
+        // computes zero and forces the scalar tail to restart at this chunk.
+        open[1] = -1.0;
+        high[1] = -1.0;
+        low[1] = -1.0;
+        close[1] = -1.0;
+
+        let actual = heikin_ashi(&open, &high, &low, &close).unwrap();
+        let mut expected_open = vec![0.0; len];
+        let mut expected_high = vec![0.0; len];
+        let mut expected_low = vec![0.0; len];
+        let mut expected_close = vec![0.0; len];
+        expected_open[0] = (open[0] + close[0]) * 0.5;
+        expected_close[0] = (open[0] + high[0] + low[0] + close[0]) * 0.25;
+        expected_high[0] = high[0].max(expected_open[0]).max(expected_close[0]);
+        expected_low[0] = low[0].min(expected_open[0]).min(expected_close[0]);
+        for index in 1..len {
+            expected_open[index] = (expected_open[index - 1] + expected_close[index - 1]) * 0.5;
+            expected_close[index] = (open[index] + high[index] + low[index] + close[index]) * 0.25;
+            expected_high[index] = high[index]
+                .max(expected_open[index])
+                .max(expected_close[index]);
+            expected_low[index] = low[index]
+                .min(expected_open[index])
+                .min(expected_close[index]);
+        }
+
+        assert_eq!(actual.ha_open.as_slice().unwrap(), expected_open);
+        assert_eq!(actual.ha_high.as_slice().unwrap(), expected_high);
+        assert_eq!(actual.ha_low.as_slice().unwrap(), expected_low);
+        assert_eq!(actual.ha_close.as_slice().unwrap(), expected_close);
+    }
+
+    #[test]
     fn test_heikin_ashi_medium_avx2_path_matches_scalar_recurrence() {
         let len = 65_539;
         let open: Vec<f64> = (0..len).map(|i| 100.0 + (i as f64 * 0.031).sin()).collect();
@@ -512,7 +631,6 @@ mod tests {
             .enumerate()
             .map(|(i, value)| value + (i as f64 * 0.019).cos() * 0.25)
             .collect();
-
         let actual = heikin_ashi(&open, &high, &low, &close).unwrap();
         let mut previous_open = (open[0] + close[0]) * 0.5;
         let mut previous_close = (open[0] + high[0] + low[0] + close[0]) * 0.25;

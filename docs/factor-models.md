@@ -113,11 +113,13 @@ schema](https://huggingface.co/datasets/OpenSourceAP/CrossSection) and the
 [upstream Python client](https://github.com/mk0417/open-asset-pricing-download).
 
 For Ken French and AQR data, pass a locally downloaded CSV/ZIP, Excel, Parquet,
-or Feather file to `load_french_factor_data()`, `load_aqr_dataset()`, or the
-generic `read_factor_dataset()`. These functions need the optional pandas
-dependency and preserve source/as-of metadata. They do not guess return units,
-rewrite dates, or adjust missing values; set reader options for source-specific
-headers and validate the resulting columns before fitting a model.
+or Feather file to `load_french_factor_data()`, `load_aqr_factor_data()`, or the
+generic `read_factor_dataset()`. The named AQR loader requires a dataset ID,
+vintage, frequency, and explicit source units; it preserves these in table
+metadata and does not rescale values. The generic `load_aqr_dataset()` remains
+available for files without a named catalog entry. These readers need optional
+pandas support and do not guess column schemas, dates, or missing-value rules;
+validate the source table before fitting a model.
 
 For JKP, `load_jkp_dataset(path, dataset_kind="factor_returns", revision=...)`
 reads a locally downloaded factor, portfolio, industry, reference, or

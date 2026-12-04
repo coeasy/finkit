@@ -2,6 +2,28 @@
 
 use super::prelude::*;
 
+#[cfg(all(feature = "rayon", feature = "std", target_arch = "x86_64"))]
+#[test]
+fn test_simd_div_large_parallel_chunks_preserve_zero_and_tail() {
+    const LEN: usize = 1_000_001;
+    const CHUNK: usize = 524_288;
+    let numerator = vec![8.0; LEN];
+    let mut denominator = vec![2.0; LEN];
+    for index in [0, CHUNK - 1, CHUNK, LEN - 1] {
+        denominator[index] = 0.0;
+    }
+    denominator[CHUNK + 1] = -0.0;
+
+    let mut output = vec![f64::NAN; LEN];
+    simd_div(&numerator, &denominator, &mut output);
+
+    for index in [0, CHUNK - 1, CHUNK, CHUNK + 1, LEN - 1] {
+        assert!(output[index].is_nan(), "output[{index}] should be NaN");
+    }
+    assert_eq!(output[1], 4.0);
+    assert_eq!(output[LEN - 2], 4.0);
+}
+
 // ============================================================================
 // Tests for P.2: SIMD temporal operators
 // ============================================================================

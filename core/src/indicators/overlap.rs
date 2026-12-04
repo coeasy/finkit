@@ -2030,6 +2030,31 @@ pub fn t3(input: &[f64], period: usize, vfactor: f64) -> Result<Array1<f64>> {
     Ok(Array1::from_vec(output))
 }
 
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn t3_tail_fma(
+    input: &[f64],
+    output: &mut [f64],
+    start: usize,
+    ema: [f64; 6],
+    k: f64,
+    one_minus_k: f64,
+    coefficients: [f64; 4],
+) {
+    let (mut ema0, mut ema1, mut ema2, mut ema3, mut ema4, mut ema5) =
+        (ema[0], ema[1], ema[2], ema[3], ema[4], ema[5]);
+    let [c1, c2, c3, c4] = coefficients;
+    for i in start..input.len() {
+        ema0 = input[i].mul_add(k, ema0 * one_minus_k);
+        ema1 = ema0.mul_add(k, ema1 * one_minus_k);
+        ema2 = ema1.mul_add(k, ema2 * one_minus_k);
+        ema3 = ema2.mul_add(k, ema3 * one_minus_k);
+        ema4 = ema3.mul_add(k, ema4 * one_minus_k);
+        ema5 = ema4.mul_add(k, ema5 * one_minus_k);
+        output[i] = c1 * ema5 + c2 * ema4 + c3 * ema3 + c4 * ema2;
+    }
+}
+
 /// Compute T3 directly into a caller-owned buffer.
 ///
 /// The Python hot path uses this form with uninitialized storage so the
@@ -2097,6 +2122,24 @@ pub fn t3_into(input: &[f64], period: usize, vfactor: f64, output: &mut [f64]) -
         if i >= lookback {
             output[i] = c1 * ema[5] + c2 * ema[4] + c3 * ema[3] + c4 * ema[2];
         }
+    }
+
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if len.saturating_sub(lookback + 1) >= 256 && std::is_x86_feature_detected!("fma") {
+        // SAFETY: the CPU feature is checked immediately before dispatch, and
+        // the helper writes only the already initialized steady-state suffix.
+        unsafe {
+            t3_tail_fma(
+                input,
+                output,
+                lookback + 1,
+                ema,
+                k,
+                one_minus_k,
+                [c1, c2, c3, c4],
+            );
+        }
+        return Ok(());
     }
 
     let (mut ema0, mut ema1, mut ema2, mut ema3, mut ema4, mut ema5) =
@@ -2190,6 +2233,7 @@ pub fn hma(input: &[f64], period: usize) -> Result<Array1<f64>> {
     Ok(Array1::from_vec(output))
 }
 
+#[inline(always)]
 fn hma_finite(input: &[f64], period: usize) -> Result<Array1<f64>> {
     let len = input.len();
     let half_period = period / 2;

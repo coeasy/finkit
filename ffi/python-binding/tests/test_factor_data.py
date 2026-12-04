@@ -65,6 +65,55 @@ def test_local_factor_dataset_readers_attach_source_metadata(tmp_path):
     }
 
 
+def test_aqr_named_dataset_loader_records_versioned_contract_without_rescaling(tmp_path):
+    pytest.importorskip("pandas")
+    path = tmp_path / "aqr_qmj.csv"
+    path.write_text("date,qmj,rmw\n202601,0.31,-0.08\n", encoding="utf-8")
+
+    table = finkit.load_aqr_factor_data(
+        path,
+        dataset_id="QMJ_FACTORS_MONTHLY",
+        vintage="download-2026-12-04",
+        frequency="Monthly",
+        source_units="percent",
+        as_of="2026-12-04",
+    )
+
+    assert table.loc[0, "qmj"] == pytest.approx(0.31)
+    metadata = table.attrs["finkit_factor_dataset"]
+    assert metadata["dataset_id"] == "qmj_factors_monthly"
+    assert metadata["dataset_name"] == "Quality Minus Junk: Factors, Monthly"
+    assert metadata["dataset_kind"] == "published_factor_returns"
+    assert metadata["vintage"] == "download-2026-12-04"
+    assert metadata["frequency"] == "monthly"
+    assert metadata["source_units"] == "percent"
+    assert metadata["values_rescaled"] is False
+    assert metadata["series_status"].startswith("research/hypothetical")
+    assert metadata["source_url"].endswith("Quality-Minus-Junk-Factors-Monthly")
+    assert metadata["as_of"] == "2026-12-04"
+
+
+def test_aqr_named_dataset_loader_requires_known_id_and_explicit_measurement_basis(tmp_path):
+    path = tmp_path / "aqr.csv"
+    path.write_text("date,value\n202601,0.1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="unsupported AQR dataset_id"):
+        finkit.load_aqr_factor_data(
+            path,
+            dataset_id="unknown",
+            vintage="v1",
+            frequency="monthly",
+            source_units="percent",
+        )
+    with pytest.raises(ValueError, match="vintage must be a non-empty string"):
+        finkit.load_aqr_factor_data(
+            path,
+            dataset_id="bab_equity_factors_monthly",
+            vintage=" ",
+            frequency="monthly",
+            source_units="percent",
+        )
+
+
 def test_fixed_income_loader_pins_family_vintage_frequency_and_units(tmp_path):
     pytest.importorskip("pandas")
     path = tmp_path / "bond_factors.csv"
@@ -156,6 +205,46 @@ def test_catalog_lists_fixed_income_and_option_factor_sources():
     assert "cochrane_piazzesi" in by_name["fixed_income"]["supported_families"]
     assert by_name["options"]["api"] == "load_option_factor_data"
     assert "variance_risk_premium" in by_name["options"]["supported_families"]
+
+
+def test_catalog_lists_named_aqr_factor_datasets():
+    entries = finkit.factor_catalog()["entries"]
+    by_name = {entry["name"]: entry for entry in entries if entry["kind"] == "dataset_connector"}
+
+    assert by_name["aqr"]["api"] == "load_aqr_factor_data"
+    assert by_name["aqr"]["generic_api"] == "load_aqr_dataset"
+    datasets = {
+        entry["id"]: entry for entry in by_name["aqr"]["supported_datasets"]
+    }
+    assert "qmj_factors_monthly" in datasets
+    assert "tsmom_factors_monthly" in datasets
+    assert "century_factor_premia_monthly" in datasets
+    assert datasets["qmj_factors_monthly"]["source"].endswith(
+        "Quality-Minus-Junk-Factors-Monthly"
+    )
+    assert datasets["commodities_long_run_index_levels_monthly"]["dataset_kind"] == (
+        "commodity_index_levels_and_return_components"
+    )
+    assert "AQR/S&P index rights" in datasets["momentum_indices_monthly"]["rights_status"]
+
+
+def test_aqr_momentum_index_reader_exposes_source_rights_note(tmp_path):
+    pytest.importorskip("pandas")
+    path = tmp_path / "aqr_index.csv"
+    path.write_text("date,index_return\n202601,0.4\n", encoding="utf-8")
+
+    table = finkit.load_aqr_factor_data(
+        path,
+        dataset_id="momentum_indices_monthly",
+        vintage="2026-10",
+        frequency="monthly",
+        source_units="index points",
+    )
+
+    metadata = table.attrs["finkit_factor_dataset"]
+    assert "AQR/S&P index rights" in metadata["rights_status"]
+    assert metadata["dataset_kind"] == "published_index_series"
+    assert metadata["series_status"].startswith("AQR/S&P-maintained")
 
 
 def test_jkp_loader_marks_public_data_license_and_revision(tmp_path):

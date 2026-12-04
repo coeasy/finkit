@@ -2,11 +2,13 @@
 
 本文回答“还能接入哪些经典因子库，以及能否统一让用户调用”。结论是：**可以把主要公开研究库接入 Finkit，但不能把所有因子文献视为一份有边界的公式清单**。实现前需区分逐证券公式、特征集、学术信号/数据集、组合收益因子模型；它们的数据、计算轴、时间频率和许可条件不同。
 
+**2026-12-04 最新完整 Linux 门禁（CVI 阈值更新后）：**201 个同名 API × 1K/100K/1M 共 603 项，20 轮中位数有 125 项慢于 TA-Lib（按长度 51/30/44）；核心/代表公式另有 27/160 项慢。两组均 0 API 错误、0 parity 失败，几何平均 speedup 分别为 1.500838× 与 1.314865×。逐项严格发布门仍未通过，不能据此发布。当前全量报告见[最新门禁](reports/talib-cvi-threshold-current-full-gate-20-linux-wsl-2026-12-04.md)；较早的 12-03 门禁与线性回归斜率、Donchian 优化报告保留为历史快照。
+
 ## 1. 当前代码覆盖
 
 | 家族 | 典型内容 | 当前接入状态 | 仍需完成 |
 |---|---|---|---|
-| 技术指标算子 | TA-Lib 重叠的 Rust/Python 公共 API、核心公式 | Windows 11 本地 0.7.0 wheel：201 个同名公开 API × 1K/100K/1M 共 603 项及 128 个指标/32 条代表公式共 160 项，20 轮中位数零慢项；最新 Linux PR head `55907b7` 20 轮门禁有 140/603 公开项、30/160 核心/代表公式项慢于 TA-Lib，分别 1.5133x、1.3248x 几何平均，0 API/parity 错误 | 逐项严格门未通过，不能发布；Windows 测量不能代替 Linux 门禁。WQ101/GTJA191 有 292 条独立 NumPy 金标，但 TA-Lib 整库无同构基准；数据源 schema 和未确认的再分发权利另行披露。见[最新 Linux `55907b7` 门禁](reports/talib-pr-head-55907b7-linux-gate-20-2026-12-02.md)、[历史 Linux `39a5ace1` 门禁](reports/talib-pr-head-39a5ace-linux-gate-20-2026-12-02.md)、[Linux 前序 `87d7200e` 门禁](reports/talib-pr-head-87d7200-linux-gate-20-2026-12-02.md)、[Linux `51b415c6` 门禁](reports/talib-pr-head-51b415c-linux-gate-20-2026-12-02.md)、[RVI 默认参数特化配对测量](reports/talib-rvi-default-specialization-2026-12-02.md)、[Windows r28 全量门禁](reports/talib-r28-public-gate-20-2026-12-02.md)、[Windows r28 核心/公式历史门禁](reports/talib-r28-release-core-20-2026-12-02.md) |
+| 技术指标算子 | TA-Lib 重叠的 Rust/Python 公共 API、核心公式 | 当前 Linux wheel 的 20 轮门禁覆盖 603 个公共案例及 160 个核心/代表公式案例，分别有 125 和 27 个中位数慢于 TA-Lib；两组均 0 API 错误、0 parity 失败 | 逐项严格发布门仍未通过，不能发布。详见[当前 Linux 门禁报告](reports/talib-cvi-threshold-current-full-gate-20-linux-wsl-2026-12-04.md)。Alpha 特征集和复合因子没有整库同构 TA-Lib 对手项，应使用独立数值金标与固定面板吞吐门禁。 |
 | Qlib 特征集 | Alpha158、Alpha360 | Rust、Python、CLI 矩阵 API 已接入，列顺序固定；Alpha158 有 Qlib 逐列对照；Alpha360 固定提交 5435523 的 61×360 参考夹具逐格验证 | 保持上游版本、列定义及数值金标；许可记录以 Qlib 当前 MIT LICENSE 为准 |
 | 经典价格信号 | Jegadeesh 短期反转、Jegadeesh–Titman 动量、George–Hwang 52 周高点 | 新增 `classic_momentum` 日频面板目录，含 3/6/9/12-1 动量、1 个月反转和 52 周高点特征 | 输入应为日频、拆分/分红调整后的 close/high；21/252 交易日是 Finkit 的明确近似口径；只计算个股特征，不声称复制论文的分组、组合权重、持有期或收益结果 |
 | 基本面异常 | Sloan 应计、Novy–Marx 毛利率/资产、Cooper–Gulen–Schill 资产增长、Pontiff–Woodgate 股票发行、Piotroski F-score | `classic_fundamental` 面板目录提供 `ACCRUALS_ROA`、`GROSS_PROFITABILITY`、`ASSET_GROWTH`、`SHARE_ISSUANCE_1Y` 和九项信号加总的 `F_SCORE` | 调用方提供按信息公开日对齐的财报字段；prior 字段须为同口径上一财年值。F-score 的 13 个输入均须有效，否则输出 NaN；此处要求传入已按一致资产基数计算的 ROA/CFO-to-assets 等比率，不从财报原始记录重建论文样本或组合收益 |
@@ -17,11 +19,34 @@
 | 学术横截面特征 | Open Source Asset Pricing / OpenAP：数据发布按 revision 固定；截至 2026-12，官方最新发布为 2026.10，含 209 个 predictor 与 113 个 placebo；2021.03 是对应原论文的旧快照 | Python 可选上游连接器已接入，可读 predictor、组合收益及目录 | 固定 release/schema，并为可获取的 predictor 建版本化 catalogue；需要从原始数据重算的特征仍依赖有权使用的 CRSP/Compustat 等点时数据。新版与论文版的计数、字段和信号版本不可混用 |
 | 全球学术因子数据 | Jensen–Kelly–Pedersen (JKP) Global Factor Data：论文分析 153 个特征因子、13 个主题、93 个国家和 4 个地区；官方技术文档的完整特征构造集扩展至 406 项，网站标示数据更新至 2025-12 | Python `load_jkp_dataset()` 可读取调用者下载的因子收益、组合收益、行业和 WRDS 派生表，并附带种类、版本、来源与许可元数据 | 仅本地读取，不下载或打包上游数据；公共预计算组合标记 CC BY-NC 4.0，WRDS 派生数据仍受用户数据源条款限制；在线目录发现和组合重建尚未实现 |
 | 组合收益因子模型 | Fama–French 3/5/6、Carhart 4、Hou–Xue–Zhang q4/q5、Liu–Stambaugh–Yuan CH3/CH4、Pástor–Stambaugh 非交易/交易流动性 4 因子、Stambaugh–Yuan 4、Fung–Hsieh 7 | 规范因子列目录、通用 OLS 暴露拟合已接入；本地读取器包括 French、AQR、JKP、Pástor–Stambaugh 与 HXZ q/q5 因子收益；CH3/CH4 已加入模型目录和暴露拟合 | 官方文件版本、日历对齐及模型形成/组合构造仍需逐数据集契约；暴露 API 只拟合调用者提供的对齐收益序列 |
-| AQR 因子数据 | BAB、HML Devil、QMJ 组合、Value and Momentum Everywhere、Momentum indices | 现有 AQR 文件读取器和通用 factor exposure API 可直接承载 | AQR 每个数据集的列定义、市场范围、频率及计算口径不同；应先固定逐数据集 schema，再提供命名的高层快捷接口 |
+| AQR 因子数据 | BAB、HML Devil、QMJ 组合、Value and Momentum Everywhere、TSMOM、Momentum Indices、Century of Factor Premia、Commodities for the Long Run | `load_aqr_factor_data()` 已注册 10 个官方数据集 ID，要求调用方指定 vintage、frequency 和 source_units；旧通用读取器兼容保留 | 仍需对每个官方源文件补 schema fixtures、列语义及市场频率验收；不下载或重建上游数据 |
 | 机器学习资产定价框架 | Gu–Kelly–Xiu（GKX）：股票特征与宏观变量驱动的横截面收益预测 | 作为单独的 `factor_model` / 预测模块，复用特征面板和滚动样本外评估，不注册成固定公式库 | 论文使用 94 个公司特征、宏观预测变量和行业指示；精确复现依赖点时 CRSP/Compustat 等数据、训练窗口、预处理及无前视验证。该框架是建模方法，不是可单独复制的因子目录 |
 | Amihud 与 Pástor–Stambaugh 流动性 | Amihud 个股非流动性；Pástor–Stambaugh 聚合流动性水平、非交易创新和交易型 LIQ_V | Amihud `factor_library("amihud")` 已实现；`load_pastor_stambaugh_dataset()` 可读用户下载的作者数据，`factor_model("ps4")` / `factor_model("ps4_traded")` 可拟合两种流动性口径 | Amihud 的 21/252 日滚动窗是 Finkit 定义。Pástor–Stambaugh 文件按上游语义解析，`-99` 仅在交易型 LIQ_V 列映射为缺失；组合收益、市场和月份需由调用方对齐。 |
 
 `F_SCORE` 需要 `ROA`、`PRIOR_ROA`、`CFO_TO_ASSETS`、`LEVERAGE`、`PRIOR_LEVERAGE`、`CURRENT_RATIO`、`PRIOR_CURRENT_RATIO`、`SHARES_OUTSTANDING`、`PRIOR_SHARES_OUTSTANDING`、`GROSS_MARGIN`、`PRIOR_GROSS_MARGIN`、`ASSET_TURNOVER`、`PRIOR_ASSET_TURNOVER`。这些当前/前期字段必须按财报公开日对齐；比率的资产分母和会计期间由调用方固定。13 个输入都必须有限，NaN 或无穷值会让该期 F-score 返回 NaN。
+
+## 经典因子库完整接入目录（2026-12 快照）
+
+“全部接入”按本目录登记的、来源固定且可以定义验收样例的公开研究库解释；不能承诺穷尽未来新增或所有已发表论文。对每个目录项，`factor_catalog()` 统一发现入口，但调用对象保留为单证券特征、时间序列信号、横截面因子、因子收益数据或风险模型，不将不同计算语义混成一种 API。
+
+| 目录包 | 代表内容 | 当前 Finkit 接入形态 | 完成“可发布”还要做什么 |
+|---|---|---|---|
+| Qlib 特征集 | Alpha158、Alpha360 | Rust/Python/CLI `feature_set`；Alpha158 与 Alpha360 有固定列序和 Qlib 数值参考 | 发布包许可清单、跨平台同一夹具回归及上游 revision 记录 |
+| 公式化证券 Alpha | GTJA Alpha191 | 191 个编号实验目录；Rust/Python 面板 API | 每条公式的独立语义/数值裁决、输入字段契约和来源权利审查；任一争议项必须显式标记，声明不能替代授权 |
+| WorldQuant 101 | 论文中的专有 101 公式 | 当前从源码目录、金标、catalog 和发行物排除 | 不把免责声明或“侵权即删”当许可；只有取得明确的公式/代码再分发授权后才进入发布计划，调用方自有公式可通过通用面板表达式 API 计算 |
+| 经典横截面异常库 | OpenAP / OSAP；Hou–Xue–Zhang (HXZ) 452 anomaly catalog；JKP 153 个论文因子及当前 themes 特征集；中国 A 股 anomaly catalog / Global-q China | OpenAP、HXZ、JKP、China Global-q 有 Python 本地数据连接器和来源元数据；一般特征公式由内置目录按可用字段计算 | 为每个 source release 固定 ID/schema/licence；区分“读取作者发布的组合收益”与“由证券/财务原始数据独立重算公式/组合”。JKP 当前 themes 与 2023 论文版计数不能混用；中国 426/469/452 等论文或发布计数须绑定具体 vintage |
+| 美国/国际公开组合目录 | Ken French Data Library：FF3/5、动量、短/长期反转、地理市场因子、6/25/32/100 组合与断点 | `load_french_factor_data()` 本地文件连接器；FF3/5/6 factor model 已注册 | 按具体文件系列提供 schema fixtures、频率/单位/日历校验和 revision/as-of；自 2025-01 起美国研究收益采用 CRSP CIZ，旧结果需固定历史档案 |
+| 研究组合与跨资产目录 | AQR BAB、QMJ、HML Devil、Value and Momentum Everywhere、Time-Series Momentum、跨资产百年因子溢价、商品长期指数 | `load_aqr_factor_data()` 提供 10 个具名数据集 ID，区分 BAB 日/月、QMJ 日/月、HML Devil 日、VME 月、TSMOM 月、Momentum Indices 月、Century of Factor Premia 月和 Commodities for the Long Run 月；旧 `load_aqr_dataset()` 通用读取器继续可用 | 调用者显式固定 vintage、频率与源单位；当前不推断列结构、不下载或重建组合。AQR 发布的是论文研究/假设组合序列而非实盘基金收益；Momentum Indices 另带 AQR/S&P 权利状态。各文件仍需补 schema fixture 和版本验收 |
+| 已发表因子收益模型 | FF3/5/6、Carhart4、q4/q5、CH3/CH4、Pastor–Stambaugh、Stambaugh–Yuan、Fung–Hsieh7 | `factor_model()` 目录及 OLS 暴露拟合；French、HXZ、China Global-q、Pástor–Stambaugh 本地适配器 | 逐模型核验因子列、超额收益口径、缺失值、月份/交易日对齐；模型已注册不代表组合能从原始数据重建 |
+| 经典个股信号 | 动量/反转、52 周高点、价值、盈利能力、应计、资产增长、股票发行、F-score、低波动、市场 beta、流动性价差 | `classic_momentum`、`classic_value`、`classic_fundamental`、`classic_risk`、`classic_liquidity` 和 Amihud 面板目录 | 逐条锁定论文窗口/调整数据/财报公开日；需要点时基本面和退市数据的特征必须拒绝未来数据，模型组合构造单独验收 |
+| 宏观/固定收益/期权 | Welch–Goyal 市场收益预测变量、term/default spread、Cochrane–Piazzesi、Ludvigson–Ng、ACM；VRP、风险中性偏度/峰度 | Welch–Goyal、fixed-income、options 的本地 caller-data adapters | 明确 publication vintage、频率、单位和曲面/期限估计惯例；这些是预测变量或数据适配器，不是内置证券横截面因子 |
+| 商业风险模型 | MSCI Barra、Bloomberg、FactSet、商业供应商模型 | 仅保留通用用户数据 adapter / 暴露拟合 | 不复制或重新发行专有公式、系数、风险矩阵或数据；只有用户有权取得的数据可接入 |
+
+来源快照需跟随上游变化：OpenAP 官方页面记录 2026-10 数据迁移到 CRSP CIZ 与 Hugging Face；JKP 的作者数据页区分 153 个论文因子、可下载组合与 WRDS 个股特征，当前代码仓库又扩充 themes 目录；Ken French 页面列有多市场、多频率和历史组合归档；AQR 页面持续更新每日/每月的不同研究组合。因而新连接器必须 pin release/date、原始文件摘要和 schema，不能将单次通用文件读取冒称“整套库已完整复现”。
+
+具体链接：[OpenAP 官方更新](https://www.openassetpricing.com/)、[JKP 数据下载](https://jkpfactors.com/data)、[JKP 官方数据代码/版本说明](https://github.com/bkelly-lab/jkp-data)、[Ken French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html)、[AQR Data Sets](https://www.aqr.com/Insights/Datasets)、[Global-q](https://global-q.org/)、[中国 A 股异象研究](https://cfrc.pbcsf.tsinghua.edu.cn/__local/1/28/BE/ECB6EDE9DA787BEA738415A420D_9BF29B07_1BA025.pdf?e=.pdf)。
+
+因此，可对**此处冻结版本的公开目录**逐项完成接入和验收；数据或权利受限的项目可交付 schema、调用接口及用户本地文件适配，但不能打包上游数据或声称独立重建。新增目录按“来源/许可 → 数据契约 → 参考样例 → 计算/连接器 → 性能和数值门 → catalog/文档 → 发行审查”逐包关闭。
 
 > `Alpha101` 通常指《101 Formulaic Alphas》/WorldQuant 101 这一套，不应作为另一套 101 条内容重复注册。Qlib Alpha158 与 Alpha360 是特征集合；OpenAP 是可更新的研究数据集；Fama–French、AQR、q-factor 等主要是组合因子收益或暴露模型。它们都能有统一发现入口，但不能强行塞进同一种执行语义。
 
@@ -37,7 +62,7 @@
 | 已有底座，按数据集扩充 | OpenAP/OSAP 固定 revision（优先 2026.10；另保留 2021.03 论文快照）、Ken French 市场/规模/价值/盈利/投资/动量及 6/25/32 组合 | 固定版本的 source connector 与规范数据表 | OpenAP 2026.10 的数据许可为 CC BY 4.0；公开文件可读取；要重算信号和组合形成仍需有权使用的历史证券、会计和退市数据 |
 | 已接入版本化本地连接器 | 固定收益：Fama–French term/default spreads、Cochrane–Piazzesi、Ludvigson–Ng、Adrian–Crump–Moench | Python `load_fixed_income_factor_data(path, factor_family=..., vintage=..., frequency=...)` 与 `factor_catalog()` | 保留原始单位和用户给定修订号；这是已发布序列/预测变量读取，不独立估计期限溢价或重建债券组合 |
 | 已接入方法元数据连接器 | 期权隐含：Variance Risk Premium、风险中性偏度/峰度、期权收益 | Python `load_option_factor_data(path, factor_kind=..., revision=..., maturity_rule=...)` 与 `factor_catalog()` | 隐含矩需要明确波动率曲面口径；VRP 还要求实现方差方法。连接器记录这些选择，不下载期权数据、不构建曲面或估计因子 |
-| 已有底座，增加快捷目录 | AQR BAB、QMJ、HML Devil、Value and Momentum Everywhere、Time-Series Momentum | `load_aqr_dataset()` + 数据集 ID/schema manifest + 暴露拟合 | 每套市场、频率、单位、修订时间和使用条款单独核对，不将通用读取器冒称公式重建 |
+| 已接入命名目录，待 schema 金标 | AQR BAB/QMJ/HML Devil/VME/TSMOM、Momentum Indices、Century of Factor Premia、Commodities for the Long Run | Python `load_aqr_factor_data(path, dataset_id=..., vintage=..., frequency=..., source_units=...)` 与 `factor_catalog()`；通用 `load_aqr_dataset()` 兼容保留 | 每套市场、频率、列定义、修订时间和使用条款仍需对照调用者合法取得的源文件核验；Momentum Indices 文件须遵从 AQR/S&P 权利条件；不把读取器冒称组合公式重建 |
 | 已接入本地文件适配，后续补在线发现 | JKP Global Factor Data：论文目录 153 个特征、13 个主题、93 个国家/4 个地区，并记录当前上游扩充项 | `load_jkp_dataset(path, dataset_kind=..., revision=...)`；因子收益、排序组合、行业、stock-level 与 firm-characteristic 文件分开标记 | 数据页标注预计算数据 CC BY-NC 4.0，分析代码 MIT；stock-level 数据需 WRDS。适配器不下载/打包数据，在线目录和作品集重算仍待开发 |
 | 分阶段实现 | Hou–Xue–Zhang《Replicating Anomalies》论文的 452 项异常变量、q/q5；Stambaugh–Yuan Mispricing；DGTW characteristic benchmarks；Green–Hand–Zhang / OpenAP predictor catalog；Gu–Kelly–Xiu 样本外预测框架 | 版本化论文目录/数据源适配器 + `factor_model`，与单证券特征和模型预测分层；OpenAP、JKP 与 HXZ 重叠信号用来源映射去重 | HXZ 数据库不能简单视为 452 个可直接执行的公式。需固定论文/数据发布版本、逐项字段和组合形成口径；完整重算依赖点时 CRSP/Compustat 等数据。GKX 还需完整样本外训练与模型指标复现 |
 | 可纳入固定论文目录 | Sloan 应计；Novy-Marx 毛利率；Cooper–Gulen–Schill 资产增长；Piotroski F-score；52 周高点；行业动量；短期/长期反转；股票发行/稀释；特质波动率 | `factor_library()` 单证券特征或面板计算器，按输入字段和披露时间注明可用性 | 价格成交类大多可由 OHLCV 派生；会计类须用点时披露数据并处理重述、退市与复权。组合收益需单独实现排序、权重、再平衡和交易成本口径 |
@@ -113,6 +138,7 @@ OpenAP 论文报告 319 个特征定义；当前数据发布以 release 为单�
 6. 为 AQR 跨资产/商品/期货系列和固定收益经典目录建立独立 schema catalog；固定收益首批包括 FF term/default、Cochrane–Piazzesi、Ludvigson–Ng 与 ACM。先适配有版本的作者公开数据，再对用户有权使用的债券收益率、远期利率和宏观序列实现可复现计算；明确期限、样本、估计窗口、无风险利率和单位口径。
 7. 所有商业风险模型仅提供用户自带数据连接和通用暴露拟合，不发布供应商模型系数、专有公式或历史数据。
 8. 接入 VRP、风险中性偏度/峰度和期权收益因子作为独立数据目录；优先实现不携带第三方历史数据的计算器，并提供固定 option-chain schema、曲面构造规则、期限匹配和实现方差基准；没有期权链时清楚返回所需输入，不能以 VIX 单值冒充完整复现。
+9. 增加经典统计因子提取与条件因子模型：Connor–Korajczyk APT 主成分因子、Kelly–Pruitt–Su IPCA。它们是模型估计器，不是固定的逐股公式目录；单独提供拟合、因子/载荷与诊断 API。PCA 输入为版本化收益面板；IPCA 还需要点时特征面板。锁定中心化、缺失值掩码、因子数选择、因子符号/尺度规范、收敛阈值和样本外切分；以合成已知因子恢复、固定论文参考样例及 T×N×K 吞吐/内存基准验收。参考：[Connor–Korajczyk (1986)](https://doi.org/10.1016/0304-405X(86)90027-9)、[Kelly–Pruitt–Su (2019)](https://doi.org/10.1016/j.jfineco.2019.05.001)。
 
 ## 3. 统一调用约定
 
@@ -190,8 +216,7 @@ estimator follows
 - Fama–French 官方数据与定义：[Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/data_library.html)、[因子构造说明](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/f-f_factors.html)。
 - 固定收益扩展的代表来源：Fama–French（1993）[股票与债券共同风险因子说明](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html)；Cochrane–Piazzesi（2005）[Bond Risk Premia](https://doi.org/10.1257/0002828053828581)；Ludvigson–Ng（2009）[论文与样例说明](https://www.nber.org/papers/w15188)及[作者维护的更新数据目录](https://sydney-ludvigson.squarespace.com/data-and-appendixes)；ACM 期限溢价[纽约联储数据页](https://www.newyorkfed.org/research/data_indicators/term-premia-tabs)。这些项目的输出对象不同，需分别固定来源数据、估计步骤与频率。
 - 期权波动风险来源：Bollerslev–Tauchen–Zhou（2009）[Expected Stock Returns and Variance Risk Premia](https://doi.org/10.1093/rfs/hhp008)。VRP 典型做法比较期权隐含风险中性方差与实现方差；风险中性高阶矩依赖波动率曲面构造，因此目录需固定期权数据、曲面方法、到期日/行权价筛选和实现方差口径。
-- AQR 官方可下载数据目录：[AQR Data Sets](https://www.aqr.com/insights/datasets)、[数据集使用与引用说明](https://www.aqr.com/insights/datasets/about-the-aqr-data-library)。
-- AQR BAB 与 Value and Momentum Everywhere 官方数据集：[BAB Equity Factors](https://www.aqr.com/insights/datasets/betting-against-beta-equity-factors-daily)、[VME Monthly Factors](https://www.aqr.com/insights/datasets/value-and-momentum-everywhere-factors-monthly)。
+- AQR 官方数据目录：[AQR Data Sets](https://www.aqr.com/Insights/Datasets)、[数据集使用与引用说明](https://www.aqr.com/Insights/Datasets/About-the-AQR-Data-Library)。具名连接器链接：[BAB Daily](https://www.aqr.com/Insights/Datasets/Betting-Against-Beta-Equity-Factors-Daily)、[BAB Monthly](https://www.aqr.com/Insights/Datasets/Betting-Against-Beta-Equity-Factors-Monthly)、[QMJ Daily](https://www.aqr.com/Insights/Datasets/Quality-Minus-Junk-Factors-Daily)、[QMJ Monthly](https://www.aqr.com/Insights/Datasets/Quality-Minus-Junk-Factors-Monthly)、[HML Devil Daily](https://www.aqr.com/Insights/Datasets/The-Devil-in-HMLs-Details-Factors-Daily)、[VME Monthly](https://www.aqr.com/Insights/Datasets/Value-and-Momentum-Everywhere-Factors-Monthly)、[Time-Series Momentum Monthly](https://www.aqr.com/Insights/Datasets/Time-Series-Momentum-Factors-Monthly)、[Momentum Indices](https://www.aqr.com/Insights/Datasets/Momentum-Indices-Monthly)、[Century of Factor Premia](https://www.aqr.com/Insights/Datasets/Century-of-Factor-Premia-Monthly)、[Commodities for the Long Run](https://www.aqr.com/Insights/Datasets/Commodities-for-the-Long-Run-Index-Level-Data-Monthly)。
 - OpenAP 的公开 predictor、组合收益和复现数据入口：[Open Source Asset Pricing](https://www.openassetpricing.com/)。
 - Jensen–Kelly–Pedersen 的全球因子目录、数据下载与许可证：[Global Factor Data](https://jkpfactors.com/)、[数据下载页](https://jkpfactors.com/data)、[上游数据说明](https://github.com/bkelly-lab/jkp-data)。论文目录包含 153 个特征因子；完整构造文档扩展到 406 个特征，覆盖 13 个主题、93 个国家和 4 个地区。网站标示数据更新至 2025-12；数据许可与代码许可不同。
 - Hou–Xue–Zhang 官方研究和数据：[Global-q](https://global-q.org/)。
@@ -201,3 +226,19 @@ estimator follows
 - Jensen, Kelly, Pedersen (2023), *Is There a Replication Crisis in Finance?*：论文考察 153 个特征因子；JKP 数据页列出 13 个主题、93 个国家及 4 个地区的因子/组合收益，配套技术文档则描述 406 个特征及对应构造。网站新闻标注数据已更新至 2025-12。实际接入需区分论文 153 因子清单与完整 406 特征构造集，并以选定 revision/schema 为准。[JKP 数据下载](https://jkpfactors.com/data) · [JKP 数据说明](https://data.jkpfactors.com/documents/Documentation.pdf)。
 - Liu, Stambaugh, Yuan (2019), *Size and Value in China*：定义中国市场 CH-3 与加入换手率/流动性因子的 CH-4。[期刊论文](https://doi.org/10.1016/J.JFINECO.2019.03.008)。重建因子收益需独立核验 A 股样本筛选、退市收益及换手率计算口径。
 - Li, Liu, Liu, Wei (2024), *Replicating and Digesting Anomalies in the Chinese A-share Market*：Global-q 数据库公开 469 项 A 股异象组合，按六类整理并提供构造技术文档；应作为独立中国市场目录和参考数据源接入，不能把组合回报文件误当作独立实现的公式。[论文/数据库介绍](https://www.gsm.pku.edu.cn/finvc/info/1036/1104.htm) · [异象组合和技术文档入口](https://www.gsm.pku.edu.cn/finvc/info/1028/1145.htm)。
+
+## 2026-12-04 新增候选核验
+
+本次补充检索后，建议把“全部接入”限定为冻结版本、来源和输入契约的目录，不重复建设同一研究库的别名，也不把论文中庞大的信号搜索空间当成现成、可逐项复现的公式包。
+
+| 候选 | 目录定位 | 接入决定与验收边界 |
+|---|---|---|
+| Chen–Zimmermann Open Source Cross-Sectional Asset Pricing / OpenAP | 一个研究项目的论文/旧版快照、可更新数据发布及代码入口；不是两套独立因子库 | 现有 OpenAP 适配继续覆盖，按 release 保留来源 ID、字段 schema 和版本差异；不再重复登记“OSAP”公式。2021 论文统计、2021.03 旧快照与 2026.10 发布的目录数不可混作一个固定公式数 |
+| Daniel–Hirshleifer–Sun（DHS）behavioral factor model | 三因子模型：市场因子、长周期融资/管理因子 FIN、短周期盈余公告漂移因子 PEAD | 建议新增 `factor_model("dhs_bf3")` 的规范列目录/暴露拟合，并把 FIN、PEAD 组合构造放到单独研究模块；需要点时财报/融资数据、盈余公告与惊喜值、精确再平衡和合法 CRSP/Compustat 数据。没有这些输入时只能加载作者/用户已有因子收益，不能声称从 OHLCV 完整重建 |
+| Xiong、Tang、Cao、Zhang（2025）中国基本面信号库 | 论文报告逾 8,000 个候选基本面信号、142 项通过其筛选，并以 PCA 聚合构造一个扩展 FF3 的四因子模型 | 列为待 source package 核验的研究扩展，不直接宣称 8,000 项已可计算。先固定完整信号字典/表达式、原始字段、样本与筛选规则、可用数据和代码/数据授权；资料齐全后再按信号分层生成目录、golden 和 PCA 模型，不把论文摘要的结果当作本地实现验证 |
+| Green–Hand–Zhang、McLean–Pontiff、Harvey–Liu–Zhu 等跨论文异常清单 | 文献目录与 predictor provenance 集合，和 OpenAP、HXZ、JKP 有大量重叠 | 继续使用来源前缀 ID 和论文定义交叉映射；仅对缺少可验证定义/字段/样例的条目补建，不按文献名称重复复制一份公式库 |
+
+因此，项目可完整接入上述候选中具备来源、版本、输入、合法数据和参考样例的有限子集；缺少公式字典或可许可原始数据的项目保持显式 `source-required` / `data-required`，不能把“接口已注册”写成“论文完整复现”。OpenAP/OSAP 是一项已纳入的库；DHS 可作为新增的独立模型候选；2025 中国 8,000 信号库需先确认可复现材料再决定实现范围。
+
+- Daniel, Hirshleifer, Sun (2020), *Short- and Long-Horizon Behavioral Factors*：[Review of Financial Studies 论文](https://doi.org/10.1093/rfs/hhz069)。论文将市场因子与 FIN、PEAD 合并为 behavioral factor model；二者分别对应长期融资/管理错价与短期 earnings-announcement drift。
+- Xiong, Tang, Cao, Zhang (2025), *A New Four-factor Model for the Chinese Stock Market*：[期刊论文 PDF](https://down.aefweb.net/AefArticles/aef260212XiongTangCaoZhang.pdf)。论文摘要报告超过 8,000 个中国基本面候选信号及 142 个通过两项筛选的信号；此目录的可执行性、源数据条款和参考输出仍需独立核验。

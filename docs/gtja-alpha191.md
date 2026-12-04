@@ -94,16 +94,20 @@ speed advantage until those measurements exist.
 A Linux x86_64 Criterion run measured the full 191-entry sweep at 250 dates x
 16 symbols (764,000 factor cells): 101.35-111.73 ms per sweep, with estimated
 throughput of 6.84-7.54 million factor cells/second. This is a local baseline,
-not a cross-platform result or a TA-Lib comparison. No per-factor reference
-golden has yet established full numerical parity.
+not a cross-platform result or a TA-Lib comparison. Python tests compare the
+full matrix for every formula with an independent NumPy expression evaluator.
+That reference reads the same reviewed formula manifest, so it validates
+operator and execution parity between the Python reference and Rust engine;
+it does not establish that the manifest transcription matches the source paper.
 
 The official DolphinDB notes document several source ambiguities: their module
 uses percentile-style `RANK`/`TSRANK`, defines `SMA` with smoothing factor
 `n/m`, and treats `SUMAC` as `SUM`. The linked `191_data.zip` contains only the
-raw `datatest.csv` inputs, not expected Alpha outputs. Those notes help fix
-operator conventions but do not provide independent per-formula goldens; the
-remaining audit must compare each formula against an independently generated
-reference and record any transcription or convention differences.
+raw `datatest.csv` inputs, not expected Alpha outputs. The NumPy expression
+evaluator validates formula execution against the current manifest, but there
+is no independent source-paper output dataset. The remaining audit must decide
+which manifest differences are transcription repairs and document the chosen
+input and operator conventions.
 
 ## Rights notice
 

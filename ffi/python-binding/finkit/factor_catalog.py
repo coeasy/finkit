@@ -8,6 +8,7 @@ load. Catalog responses expose metadata, not formula bodies or dataset rows.
 from __future__ import annotations
 
 from . import finkit as _native
+from .factor_data import _AQR_DATASETS
 
 
 _LIBRARY_REFERENCES = {
@@ -123,8 +124,30 @@ _DATA_SOURCES = (
         "name": "aqr",
         "kind": "dataset_connector",
         "availability": "local_file",
-        "api": "load_aqr_dataset",
-        "inputs": ["caller-downloaded workbook"],
+        "api": "load_aqr_factor_data",
+        "generic_api": "load_aqr_dataset",
+        "inputs": [
+            "caller-downloaded workbook or table",
+            "dataset_id",
+            "vintage",
+            "frequency",
+            "source_units",
+        ],
+        "supported_datasets": [
+            {
+                "id": dataset_id,
+                "name": spec["name"],
+                "dataset_kind": spec["dataset_kind"],
+                "series_status": spec["series_status"],
+                "source": spec["source_url"],
+                **(
+                    {"rights_status": spec["rights_status"]}
+                    if "rights_status" in spec
+                    else {}
+                ),
+            }
+            for dataset_id, spec in sorted(_AQR_DATASETS.items())
+        ],
         "data_terms": "Dataset-specific AQR terms apply; data is not bundled.",
         "source": "https://www.aqr.com/Insights/Datasets",
     },

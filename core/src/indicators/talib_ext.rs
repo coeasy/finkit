@@ -873,7 +873,8 @@ pub fn cvi(high: &[f64], low: &[f64], p: usize, roc: usize) -> Result<Array1<f64
     const FUSED_THRESHOLD: usize = 500_000;
     if len < FUSED_THRESHOLD || (p == 10 && roc == 10) {
         #[cfg(all(feature = "std", target_arch = "x86_64"))]
-        if p == 10 && roc == 10 && len >= 16_384 && std::is_x86_feature_detected!("avx2") {
+        // The AVX2 prefix scan is beneficial from 512 rows for the common 10/10 case.
+        if p == 10 && roc == 10 && len >= 512 && std::is_x86_feature_detected!("avx2") {
             if std::is_x86_feature_detected!("fma") {
                 // SAFETY: runtime checks above establish AVX2 and FMA support;
                 // lengths and equal axes have already been validated.
@@ -975,12 +976,106 @@ unsafe fn eri_steady_fma(
     mut average: f64,
     alpha: f64,
     decay: f64,
-) {
+) -> Option<usize> {
     for i in start..close.len() {
+        if !close[i].is_finite() {
+            return Some(i);
+        }
         average = average.mul_add(decay, close[i] * alpha);
         bull[i] = high[i] - average;
         bear[i] = low[i] - average;
     }
+    None
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn eri_steady_avx2_fma(
+    high: &[f64],
+    low: &[f64],
+    close: &[f64],
+    bull: &mut [f64],
+    bear: &mut [f64],
+    start: usize,
+    mut average: f64,
+    alpha: f64,
+    decay: f64,
+) -> Option<usize> {
+    use core::arch::x86_64::*;
+
+    let close_ptr = close.as_ptr();
+    let high_ptr = high.as_ptr();
+    let low_ptr = low.as_ptr();
+    let bull_ptr = bull.as_mut_ptr();
+    let bear_ptr = bear.as_mut_ptr();
+    let sign = _mm256_set1_pd(-0.0);
+    let infinity = _mm256_set1_pd(f64::INFINITY);
+    let mut index = start;
+
+    while close.len() - index >= 4 {
+        // SAFETY: four elements remain in each equal-length slice.
+        let samples = unsafe { _mm256_loadu_pd(close_ptr.add(index)) };
+        let absolute = _mm256_andnot_pd(sign, samples);
+        let finite = _mm256_cmp_pd(absolute, infinity, _CMP_LT_OQ);
+        if _mm256_movemask_pd(finite) != 0b1111 {
+            for lane in 0..4 {
+                let row = index + lane;
+                // SAFETY: this row is within all validated input/output slices.
+                let sample = unsafe { *close_ptr.add(row) };
+                if !sample.is_finite() {
+                    return Some(row);
+                }
+                average = average.mul_add(decay, sample * alpha);
+                // SAFETY: this row is within all validated output slices.
+                unsafe {
+                    *bull_ptr.add(row) = *high_ptr.add(row) - average;
+                    *bear_ptr.add(row) = *low_ptr.add(row) - average;
+                }
+            }
+            index += 4;
+            continue;
+        }
+
+        let mut sample_values = [0.0; 4];
+        let mut averages = [0.0; 4];
+        // SAFETY: `sample_values` has four writable f64 slots.
+        unsafe { _mm256_storeu_pd(sample_values.as_mut_ptr(), samples) };
+        for lane in 0..4 {
+            average = average.mul_add(decay, sample_values[lane] * alpha);
+            averages[lane] = average;
+        }
+        // SAFETY: the loads and stores cover four initialized rows.
+        unsafe {
+            let average_values = _mm256_loadu_pd(averages.as_ptr());
+            let high_values = _mm256_loadu_pd(high_ptr.add(index));
+            let low_values = _mm256_loadu_pd(low_ptr.add(index));
+            _mm256_storeu_pd(
+                bull_ptr.add(index),
+                _mm256_sub_pd(high_values, average_values),
+            );
+            _mm256_storeu_pd(
+                bear_ptr.add(index),
+                _mm256_sub_pd(low_values, average_values),
+            );
+        }
+        index += 4;
+    }
+
+    while index < close.len() {
+        // SAFETY: `index` is within the validated equal-length slices.
+        let sample = unsafe { *close_ptr.add(index) };
+        if !sample.is_finite() {
+            return Some(index);
+        }
+        average = average.mul_add(decay, sample * alpha);
+        // SAFETY: `index` is within the validated output slices.
+        unsafe {
+            *bull_ptr.add(index) = *high_ptr.add(index) - average;
+            *bear_ptr.add(index) = *low_ptr.add(index) - average;
+        }
+        index += 1;
+    }
+    None
 }
 
 pub fn eri(high: &[f64], low: &[f64], close: &[f64], p: usize) -> Result<EriResult> {
@@ -1004,16 +1099,16 @@ pub fn eri(high: &[f64], low: &[f64], close: &[f64], p: usize) -> Result<EriResu
             bear[i] = low[i] - average;
         }
     } else {
-        if let Some(index) = crate::math::simd_ops::simd_first_non_finite(close) {
-            return Err(TaError::InvalidParameter {
-                name: "input".to_string(),
-                constraint: format!("non-finite value at index {index}"),
-            });
-        }
         bull[..p - 1].fill(f64::NAN);
         bear[..p - 1].fill(f64::NAN);
         let mut seed_sum = 0.0;
-        for &value in &close[..p] {
+        for (index, &value) in close[..p].iter().enumerate() {
+            if !value.is_finite() {
+                return Err(TaError::InvalidParameter {
+                    name: "input".to_string(),
+                    constraint: format!("non-finite value at index {index}"),
+                });
+            }
             seed_sum += value;
         }
         let k = crate::utils::smoothing_factor(p);
@@ -1021,8 +1116,36 @@ pub fn eri(high: &[f64], low: &[f64], close: &[f64], p: usize) -> Result<EriResu
         bull[p - 1] = high[p - 1] - average;
         bear[p - 1] = low[p - 1] - average;
         #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        if len >= 4_096
+            && std::is_x86_feature_detected!("avx2")
+            && std::is_x86_feature_detected!("fma")
+        {
+            if let Some(index) = unsafe {
+                eri_steady_avx2_fma(
+                    high,
+                    low,
+                    close,
+                    &mut bull,
+                    &mut bear,
+                    p,
+                    average,
+                    k,
+                    1.0 - k,
+                )
+            } {
+                return Err(TaError::InvalidParameter {
+                    name: "input".to_string(),
+                    constraint: format!("non-finite value at index {index}"),
+                });
+            }
+            return Ok(EriResult {
+                bullpower: Array1::from_vec(bull),
+                bearpower: Array1::from_vec(bear),
+            });
+        }
+        #[cfg(all(feature = "std", target_arch = "x86_64"))]
         if std::is_x86_feature_detected!("fma") {
-            unsafe {
+            if let Some(index) = unsafe {
                 eri_steady_fma(
                     high,
                     low,
@@ -1034,13 +1157,24 @@ pub fn eri(high: &[f64], low: &[f64], close: &[f64], p: usize) -> Result<EriResu
                     k,
                     1.0 - k,
                 )
-            };
+            } {
+                return Err(TaError::InvalidParameter {
+                    name: "input".to_string(),
+                    constraint: format!("non-finite value at index {index}"),
+                });
+            }
             return Ok(EriResult {
                 bullpower: Array1::from_vec(bull),
                 bearpower: Array1::from_vec(bear),
             });
         }
         for i in p..len {
+            if !close[i].is_finite() {
+                return Err(TaError::InvalidParameter {
+                    name: "input".to_string(),
+                    constraint: format!("non-finite value at index {i}"),
+                });
+            }
             average = (close[i] - average) * k + average;
             bull[i] = high[i] - average;
             bear[i] = low[i] - average;
@@ -1060,6 +1194,8 @@ pub fn fosc(close: &[f64], p: usize) -> Result<Array1<f64>> {
     let sx = (p * (p - 1) / 2) as f64;
     let sx2 = (p * (p - 1) * (2 * p - 1) / 6) as f64;
     let div = sx * sx - p as f64 * sx2;
+    let inv_div = 1.0 / div;
+    let inv_period = 1.0 / p as f64;
     let mut sy = 0.0;
     let mut sxy = 0.0;
     let mut invalid_count = 0usize;
@@ -1092,8 +1228,8 @@ pub fn fosc(close: &[f64], p: usize) -> Result<Array1<f64>> {
                 invalid_count += usize::from(!value.is_finite());
             }
         }
-        let m = (p as f64 * sxy - sx * sy) / div;
-        let b = (sy - m * sx) / p as f64;
+        let m = (p as f64 * sxy - sx * sy) * inv_div;
+        let b = (sy - m * sx) * inv_period;
         out[i] = if close[i] == 0.0 {
             0.0
         } else {
@@ -1383,6 +1519,7 @@ fn kc_finite_fused(
     upper[..first].fill(f64::NAN);
     lower[..first].fill(f64::NAN);
 
+    let seed_start = first + 1 - atr_p;
     let mut ema_sum = 0.0;
     for i in 0..p {
         let (h, l, c) = (high[i], low[i], close[i]);
@@ -1401,7 +1538,6 @@ fn kc_finite_fused(
         ema = (typical - ema).mul_add(alpha, ema);
     }
 
-    let seed_start = first + 1 - atr_p;
     let mut atr = 0.0;
     for i in seed_start..=first {
         let (h, l, c, previous_close) = (high[i], low[i], close[i], close[i - 1]);
@@ -1672,9 +1808,13 @@ unsafe fn marketfi_avx2_into(
             let l = _mm256_loadu_pd(low.as_ptr().add(index));
             let v = _mm256_loadu_pd(volume.as_ptr().add(index));
             let is_zero = _mm256_cmp_pd(v, zero, _CMP_EQ_OQ);
-            let safe_volume = _mm256_blendv_pd(v, one, is_zero);
-            let ratio = _mm256_div_pd(_mm256_sub_pd(h, l), safe_volume);
-            let values = _mm256_blendv_pd(ratio, zero, is_zero);
+            let values = if _mm256_movemask_pd(is_zero) == 0 {
+                _mm256_div_pd(_mm256_sub_pd(h, l), v)
+            } else {
+                let safe_volume = _mm256_blendv_pd(v, one, is_zero);
+                let ratio = _mm256_div_pd(_mm256_sub_pd(h, l), safe_volume);
+                _mm256_blendv_pd(ratio, zero, is_zero)
+            };
             _mm256_storeu_pd(output.as_mut_ptr().add(index), values);
         }
     }
@@ -1752,7 +1892,11 @@ fn massi_compute<const USE_FMA: bool>(
     let mut sum2 = 0.0;
     let k = 2.0 / (fast as f64 + 1.0);
 
-    for today in 0..len {
+    // Keep the short initialization phase separate from the steady-state
+    // recurrence. Once the first complete output window is reached, all EMA
+    // seeds and ring-buffer state are established, so the hot loop does not
+    // need to retest the warm-up boundaries on every row.
+    for today in 0..lookback_total {
         let range = high[today] - low[today];
         if !range.is_finite() {
             return Err(TaError::InvalidParameter {
@@ -1804,6 +1948,38 @@ fn massi_compute<const USE_FMA: bool>(
                 rolling_total -= ratio_ring[ring_index];
             }
         }
+    }
+
+    for today in lookback_total..len {
+        let range = high[today] - low[today];
+        if !range.is_finite() {
+            return Err(TaError::InvalidParameter {
+                name: "input".to_string(),
+                constraint: format!("non-finite value at index {today}"),
+            });
+        }
+
+        ema1 = massi_ema_update::<USE_FMA>(range, ema1, k);
+        let second_index = today - lookback_ema;
+        if !ema1.is_finite() {
+            return Err(TaError::InvalidParameter {
+                name: "input".to_string(),
+                constraint: format!("non-finite value at index {second_index}"),
+            });
+        }
+        ema2 = massi_ema_update::<USE_FMA>(ema1, ema2, k);
+
+        let ratio = if ema2 == 0.0 { 1.0 } else { ema1 / ema2 };
+        rolling_total += ratio;
+        ratio_ring[ring_index] = ratio;
+        ring_index += 1;
+        if ring_index == slow {
+            ring_index = 0;
+        }
+        out[today] = rolling_total;
+        // Match TA-Lib's TA_SUM order: publish the current full window, then
+        // evict its oldest element for the next output.
+        rolling_total -= ratio_ring[ring_index];
     }
     Ok(Array1::from_vec(out))
 }
@@ -2092,15 +2268,16 @@ pub fn rvi_profile(input: &[f64], p: usize, std_p: usize) -> Result<Array1<f64>>
             return rvi_profile_reference(input, p, std_p);
         };
         let delta = input[today] - input[today - 1];
-        let (up, down) = if delta > 0.0 {
-            (sigma, 0.0)
+        if delta > 0.0 {
+            up_rma = alpha * sigma + beta * up_rma;
+            down_rma *= beta;
         } else if delta < 0.0 {
-            (0.0, sigma)
+            up_rma *= beta;
+            down_rma = alpha * sigma + beta * down_rma;
         } else {
-            (0.0, 0.0)
-        };
-        up_rma = alpha * up + beta * up_rma;
-        down_rma = alpha * down + beta * down_rma;
+            up_rma *= beta;
+            down_rma *= beta;
+        }
         let denominator = up_rma + down_rma;
         out_spare[i - first_output].write(if denominator == 0.0 {
             50.0
@@ -2116,6 +2293,40 @@ pub fn rvi_profile(input: &[f64], p: usize, std_p: usize) -> Result<Array1<f64>>
 }
 
 fn rvi_profile_finite<const P: usize, const STD_P: usize>(
+    input: &[f64],
+    runtime_p: usize,
+    runtime_std_p: usize,
+) -> Result<Array1<f64>> {
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("fma") {
+        // SAFETY: runtime detection confirms FMA support. The specialized
+        // kernel preserves the same fallback behavior for non-finite input.
+        return unsafe { rvi_profile_finite_fma::<P, STD_P>(input, runtime_p, runtime_std_p) };
+    }
+    rvi_profile_finite_inner::<P, STD_P, false>(input, runtime_p, runtime_std_p)
+}
+
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+#[target_feature(enable = "fma")]
+unsafe fn rvi_profile_finite_fma<const P: usize, const STD_P: usize>(
+    input: &[f64],
+    runtime_p: usize,
+    runtime_std_p: usize,
+) -> Result<Array1<f64>> {
+    rvi_profile_finite_inner::<P, STD_P, true>(input, runtime_p, runtime_std_p)
+}
+
+#[inline(always)]
+fn rvi_ema_update<const USE_FMA: bool>(sigma: f64, previous: f64, alpha: f64, beta: f64) -> f64 {
+    if USE_FMA {
+        alpha.mul_add(sigma, beta * previous)
+    } else {
+        alpha * sigma + beta * previous
+    }
+}
+
+#[inline(always)]
+fn rvi_profile_finite_inner<const P: usize, const STD_P: usize, const USE_FMA: bool>(
     input: &[f64],
     runtime_p: usize,
     runtime_std_p: usize,
@@ -2195,15 +2406,16 @@ fn rvi_profile_finite<const P: usize, const STD_P: usize>(
             return rvi_profile_reference(input, p, std_p);
         };
         let delta = input[today] - input[today - 1];
-        let (up, down) = if delta > 0.0 {
-            (sigma, 0.0)
+        if delta > 0.0 {
+            up_rma = rvi_ema_update::<USE_FMA>(sigma, up_rma, alpha, beta);
+            down_rma *= beta;
         } else if delta < 0.0 {
-            (0.0, sigma)
+            up_rma *= beta;
+            down_rma = rvi_ema_update::<USE_FMA>(sigma, down_rma, alpha, beta);
         } else {
-            (0.0, 0.0)
-        };
-        up_rma = alpha * up + beta * up_rma;
-        down_rma = alpha * down + beta * down_rma;
+            up_rma *= beta;
+            down_rma *= beta;
+        }
         let denominator = up_rma + down_rma;
         out_spare[i - first_output].write(if denominator == 0.0 {
             50.0
@@ -2496,9 +2708,14 @@ pub fn smi(
     if crate::math::leading_warmup(high) == 0 && crate::math::leading_warmup(low) == 0 {
         #[cfg(all(feature = "std", target_arch = "x86_64"))]
         if std::is_x86_feature_detected!("fma") {
-            if let Some(result) =
-                unsafe { smi_finite_fused_fma(high, low, close, p, fast, slow, signal) }
-            {
+            let result = unsafe {
+                if len >= 4_096 && p <= 64 {
+                    smi_finite_fused_fma::<true>(high, low, close, p, fast, slow, signal)
+                } else {
+                    smi_finite_fused_fma::<false>(high, low, close, p, fast, slow, signal)
+                }
+            };
+            if let Some(result) = result {
                 return Ok(result);
             }
         }
@@ -2591,7 +2808,7 @@ pub fn smi(
 
 #[cfg(all(feature = "std", target_arch = "x86_64"))]
 #[target_feature(enable = "fma")]
-unsafe fn smi_finite_fused_fma(
+unsafe fn smi_finite_fused_fma<const MASKED_RING: bool>(
     high: &[f64],
     low: &[f64],
     close: &[f64],
@@ -2629,7 +2846,12 @@ unsafe fn smi_finite_fused_fma(
     let mut signal_value = 0.0;
     let mut valid = true;
 
-    let queue_capacity = p + 1;
+    let queue_capacity = if MASKED_RING {
+        (p + 1).next_power_of_two()
+    } else {
+        p + 1
+    };
+    let queue_mask = queue_capacity - 1;
     let mut high_queue = vec![0usize; queue_capacity];
     let mut low_queue = vec![0usize; queue_capacity];
     let mut high_head = 0usize;
@@ -2642,7 +2864,9 @@ unsafe fn smi_finite_fused_fma(
         if !high_value.is_nan() {
             while high_count > 0 {
                 let back = high_head + high_count - 1;
-                let back_slot = if back >= queue_capacity {
+                let back_slot = if MASKED_RING {
+                    back & queue_mask
+                } else if back >= queue_capacity {
                     back - queue_capacity
                 } else {
                     back
@@ -2654,7 +2878,9 @@ unsafe fn smi_finite_fused_fma(
                 }
             }
             let tail = high_head + high_count;
-            let tail_slot = if tail >= queue_capacity {
+            let tail_slot = if MASKED_RING {
+                tail & queue_mask
+            } else if tail >= queue_capacity {
                 tail - queue_capacity
             } else {
                 tail
@@ -2667,7 +2893,9 @@ unsafe fn smi_finite_fused_fma(
         if !low_value.is_nan() {
             while low_count > 0 {
                 let back = low_head + low_count - 1;
-                let back_slot = if back >= queue_capacity {
+                let back_slot = if MASKED_RING {
+                    back & queue_mask
+                } else if back >= queue_capacity {
                     back - queue_capacity
                 } else {
                     back
@@ -2679,7 +2907,9 @@ unsafe fn smi_finite_fused_fma(
                 }
             }
             let tail = low_head + low_count;
-            let tail_slot = if tail >= queue_capacity {
+            let tail_slot = if MASKED_RING {
+                tail & queue_mask
+            } else if tail >= queue_capacity {
                 tail - queue_capacity
             } else {
                 tail
@@ -2688,19 +2918,37 @@ unsafe fn smi_finite_fused_fma(
             low_count += 1;
         }
 
-        while high_count > 0 && high_queue[high_head] + p <= i {
-            high_head += 1;
-            if high_head == queue_capacity {
-                high_head = 0;
+        while high_count > 0 {
+            let head_slot = if MASKED_RING {
+                high_head & queue_mask
+            } else {
+                high_head
+            };
+            if high_queue[head_slot] + p <= i {
+                high_head += 1;
+                if !MASKED_RING && high_head == queue_capacity {
+                    high_head = 0;
+                }
+                high_count -= 1;
+            } else {
+                break;
             }
-            high_count -= 1;
         }
-        while low_count > 0 && low_queue[low_head] + p <= i {
-            low_head += 1;
-            if low_head == queue_capacity {
-                low_head = 0;
+        while low_count > 0 {
+            let head_slot = if MASKED_RING {
+                low_head & queue_mask
+            } else {
+                low_head
+            };
+            if low_queue[head_slot] + p <= i {
+                low_head += 1;
+                if !MASKED_RING && low_head == queue_capacity {
+                    low_head = 0;
+                }
+                low_count -= 1;
+            } else {
+                break;
             }
-            low_count -= 1;
         }
 
         if i + 1 < p {
@@ -2709,12 +2957,20 @@ unsafe fn smi_finite_fused_fma(
         let highest = if high_count == 0 {
             f64::NAN
         } else {
-            high[high_queue[high_head]]
+            high[high_queue[if MASKED_RING {
+                high_head & queue_mask
+            } else {
+                high_head
+            }]]
         };
         let lowest = if low_count == 0 {
             f64::NAN
         } else {
-            low[low_queue[low_head]]
+            low[low_queue[if MASKED_RING {
+                low_head & queue_mask
+            } else {
+                low_head
+            }]]
         };
         if !valid {
             continue;
@@ -3168,6 +3424,28 @@ mod nan_safety_tests {
     use super::*;
 
     #[test]
+    fn eri_streaming_validation_reports_first_non_finite_close_index() {
+        let len = 512;
+        let high = (0..len).map(|i| 100.0 + i as f64).collect::<Vec<_>>();
+        let low = high.iter().map(|value| value - 1.0).collect::<Vec<_>>();
+        let base_close = high.iter().map(|value| value - 0.5).collect::<Vec<_>>();
+
+        for index in [1, 5, 12, 13, 260, len - 1] {
+            let mut close = base_close.clone();
+            close[index] = if index % 2 == 0 {
+                f64::INFINITY
+            } else {
+                f64::NAN
+            };
+            let error = eri(&high, &low, &close, 13).unwrap_err().to_string();
+            assert!(
+                error.contains(&format!("non-finite value at index {index}")),
+                "unexpected ERI error for index {index}: {error}"
+            );
+        }
+    }
+
+    #[test]
     fn marketfi_vector_path_preserves_zero_volume_and_nan_rows() {
         let high = [10.0, f64::NAN, 12.0, 13.0, 18.0];
         let low = [8.0, f64::NAN, 10.0, 13.0, 16.0];
@@ -3594,24 +3872,27 @@ mod nan_safety_tests {
 
     #[test]
     fn rvi_rolling_variance_matches_materialized_reference() {
-        let input = (0..4096)
-            .map(|i| 100.0 + (i as f64 * 0.013).sin() * 4.0 + i as f64 * 0.0003)
-            .collect::<Vec<_>>();
-        for (period, std_period) in [(1, 2), (2, 2), (14, 10), (30, 20), (127, 63)] {
-            let actual = rvi_profile(&input, period, std_period).unwrap();
-            let expected = rvi_profile_reference(&input, period, std_period).unwrap();
-            for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate() {
-                if expected.is_nan() {
-                    assert!(
-                        actual.is_nan(),
-                        "period={period}, std={std_period}, i={index}"
-                    );
-                } else {
-                    let error = (actual - expected).abs();
-                    assert!(
-                        error <= 1e-8,
-                        "period={period}, std={std_period}, i={index}, error={error}"
-                    );
+        for len in [1_000, 4_096] {
+            let input = (0..len)
+                .map(|i| 100.0 + (i as f64 * 0.013).sin() * 4.0 + i as f64 * 0.0003)
+                .collect::<Vec<_>>();
+            for (period, std_period) in [(1, 2), (2, 2), (14, 10), (30, 20), (127, 63)] {
+                let actual = rvi_profile(&input, period, std_period).unwrap();
+                let expected = rvi_profile_reference(&input, period, std_period).unwrap();
+                for (index, (&actual, &expected)) in actual.iter().zip(expected.iter()).enumerate()
+                {
+                    if expected.is_nan() {
+                        assert!(
+                            actual.is_nan(),
+                            "len={len}, period={period}, std={std_period}, i={index}"
+                        );
+                    } else {
+                        let error = (actual - expected).abs();
+                        assert!(
+                            error <= 1e-8,
+                            "len={len}, period={period}, std={std_period}, i={index}, error={error}"
+                        );
+                    }
                 }
             }
         }

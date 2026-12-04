@@ -1,0 +1,79 @@
+{
+  "family": "public-overlap",
+  "rounds": 20,
+  "names": [
+    "CVI"
+  ],
+  "sizes": [
+    512,
+    513,
+    1024,
+    4096,
+    8192,
+    16383
+  ],
+  "errors": 0,
+  "parity_failures": 0,
+  "medians": [
+    {
+      "n": 512,
+      "baseline_median_us": 1.68032,
+      "candidate_median_us": 1.124165,
+      "candidate_latency_reduction": 0.3287335358219364,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0591064616108155,
+      "name": "CVI"
+    },
+    {
+      "n": 513,
+      "baseline_median_us": 1.6353175,
+      "candidate_median_us": 1.11409,
+      "candidate_latency_reduction": 0.31600853203884793,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.0535548926194704,
+      "name": "CVI"
+    },
+    {
+      "n": 1024,
+      "baseline_median_us": 2.9508149999999995,
+      "candidate_median_us": 1.7718275,
+      "candidate_latency_reduction": 0.39728179792809376,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.1768663527361611,
+      "name": "CVI"
+    },
+    {
+      "n": 4096,
+      "baseline_median_us": 9.966787499999999,
+      "candidate_median_us": 5.3473275,
+      "candidate_latency_reduction": 0.4628459015774209,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.3221512373257984,
+      "name": "CVI"
+    },
+    {
+      "n": 8192,
+      "baseline_median_us": 19.56238,
+      "candidate_median_us": 10.0055925,
+      "candidate_latency_reduction": 0.47618243412930017,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.3817554878435652,
+      "name": "CVI"
+    },
+    {
+      "n": 16383,
+      "baseline_median_us": 38.789245,
+      "candidate_median_us": 19.3111175,
+      "candidate_latency_reduction": 0.4984515093871176,
+      "candidate_faster_rounds": 20,
+      "rounds": 20,
+      "candidate_talib_speedup_median": 1.4203674170674094,
+      "name": "CVI"
+    }
+  ]
+}

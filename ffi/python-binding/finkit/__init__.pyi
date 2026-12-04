@@ -44,6 +44,14 @@ def load_aqr_dataset(path: Union[str, Any], *, sheet_name: Any = ..., as_of: Opt
     """Read a caller-downloaded AQR workbook."""
     ...
 
+def load_aqr_factor_data(
+    path: Union[str, Any], *, dataset_id: str, vintage: str, frequency: str,
+    source_units: str, as_of: Optional[str] = ..., data_license: Optional[str] = ...,
+    sheet_name: Any = ..., **options: Any
+) -> Any:
+    """Read a named, version-pinned AQR factor dataset from a local file."""
+    ...
+
 def load_french_factor_data(path: Union[str, Any], *, as_of: Optional[str] = ..., **options: Any) -> Any:
     """Read a caller-downloaded Ken French factor CSV or ZIP file."""
     ...

@@ -6,6 +6,42 @@
 > 范围：Qlib Alpha158、Qlib Alpha360、GTJA Alpha191；WorldQuant 101 只记录来源和授权状态，不公开公式内容。
 > 下文原计划记录目标范围；第 0 节持续记录实际实施、验证和授权状态。本工作区最新状态优先于后面的历史记录。
 
+> **严格门禁时间边界：**上方 147/603 项公开 API 慢、24/160 项公式/核心慢，是 CDLTRISTAR 与 CDLHARAMICROSS 两项本轮优化之前的最后完整 Linux 门禁。两项优化分别有定向配对数据，但组合后的 603 项与 160 项严格门禁仍待重跑；这两项局部结果不代表发布门通过。
+
+> **最新验收状态（2026-12-03）：**又接纳了 CDLIDENTICAL3CROWS 和 CDLTAKURI 两项固定窗口优化；最新候选 wheel `38FD0486...C6B8E` 含四项已接纳蜡烛优化。CDLRISEFALL3METHODS 与 CDL3OUTSIDE 的候选因无稳定收益已撤回。组合后的最终公开 API 20 轮严格门禁尚未重跑，不发布 v0.7.0。
+
+> **2026-12-03 最新候选更新：**CDLHARAMI 融合有限值检查后，40 轮配对在 1K/10K/100K/1M 均 40/40 轮快于基线，延迟降低 21.54%/25.54%/23.77%/25.61%，0 API/parity 错误；四档候选中位数快于 TA-Lib。最新 wheel SHA-256 `3FC141B8C6CF308D189E273451BF3616EFDE5414F9AE6CB6D1BF41E90818758A`。该候选的完整严格门禁尚未跑，仍不发布。详见[CDLHARAMI 配对报告](reports/talib-cdl-harami-fused-finite-check-paired-40-2026-12-03.md)。
+
+> **2026-12-03 组合候选门禁复核：**已对含 CDLTRISTAR 与 CDLHARAMICROSS 优化的 wheel 完成公式/核心 20 轮：160 项、3,200 观测，0 API/parity 失败，几何平均 1.315021×，仍有 25 个慢案例。公开 API 全量 603 项只完成 2/20 轮诊断，0 错误/差异；其余轮次留待剩余优化稳定后执行最终门禁。本轮不构成公开 API 严格门通过。见[组合候选门禁状态](reports/talib-post-cdl-tristar-haramicross-multiround-20-2026-12-03/README.md)。
+
+> **2026-12-03 当前 Linux 严格门禁：**最新完整候选 wheel 覆盖 201 API × 3 个规模 × 20 轮，147/603 个中位案例慢，涉及 77 个 API（按规模 52/33/62）；0 API/parity 失败，几何平均 1.4571×。另完成独立公式/核心 20 轮 × 160 项（3,200 观测），0 错误/差异、几何平均 1.3013×，但仍有 24 个慢案例。两个严格门均未通过；跨平台发布检查也未完成，v0.7.0 不发布。门禁、FOSC 单项复测及逐轮核心数据见[FOSC 性能报告](reports/talib-fosc-divide-hoist-2026-12-03.md)。此前 ERI 单遍与 MASSI 循环拆分的单项收益仍记录在[ERI 报告](reports/talib-eri-single-scan-2026-12-03.md)和[MASSI 报告](reports/talib-massi-split-loop-2026-12-03.md)，但它们的 145 项全量门禁是较早快照。
+
+> **2026-12-03 ATR 标量 FMA 试验（拒绝）：**将 AVX2 稳态真波幅计算改为标量 FMA 后，40 组双向顺序配对中，公式与指标 API 的 8 个案例全部慢于 AVX2 基线，中位退化 12.6%–22.4%，0 API/parity 失败；源码已恢复 AVX2 分发。逐轮数据见[ATR 拒绝报告](reports/talib-atr-scalar-fma-rejected-2026-12-03.md)。
+
+> **2026-12-03 ATR AVX2 异常分支合并试验（拒绝）：**将异常判断从每 lane 改为每四个 lane 一次，40 组双向配对的 8 个路径/规模有 4 项中位退化、其余改善不超过 1.41%；百万行指标回退 1.88%，1K 仍慢于 TA-Lib。API/parity 错误为 0，候选已恢复原路径，只保留正零回归测试。详见[ATR 异常分支拒绝报告](reports/talib-atr-exception-branch-rejected-2026-12-03.md)。
+
+> **2026-12-03 SAR 默认 AF 饱和分支试验（拒绝）：**40 组双向配对中，1K/10K 只快 1.43%/0.46%，100K/1M 慢 1.38%/1.21%；四档公开 API 仍慢于 TA-Lib，0 错误/差异。候选已撤回；配对结果见[SAR 拒绝报告](reports/talib-sar-afcap-rejected-2026-12-03.md)。
+
+> **2026-12-03 CDLTRISTAR 稳态窗口优化（接纳）：**预置 10 根范围窗口，以两个标量替代每行的通用滚动平均计数分支和三槽模运算历史。40 组双向配对的 1K/10K/100K/1M 中位延迟比基线分别低 29.27%/31.02%/31.62%/30.66%，四档中位数均快于 TA-Lib；160 个观察无 API/parity 失败。Release 定向测试通过。见[CDLTRISTAR 配对报告](reports/talib-cdl-tristar-steady-window-paired-40-2026-12-03.md)。
+
+> **2026-12-03 CDLHARAMICROSS 固定窗口优化（接纳，严格门仍未过）：**预热 10 项真波幅并以固定环形缓存替换通用滚动平均热循环。40 组双向配对在 1K/10K/100K/1M 比同源基线快 15.27%/15.59%/15.72%/13.92%，各档 39/40 轮更快，0 API/parity 错误；候选相对 TA-Lib 为 0.952×/0.971×/0.992×/0.926×，仍未超过 TA-Lib。见[配对优化报告](reports/talib-cdl-haramicross-rolling-window-paired-40-2026-12-03.md)和逐轮数据。
+
+> **2026-12-03 CDLIDENTICAL3CROWS 固定窗口优化（接纳）：**用 10 项真波幅预热与固定环形缓存替换通用滚动平均热路径，保持原更新顺序与信号规则。40 组双向配对在 1K/10K/100K/1M 比基线快 34.93%/39.43%/39.11%/36.58%；各档 37–40/40 轮更快于基线，并且四档候选中位数都快于 TA-Lib；160 次观察为 0 API/parity 错误。完整 603 案例严格门仍需在最终 wheel 重跑。详见[配对优化报告](reports/talib-cdl-identical3crows-rolling-window-paired-40-2026-12-03.md)。
+
+> **2026-12-03 CDLTAKURI 稳态窗口优化（接纳）：**用前 10 根真波幅预热和固定环形窗口替代通用滚动平均稳态路径，保留短序列部分窗口行为。40 组双向配对在 1K/10K/100K/1M 比基线快 5.20%/3.27%/3.49%/2.58%，各档 30–37/40 轮更快，四档中位数均快于 TA-Lib；0 API/parity 错误。详见[配对优化报告](reports/talib-cdl-takuri-steady-window-paired-40-2026-12-03.md)。
+
+> **2026-12-03 CDLHARAMI 融合有限值检查（接纳）：**删除独立全数组 candle-body 扫描，将有限值检测并入快路径，并复用首 11 根预热值；发现非有限数时回到原参考计算。40 轮双向配对 1K/10K/100K/1M 比基线快 21.54%/25.54%/23.77%/25.61%，160 次观察无错误或 parity 差异。详见[配对优化报告](reports/talib-cdl-harami-fused-finite-check-paired-40-2026-12-03.md)。
+
+> **2026-12-03 CDLRISEFALL3METHODS 标量历史试验（拒绝）：**把五槽历史平均索引改成标量延迟槽后，40 轮配对在 1K/10K/100K/1M 仅快 0.86%/-0.04%/0.73%/1.05%，胜率 20–26/40；四档仍慢于 TA-Lib，数值 parity 通过但无可靠性能收益，改动已撤回。详见[试验报告](reports/talib-cdl-risefall3methods-history-scalar-rejected-2026-12-03.md)。
+
+> **2026-12-03 CDL3OUTSIDE 输出写入试验（拒绝）：**省去热循环中逐行写零后，40 轮配对的 1K 快 5.18%，10K/100K 分别慢 1.99%/1.82%，1M 慢 14.21%且仅 1/40 轮胜出；0 API/parity 失败但长序列退化明显，源代码已恢复。详见[试验报告](reports/talib-cdl3outside-output-write-elision-rejected-2026-12-03.md)。
+
+> **2026-12-03 CDLHARAMICROSS 固定窗口优化（待复测）：**用预热 10 项真波幅和固定环形缓存替代通用滚动平均计数路径，保持先移出最旧值、再加入当前值的求和顺序。候选已实现，需通过 Release 数值测试、wheel TA-Lib parity 与双向配对基准后才能接纳；结果未出前不改变发布门状态。
+
+> **2026-12-03 MACDFIX 长序列 AVX2 分组试验（拒绝）：**30 轮交替顺序对比，短输入保持原路径，1M 输入候选相对基线慢 3.8%，对 TA-Lib 的 speed ratio 基本无变化；数值 parity 通过，但没有稳定性能收益，代码已撤回。原始数据与逐档比较见[试验报告](reports/talib-macdfix-avx2-block-trial-rejected-2026-12-03.md)。
+
+> **2026-12-03 TSI 稳态循环拆分试验（拒绝）：**预热和稳态分开后，30 轮配对候选在 1K/100K/1M 分别比基线慢 10.1%/11.4%/11.4%；7 项 TSI Rust 测试和 wheel 数值 parity 均通过，但性能稳定退化，代码已撤回。见[试验报告](reports/talib-tsi-steady-split-rejected-2026-12-03.md)。
+
 > **2026-12-03 当前执行决定：**WorldQuant 101 再分发授权尚未确认；按维护者最新决定，候选源码、金标、内置目录和发行包均不公开该公式集。已移除当前候选中的公式源、参考公式数据和调用入口；通用用户公式 API 继续可用。声明不构成授权。GTJA Alpha191 保持实验目录并单独披露来源与权利状态。
 
 > **2026-12-03 当前状态：**候选包含 Qlib Alpha158/Alpha360、GTJA Alpha191、classic momentum/fundamental/value/liquidity/risk、OpenAP、JKP、HXZ、Global-q、中国 CH3/CH4、DGTW、Goyal–Welch、AQR、French、固定收益与期权等目录或数据适配器；WorldQuant 101 公式集已从待发布候选中移除。CLI 提供 `factor-catalog` 和 `factor-panel --library <name> --all`。PR #46 已整理为单一净化提交 `4e797025`；截至本次更新，GitHub 尚未为该新 head 报告 CI 检查，Linux 严格性能门仍未通过验证，v0.7.0 尚未发布。性能门、剩余 CI 和发布审查通过前不得打 tag 或发布。先前 head 的测量只作历史诊断，不代表当前候选结论。
@@ -282,10 +318,11 @@ panel_values = custom.evaluate_panel_all(timestamps, symbols, fields)
 | P2 Alpha360 特征集 | 新增 360 条 Qlib 特征定义及批量执行；优先复用 Formula/FeatureEngine 的预编译与共享执行计划，避免 360 次重复解析。 | 2–4 天 | 列数、列名和列序为 360 项；若干边界行情上与 Qlib `Alpha360DL.get_feature_config()` 输出一致；预热、零成交量、零/缺失 close 行为锁定。 | 已在 v0.3.2 发布并有 Qlib 对照验证。 |
 | P3 面板因子执行内核 | 将输入作为 `time × symbols` 对齐矩阵；实现/接通二维时间算子与按日期横截面算子，支持同一 AST 内跨轴组合；补 dollar volume、cap 与多分组绑定。 | 5–10 天 | 时间算子沿时间轴执行、rank/scale/neutralize 沿资产轴执行；合成小面板可手算核对；缺失证券和分组不改变其他证券的轴位置；没有单序列 API 的静默语义变更。 | GTJA191 面板入口已接入；通用 RANK、TSRANK、INDNEUTRALIZE 的轴/并列/NaN 行为已覆盖。WorldQuant 101 公式集不纳入当前候选；特定数据源字段映射仍需按用户数据验收。 |
 | P4 WorldQuant 101 | 再分发权利未确认前不实现、不公开公式内容；获得明确授权后再重新评估。 | 待授权 | 取得授权文本并确认代码/公式/金标/二进制分发范围，再做实现方案、语义核对及独立验收。 | 暂缓；当前源码、金标、运行时目录和发行包均不包含该公式集。 |
-| P4G GTJA Alpha191 | 按原研报编号接入 191 项目录、依赖/算子清单及面板接口；补齐回归、递归 SELF、过滤求和等公式算子。 | 4–8 天 | 191 项完整目录逐项可运行；benchmark/amount/vwap 输入可查询；歧义、预热、NaN、并列排名与基准字段差异均记录；与独立实现按输入口径逐项对照。 | 191 项目录/API/字段派生已接入，全目录运行与独立 NumPy 金标通过；仍需针对用户数据版本/复权和 benchmark、amount、vwap 口径做契约验收。随包声明不等同授权。 |
+| P4G GTJA Alpha191 | 按原研报编号接入 191 项目录、依赖/算子清单及面板接口；补齐回归、递归 SELF、过滤求和等公式算子。 | 4–8 天 | 191 项完整目录逐项可运行；benchmark/amount/vwap 输入可查询；歧义、预热、NaN、并列排名与基准字段差异均记录；与独立实现按输入口径逐项对照。 | 191 项目录/API/字段派生和全目录运行已接入；Python 独立 NumPy 表达式参考器与 Rust 面板执行的 191 项全矩阵对照通过，另有 Alpha2 手算值。该对照只验证当前 manifest 的计算，不证明转录符合原研报；36 项文本差异、数据契约和来源权利审查仍待完成。随包声明不等同授权。 |
 | P5 用户调用面 | 扩展 Rust/Python API；补 CLI 目录、单因子、批量和 CSV 面板入口；按既有 FFI 模式维护 JSON 合同及示例。 | 3–6 天 | 用户不需自建 AST；名字、单序列/面板要求与输入形状可查询；Rust/Python/CLI 行为一致。 | Rust/Python 已枚举当前内置库并提供面板执行；经典模型目录和多个本地/可选数据适配器已接入。WorldQuant 101 不注册为可调用库。CLI 对全部库的枚举、逐家族 Rust/Python 数值合同和干净安装示例仍需收口。 |
 | P6 金标、完整性和性能门 | Alpha158 延用 Qlib numeric golden；Alpha360 增加 Qlib 特征金标；GTJA 使用独立数值样例与语义审计；其他目录另立门禁。 | 3–6 天 | 所有差异逐项记录；分开报告覆盖率和完整数据可计算率；基准不引入未来数据；回归现有入口。 | Alpha360 固定 Qlib 提交的运行时核验通过。GTJA 使用独立参考和字段口径审计；WorldQuant 101 金标已随公式目录从当前候选移除。Linux 严格 TA-Lib 门禁仍是发布条件。其他经典库按数据源契约和固定面板吞吐门禁验收。 |
 | P7 发布和文档 | 更新 Rust/Python/CLI/API 文档、示例、生成 API 文档和变更日志；检查各目标发行包与来源声明。 | 2–4 天 | 计划纳入的目录在发行包可发现；干净安装示例可运行；逐式正确性和 TA-Lib 严格性能门通过。 | v0.7.0 内容、变更日志、中英文安装说明和权利声明已更新；上一完整 head 的 Rust workspace、CLI、Python wheel、多语言与文档工作流通过。Linux 严格性能门失败；最新 RVI 源码候选需重新跑提交级工作流，未打 tag 或发布。OpenAP/JKP/French/AQR 等本地文件 schema 仍需按上游版本逐项验收。 |
+| P8 经典统计/条件因子估计器 | 增加 Connor–Korajczyk 风格 APT 主成分因子提取与 Kelly–Pruitt–Su IPCA；与已观测因子回报上的 OLS 暴露拟合分开。 | 4–7 天 | 收益/特征面板输入、因子数与缺失掩码语义明确；合成已知因子可恢复；固定参考数据及收敛、符号/尺度规范、样本外切分和 T×N×K 性能/内存基准可复现。需线性代数后端评估。 | 未实现；列为 P3 经典目录扩展，不能以通用 OLS 暴露拟合代替。 |
 
 粗略总量：**24–47 个工程日**，其中面板执行、来源核验、公式歧义审计和许可审查是不确定性最大的项目。P2 Alpha360 可和 P0/P1 并行；P3 是 WQ/GTJA 全面面板执行的前置条件；P5 和 P6 应等 API 与核心数值语义稳定后收口。
 
@@ -315,16 +352,27 @@ Alpha158 / Alpha360 已交付项与 GTJA191 面板目录分别验收；WorldQuan
 - [x] v0.4.0：通用面板接口已发布；GitHub Release、crates.io、PyPI、28 个工件及发布工作流已核验。本版不加入新的 WorldQuant 公式文本。
 - [x] v0.5.0：Rust/Python 用户表达式库及 CLI JSON manifest 已发布；同提交发布门禁、crates.io、PyPI 四平台 wheel、GitHub Release 28 个工件和三个 checksum 清单均已核验。本版不包含完整 WorldQuant 公式文本。
 
-以下公式目录按维护者指示随新版提供；再分发许可状态未确认，发行物附来源与异议后暂停/移除说明，声明不代表授权：
+当前可发布实现与剩余验收分开记录；WorldQuant 101 公式集不在源码或发行物中：
 
-- [x] WQ：101 项均通过独立 NumPy 数值金标，单序列/面板执行入口已接入。
-- [x] GTJA Alpha191：191 项均通过独立 NumPy 数值金标，面板执行入口已接入。
-- [x] 横截面轴：WQ `rank` 日期内跨证券运算、`ts_*` 证券内跨日期运算，ties/NaN/分组边界已有回归。
-- [ ] 输入契约：OHLCV、VWAP、returns、dollar volume / `adv{d}`、cap 和每类 `IndClass` 的映射与缺失报告明确。
+- [x] GTJA Alpha191：191 个编号均在实验目录和面板 API 中可发现、可执行。
+- [x] GTJA Alpha191：191 条公式与独立 NumPy 表达式参考器逐项对照通过；见 Python 测试 `test_every_formula_matches_the_independent_numpy_reference`。
+- [ ] GTJA Alpha191：研报转录差异/公式歧义裁决、供应商数据口径与再分发权利审查尚未完成。NumPy 对照使用同一公式 manifest，不作为源文转录正确性的证据。
+- [x] 通用横截面算子：`RANK` 日期内跨证券运算、`TSRANK` 证券内跨日期运算，ties/NaN/分组边界已有回归。
+- [x] 当前纳入目录的输入契约：Alpha158/360 与 GTJA191 的面板轴、OHLCV/VWAP、`RET` 与 amount 派生、benchmark 和宏观因子字段及逐公式依赖均可查询或见各库文档。WorldQuant 专属 `adv{d}`、cap、`IndClass` 未纳入当前发行范围。
 - [x] API：Rust、Python、CLI 具有一行获取库/特征集并计算的示例；名字、依赖和 shape 可查询；Python 单序列 `evaluate_all` 严格全量并报告逐因子缺项，部分计算显式命名为 `evaluate_available`；面板批量入口缺字段时返回错误，不静默丢因子。Linux wheel 独立安装/测试、Python stub 检查、Rust workspace 编译、Factor research correctness/SSOT 均通过。
-- [ ] 跨语言：JSON 合同版本化、轴顺序确定、null 语义固定；绑定不复制公式、不分叉数值实现。
+- [x] 跨语言：Rust/Python/CLI 共享核心目录与公式实现；`factor.panel.v1` 固定 `schema_version`、`time × symbols` 行序、row-major 展平和 JSON null ↔ NaN 语义，并有合同回归。
 - [x] 权利状态披露：WorldQuant 101 再分发许可未确认，故当前候选不包含公式集；GTJA 权利状态见 [GTJA191 声明](NOTICE-GTJA-ALPHA191.md)。
-- [ ] 研究边界：功能只计算特征/因子值；不声称已实现论文收益、实盘能力或回测。
+- [x] 研究边界：目录实现只计算特征/因子值；文档不声称复现论文收益、实盘能力或回测，也不承诺未来收益。
+
+## 11. 当前分支完成度快照（2026-12-03）
+
+当前分支为 `codex/factor-libraries-v0.7.0-sanitized`，工作基线提交为 `0ab0abdc`。Alpha158/360、191 项 GTJA 实验目录、经典单证券特征、因子模型目录和多类本地数据适配器已在代码中；各库的精确调用形态、数据/版本边界和“可计算”与“可读取”状态见[经典库接入目录](CLASSIC_FACTOR_LIBRARIES_2026-11.md)。该目录把“全部”限定为有固定来源、版本和验收合同的公开 catalog，不宣称穷尽所有论文。WorldQuant 101 公式、金标和 catalog 不进入当前源码或发行物；没有授权时的声明不视为许可证。
+
+性能方面，最新已验收 Linux wheel 20 轮完整 603 项 TA-Lib 门禁有 129 个中位案例慢（1K/100K/1M 为 51/28/50），涉及 70 个 API；0 API 错误、0 parity 失败，Finkit/TA-Lib 延迟比几何平均 1.4772×。独立 160 项公式/核心 20 轮门禁有 23 个中位案例慢（7 个公式、16 个指标，涉及 10 个 API），0 错误/差异，延迟比几何平均 1.3054×。FOSC 倒数外提经反序配对及门禁后隔离复测，在三档专项均快于 TA-Lib；短目标全量门中的 FOSC@1M 为 0.876×，与隔离复测不一致，保留为测量方差事项。见[FOSC 性能与门禁复核](reports/talib-fosc-divide-hoist-2026-12-03.md)与[最新 20 轮门禁](reports/talib-full-restored-current-20round-2026-12-03.md)。GTJA191 的 191 条 manifest 逐式 NumPy 数值执行对照已通过；来源转录裁决、数据合同和权利审核仍未完成。两个严格速度门仍未通过；提交级跨平台发布验证也未完成。
+
+2026-12-03 另将公式层单列 Heikin-Ashi 调用改为按需计算：`HA`/`HA_CLOSE` 复用 AVGPRICE，`HA_OPEN/HIGH/LOW` 各仅分配所请求的一列；旧式 `HEIKIN_ASHI` 收盘公式也复用 AVGPRICE。数值验证覆盖 NaN 间断恢复和 TA-Lib 0.8.1 公式金标，Python 四输出公开 API 安装 wheel parity 通过。该项尚无独立公式层耗时测量，也不改变全量门禁比较的 `ha()` 四输出原始 API。详见[单列公式报告](reports/ha-formula-single-column-kernels-2026-12-03.md)。
+
+**发布状态：v0.7.0 尚未打 tag、未创建 GitHub Release、未发布到 crates.io 或 PyPI。**先完成 GTJA 逐式验收与来源审核、所有计划内 adapter 的源文件 schema fixtures、完整 Rust/Python/CLI 回归、Linux TA-Lib 逐项性能门及跨平台 release-readiness；任一门槛失败都继续迭代，不以几何平均或免责声明代替通过。
 
 ## 9. 来源
 
@@ -344,6 +392,11 @@ Alpha158 / Alpha360 已交付项与 GTJA191 面板目录分别验收；WorldQuan
 - 本地现状：本计划“最新代码盘点”中的路径与测试均指向基线提交 `0eb584d1`。
 
 ## 10. 性能优化工作日志
+
+- **MASSI 稳态循环拆分（2026-12-03，工作区候选）**：将播种/预热段与稳态段分开，避免每行重复判断 warm-up 边界。Linux x86_64 20 轮交错配对、每轮目标 100ms，100K 两个 block 相对原 wheel 分别快 4.9%/5.9%；1M 快 9.0%/1.2%，波动较大；1K 无稳定变化。四次运行均 0 API/parity 错误。仍低于 TA-Lib 的严格逐项门槛；当前源码全量门禁待重跑。见[性能报告及原始数据](reports/talib-massi-split-loop-2026-12-03.md)。
+- **MASSI 后全量 Linux 门禁（2026-12-03）**：当前候选 603 案例有 138 项慢（1K/100K/1M 为 51/34/53），覆盖 77 个 API；0 API 错误、0 parity 失败，几何平均 1.47765×。MASSI 100K 接近门槛、1M 中位数仅略高于 TA-Lib 且轮次胜出只有 10/20；整库门禁仍失败。见[逐项门禁报告](reports/talib-full-after-massi-split-2026-12-03.md)和[原始 JSON](reports/talib-full-after-massi-split-2026-12-03.json)。
+- **ERI 单遍有限值校验（2026-12-03，当前工作区候选）**：移除对 `close` 的整数组预扫描，将首个非有限值检查并入 EMA 种子和递推。NaN/无穷值索引回归通过；Linux 30 轮长采样、反向顺序两组对照均保持 parity，1K/100K/1M 相对改前 Finkit 中位耗时分别下降 1.7%–4.8%、5.6%–9.0%、7.9%–12.6%。ERI@1M 仍未超过 TA-Lib；当前全量门禁有 145/603 项慢。见[ERI 性能报告及原始数据](reports/talib-eri-single-scan-2026-12-03.md)。
+- **ERI 优化后全量 Linux 门禁（2026-12-03）**：最新 wheel 的 603 项中有 145 项慢于 TA-Lib（1K/100K/1M 为 54/33/58），覆盖 75 个 API；0 API/parity 失败，几何平均 1.46034×。ERI@1M 仍是慢项，整库严格门未通过。前后相邻完整门测得 138 与 145 个慢项，逐项变化应结合重点 API 长采样判断。见[逐项门禁报告](reports/talib-full-after-eri-single-scan-2026-12-03.md)和[原始 JSON](reports/talib-full-after-eri-single-scan-2026-12-03.json)。
 
 - **MINMAX 30 期并行优化（2026-12-01）**：在百万行输入使用两个现有 AVX2 极值核并行执行，20 轮配对延迟降低 37.8%（20/20 轮更快），但仍约为 TA-Lib 的 0.80×。TRANGE 输出缓冲与 Heikin-Ashi SIMD guard 两项试验收益不稳定，均已撤回；报告已归档。
 - **ZLEMA 性能优化（2026-12-01）**：分配型 API 只初始化 NaN 预热区，省去先填 NaN 再覆盖有效值的整段写入；20 轮配对 1K/100K/1M 分别快 3.9%/5.4%/16.9%，无数值偏差。虽然保留的候选仍慢于 TA-Lib，进一步热点优化列入性能慢项。见[性能报告](reports/talib-zlema-warmup-only-optimization-2026-12-01.md)。
@@ -384,6 +437,8 @@ Alpha158 / Alpha360 已交付项与 GTJA191 面板目录分别验收；WorldQuan
 - **Matched-binary release-core gate after wrapper specialization (2026-12-01)**: completed 32 formula and 128 indicator cases × 4 sizes × 20 paired rounds (3,200 observations per side) using TA-Lib 0.8.1 and identical Finkit extension SHA-256 on both wrapper variants. There were 0 API errors and 0 parity failures. The current candidate has 11/160 medians slower than TA-Lib (1K/10K/100K/1M: 9/1/1/0); geometric mean speedup is 1.8997×. The strict release gate still fails. See [matched-binary report](reports/talib-signature-wrapper-release-core-paired-20-2026-12-01.md) and [machine summary](reports/talib-signature-wrapper-release-core-matched-paired-20-2026-12-01/summary.json). An earlier attempted run used system TA-Lib 0.6.8 and was rejected; only this locked 0.8.1 run is valid.
 
 - **Classic academic dataset adapters (2026-12-01)**: in addition to HXZ q/q5 and China Global-q local readers, added `load_goyal_welch_predictors()` for vintage-pinned aggregate market-premium predictor tables and `load_dgtw_dataset()` for caller-supplied benchmark returns, portfolio assignments, breakpoints, or cell counts. Dataset connectors are now exposed through `factor_catalog()` with source/access-condition metadata. No upstream data is downloaded or bundled. The fresh candidate extension plus current Python package passed `test_factor_data.py` and `test_factor_library.py` (46 passed), the dynamic Python stub contract, Python bytecode compilation, binding sync check (78/78), `cargo fmt --all -- --check`, and `git diff --check`. Fixtures verify adapter contracts but do not replace schema comparison against every official source file.
+- **AQR named dataset contracts (2026-12-04)**: added `load_aqr_factor_data()` and official-source IDs for BAB daily/monthly, QMJ daily/monthly, HML Devil daily, VME monthly, TSMOM monthly, Momentum Indices monthly, Century of Factor Premia monthly, and Commodities for the Long Run monthly. Callers pin vintage, frequency, and source units; values and date/column semantics are preserved. Metadata states these are research/hypothetical portfolio series, and the Momentum Indices entry records its AQR/S&P rights note. Generic `load_aqr_dataset()` remains compatible. Official-file schema fixtures and per-series market conventions remain outstanding.
+- **ATR zero-range SIMD normalization trial (2026-12-04, rejected)**: removing zero-range lanes from the AVX2 scalar-fallback mask produced no stable benefit. Forty paired rounds across formula/indicator paths and four lengths had 0 API/parity failures, but only 13–23/40 candidate wins and paired latency changes between 0.96% slower and 0.46% faster. Source restored; see [ATR trial report](reports/talib-atr-zero-range-normalize-rejected-paired-40-2026-12-04.md) and its raw data.
 - **Classic library inventory expansion (2026-12-01)**: the catalog plan explicitly covers Welch–Goyal market-premium predictors, DGTW characteristic benchmark portfolios, public Ken French research-portfolio families, AQR cross-asset/commodity series, and fixed-income factors alongside OpenAP/JKP/HXZ and anomaly-zoo catalogs. These are separate market time-series predictors, published benchmark/portfolio returns, or asset-class model adapters; they are not interchangeable single-stock formula libraries. The full candidate catalog and official source links are in [classic factor libraries](CLASSIC_FACTOR_LIBRARIES_2026-11.md); each source still needs schema/revision pins, licensing review, official-file fixtures, and acceptance work before it can be called completely integrated.
 
 ## 2026-12-02 Linux 严格门禁复核与发布阻塞
@@ -395,3 +450,127 @@ Alpha158 / Alpha360 已交付项与 GTJA191 面板目录分别验收；WorldQuan
 同一 PR 的 `Test (core)` 另发现短序列上 `STD10` 应产生全 NaN 预热结果，却因低层 rolling helper 拒绝 period 大于输入长度而返回错误。当前工作树已在统一公式分发层把此情况规范为全 NaN，并加强 `strict_batch_reports_missing_inputs_and_available_batch_is_explicit` 回归断言；本机 Cargo 由于隔离依赖源缺少 `ahash 0.8.12` 未能启动该测试，仍需 CI 验证。相关修改与上述性能问题分别跟踪；新版本发布前必须修复 CI，并通过同一提交的 Linux 20 轮逐项门禁、跨平台 wheel/绑定合同及 release-readiness 聚合。当前 TA-Lib 性能门失败，因此尚未发布。
 
 早期绑定候选仍保留历史依据：少于 4,096 个输入值时，只在 11 个有短数组收益证据的入口避免 GIL 切换；Windows 20 轮配对在 1K 时 10/11 个中位数更快，跨案例平均延迟降低 2.15%，但只有 4/11 达到至少 15/20 轮胜出；10K 平均变化为 -0.08%。RVI 长数组快路径 Windows 配对使 10K/100K/1M 中位延迟降低 8.3%/9.3%/7.4%，0 API/parity 错误，相关 10 项 Rust 测试通过。这些结果只能作为平台内候选证据，不能替代当前 Linux 全量门。见[GIL 阈值报告](reports/talib-compat-gil-threshold-2026-12-02.md)、[RVI 配对报告](reports/talib-rvi-finite-loop-fast-path-2026-12-02.md)、[Linux `4580d56d` 历史门禁](reports/talib-pr-head-4580d56-linux-gate-20-2026-12-02.md)与[Linux `55907b7` 当前门禁](reports/talib-pr-head-55907b7-linux-gate-20-2026-12-02.md)。
+
+## 2026-12-03 Heikin-Ashi 直接输出试验（拒绝）
+
+尝试在 AVX2 四行分块中把 `ha_open` 从临时栈数组直接写入最终输出。Release 定向 Rust 测试 10 项通过，Linux 安装 wheel 配对共两轮、每轮 30 次，数值及 NaN 掩码完全一致；但候选 1K/100K/1M 延迟两轮均高于基线，1M 分别慢 2.6% 与 1.4%。代码已撤回。完整测试环境、数据、wheel 哈希见[拒绝报告](reports/talib-ha-direct-output-rejected-2026-12-03.md)。
+
+## 2026-12-03 CDLMORNINGSTAR 环形窗口试验（拒绝）
+
+将 10-bar 实体均值的三个重叠窗口放入 12 格环，省去临时实体数组及全数组有限值预扫描。4,096 行参考对照、NaN/Inf 回退、release 定向用例与 TA-Lib 全指标金标均通过，但 Linux 安装 wheel 40 轮配对显示 1K/10K/100K 分别慢 9.3%/19.7%/12.4%，只有 1M 快 14.5%；四档候选仍全部慢于 TA-Lib。该改写已撤回；不纳入候选版本。详见[拒绝报告](reports/talib-cdl-morningstar-ring-rejected-paired-40-2026-12-03.md)及[逐轮汇总](../.codex-dist-perf/linux-cdl-morningstar-paired40/results/summary.json)。
+
+## 2026-12-03 CDLSPINNINGTOP 游标试验（拒绝）
+
+将固定 10-bar 实体窗口的 `i % 10` 改为环形游标。release 定向测试和 TA-Lib 全指标金标通过；40 轮配对在 1K/10K/100K 分别快 3.4%/4.1%/3.6%，但 1M 慢 1.3%、仅 23/40 轮胜出。四档中位仍快于 TA-Lib，不过当前基线 1M 已快 1.6%，候选只快 0.4%，且相对基线退化；故恢复原循环。详见[拒绝报告](reports/talib-cdl-spinningtop-ring-cursor-rejected-paired-40-2026-12-03.md)与[逐轮汇总](../.codex-dist-perf/linux-cdl-spinningtop-paired40/results/summary.json)。
+
+## 2026-12-03 T3 FMA 稳态尾循环（保留）
+
+在全部六级 EMA 完成种子后的稳定尾部，增加 x86_64 FMA 运行时专用路径；种子、warm-up 和其他平台实现不变。四个定长 TA-Lib 金标通过，40 轮配对 0 API/parity 错误；各长度比基线快 6.1%–9.2%，每档至少 38/40 轮更快。T3 在 1K 与 1M 仍慢于 TA-Lib，故此项是有效优化但不关闭该 API 的严格门。见[T3 实测报告](reports/talib-t3-fma-tail-paired-40-2026-12-03.md)和[逐轮数据](../.codex-dist-perf/linux-t3-fma-paired40/results/summary.json)。
+
+## 2026-12-03 T3 FMA 输出多项式试验（拒绝）
+
+将 FMA 尾部的四项 T3 输出多项式改为嵌套 `mul_add`。定向和全 TA-Lib 金标通过，但 40 轮配对在四种长度都比已验收的递推 FMA 基线慢 5.6%–7.5%，且四档都慢于 TA-Lib；候选胜出只有 2–6/40 轮。该改动已撤回，只保留递推 FMA 路径。见[拒绝报告](reports/talib-t3-fma-output-polynomial-rejected-paired-40-2026-12-03.md)与[逐轮数据](../.codex-dist-perf/linux-t3-fma-polynomial-paired40/results/summary.json)。
+
+## 2026-12-03 HMA FMA 加权和试验（拒绝）
+
+为有限值 HMA 的三个滚动加权和增加运行时检测的 FMA 路径。定向 release 测试与 TA-Lib 全指标金标通过，40 轮配对无 API/parity 错误；但 1K/10K 中位延迟分别回退 0.73%/0.60%，100K/1M 只改善 0.32%/0.27%，逐轮胜率为 15/40、16/40、22/40、20/40，且四档仍慢于 TA-Lib。候选代码已撤回。见[拒绝报告](reports/talib-hma-fma-rejected-paired-40-2026-12-03.md)及[逐轮汇总](../.codex-dist-perf/linux-hma-fma-paired40/results/summary.json)。
+
+## 2026-12-03 恢复候选全量 20 轮门禁
+
+HMA 试验撤回后，使用已验收 wheel 对照 TA-Lib 重跑完整门禁：公开指标 603 个 API/规模观测有 129 项慢（1K/100K/1M：51/28/50），覆盖 70 个 API；公式/核心 160 项有 23 项慢（7 个公式、16 个指标，覆盖 10 个 API）。两组均 0 API 错误、0 parity 失败；严格速度门尚未通过，故不能发布。详见[完整门禁报告](reports/talib-full-restored-current-20round-2026-12-03.md)和[原始数据](../.codex-dist-perf/linux-restored-current-multiround-20-2026-12-03/)。
+
+## 2026-12-03 RVI 短序列阈值试验（拒绝）
+
+将增量方差 RVI 路径的最短输入从 4,096 行下调至 256 行。1K/4K 滚动参考测试和 TA-Lib 全指标金标通过，40 轮配对 0 API/parity 错误；但 1K/10K/1M 中位延迟分别回退 0.82%/0.16%/0.18%，100K 仅快 0.05%，逐轮胜率最高 20/40。阈值恢复为 4,096；扩展的 1K 参考回归保留。见[拒绝报告](reports/talib-rvi-threshold-256-rejected-paired-40-2026-12-03.md)和[逐轮数据](../.codex-dist-perf/linux-rvi-threshold-paired40/results/summary.json)。
+
+## 2026-12-03 RVI 长递推 FMA（接纳）
+
+有限输入的 RVI 长序列路径在 x86_64 FMA CPU 上对两条递推更新使用专用硬件 FMA，短序列/非有限输入/其他 CPU 保持既有路径。40 轮 Linux wheel 配对在 10K/100K/1M 中位延迟分别降低 18.71%/18.86%/18.16%，每档 39–40/40 轮更快；1K 慢 0.54%（逐轮归一化统计慢 0.23%）、18/40 胜出。0 API 错误、0 parity 失败，RVI 滚动参考测试和 TA-Lib 全指标金标通过。四种规模仍慢于 TA-Lib，不能关闭严格发布门。详见[RVI FMA 配对报告](reports/talib-rvi-fma-paired-40-2026-12-03.md)与[逐轮数据](../.codex-dist-perf/linux-rvi-fma-paired40/results/summary.json)。
+
+## 2026-12-03 MARKETFI 零量快路径（保留）
+
+AVX2 路径在零成交量掩码全零时跳过安全分母和结果混合；含零值时保持原语义。Release 定向测试与 TA-Lib 全指标 goldens 通过，安装 wheel 40 轮 0 API/parity 错误；四档中位数均未回退，1K 快 5.51%，10K/100K/1M 分别快 0.53%/2.26%/1.63%。长档配对收益证据有限，但单 API 严格 20 轮门在 1K/100K/1M 均通过（0 慢项、0 错误、0 parity 失败；速度比 2.20×/2.21×/1.07×）；完整发布门仍须最终 wheel 逐项复核。见[配对报告](reports/talib-marketfi-zero-mask-fast-path-paired-40-2026-12-03.md)与[逐轮数据](../.codex-dist-perf/linux-marketfi-zero-paired40/results/summary.json)。
+
+## 2026-12-03 ROCR100 AVX2 向量除法（拒绝）
+
+安装 wheel 40 轮配对 0 API/parity 错误；1K 慢 3.55%（8/40 胜出），10K/100K/1M 仅快 0.97%/0.24%/0.43%，胜率 20–25/40。数值回归通过，但短输入回退、长输入收益不足，已恢复原实现。详见[拒绝报告](reports/talib-rocr100-avx2-rejected-paired-40-2026-12-03.md)与[逐轮数据](../.codex-dist-perf/linux-rocr100-avx2-paired40/results/summary.json)。
+
+## 2026-12-04 严格门禁与性能优化进展
+
+当前源码基线 Linux wheel 完成 201 个重叠 API × 3 个长度 × 20 轮（603 项）：0 API 错误、0 数值/NaN 掩码差异，几何平均 speedup 1.5102×；但仍有 122 项慢于 TA-Lib（1K/100K/1M 分别 53/29/40），覆盖 62 个 API。此全量结果早于本节后续局部候选，最终发布轮仍须以全量门禁复测。
+
+- **CDLEVENINGSTAR 实体环形缓存（接纳）**：40 轮配对在 1K/100K/1M 均优于匹配的 Finkit 基线，1M 降低 21.88%，但 1M 仍只有 0.931× TA-Lib。见[报告](reports/cdleveningstar-body-ring-paired-40-2026-12-04.md)。
+- **CDLMORNINGSTAR 大输入环形缓存（接纳）**：仅 1,000,000 行及以上走 16 槽实体环；40 轮配对 1M 中位延迟降 2.10%，31/40 轮更快，速度比仍为 0.785×。短/中输入保留原实现。见[报告](reports/morningstar-large-ring-threshold-2026-12-04.md)。
+- **HA AVX2 合并输入掩码（拒绝）**：40 轮 Windows x64 配对无 parity/API 错误；1K 只改善 0.97%，100K/1M 分别回退 2.75%/1.50%，已恢复原内核。Windows TA-Lib 0.8.1 对照仅作本机诊断，不能替代 Linux 发布门禁。见[拒绝报告](reports/ha-avx2-bitmask-rejected-2026-12-04.md)及[逐轮结果](reports/ha-avx2-bitmask-paired-40-2026-12-04/summary.json)。
+- **RMA 短输入跳过 FMA 候选（拒绝）**：Linux WSL 上以当前公开 `RMA` wheel API 做 40 轮交替配对、0 API/parity 错误。1K 候选慢 70.89% 且 0/40 轮胜出；100K 慢 0.55%；1M 快 0.81%，但只有 23/40 轮胜出。针对性 Release Rust 测试编译因冷 LTO 目标耗时过长而中止，未计为通过；候选已恢复。见[RMA 拒绝报告](reports/rma-short-scalar-linux-rejected-2026-12-04.md)。
+- **HA AVX2 开盘向量复用候选（拒绝）**：公开 HA API 40 轮交替配对、0 API/parity 错误；1K/100K/1M 分别慢 0.53%/0.84%/0.22%，更快轮数仅 13/40、17/40、22/40。1M 仍为 TA-Lib 的 0.580×，候选已撤回。见[HA 拒绝报告](reports/ha-ho-register-linux-rejected-2026-12-04.md)和[逐轮数据](reports/ha-ho-register-linux-wsl-paired-40-2026-12-04/summary.json)。
+- **ERI AVX2 四行分块（接纳，整库门仍未过）**：长度至少 4,096 行且 CPU 支持 AVX2/FMA 时，批量检查 close 并向量化 high/low 输入及两列输出，EMA 的逐行 FMA 顺序不变。Linux WSL 公开 API 40 轮无 API/parity 错误；1K/100K/1M 配对中位收益为 0.97%/0.05%/3.22%，对应 27/40、20/40、32/40 轮胜出；四行块内无穷值错误索引 4097 的回归通过。1M 仍只有 0.626× TA-Lib speedup，尚未过单项严格门。见[ERI AVX2 报告](reports/eri-avx2-block-linux-2026-12-04.md)及逐轮数据。
+- **ERI 候选全量单轮 WSL 诊断（非发布门）**：基线与候选各覆盖 201 个 API × 3 个长度，共 603 项，均 0 API/parity 错误；候选仍有 123 项慢于 TA-Lib，几何平均 1.4998×，最慢包括 HA@1M 0.56×、MACDFIX@1M 0.67×、SUPERTREND@1K 0.70×、ERI@1M 0.72×、SMI@1M 0.75×。仅运行一轮，Fedora WSL/Python 3.14 结果不能替代固定 Linux 20 轮门禁；当前候选不得发布。详见[全量诊断](reports/talib-public-wsl-single-pair-diagnostic-2026-12-04.md)和[机器数据](reports/talib-current-wsl-public-single-pair-2026-12-04/candidate/r1.json)。
+- **SMI 幂次容量掩码队列（接纳，整库门仍未过）**：仅在 FMA、`len ≥ 4096` 且 `p ≤ 64` 时启用，避免每行环形回绕判断；40 轮公开 API 配对 0 API/parity 错误，100K/1M 分别快 13.26%/13.11%，胜出 33/40 与 37/40 轮，1K 未显著变化；含 NaN 窗口的输出与基线逐位相同。SMI@1M 仍仅 0.735× TA-Lib。见[SMI 报告](reports/smi-mask-ring-linux-2026-12-04.md)与逐轮数据。
+- **被拒绝/作废候选**：CDLEVENINGSTAR 输出预清零移除在 1K/100K 回退约 1.2%/2.1%，条件重排在三档回退约 19%–23%，两项已撤回。RMA 单遍有限值检查的实验代码也已撤回，但其公开 `RMA` 基准没有调用被修改的 `math::moving_avg::rma` helper，原计时不构成有效的接受或拒绝证据。分别见[晚星输出缓冲报告](reports/eveningstar-output-uninit-rejected-2026-12-04.md)、[条件顺序报告](reports/eveningstar-condition-order-rejected-2026-12-04.md)、[RMA 基准作废说明](reports/rma-single-pass-rejected-2026-12-04.md)。
+- **无效候选隔离**：一次 3 Inside 环形缓存实验因重复输出数组声明导致释放后裸指针写入，所有候选计时与 parity 结果均作废；环形路径已完全撤回，现有 3 Inside 实现的定向回归通过。详见[作废记录](reports/cdl3inside-ring-trial-invalidated-2026-12-04.md)。相关 wheel 不得作为发布候选或性能证据。
+
+发布结论不变：性能全量门和论文/数据源验收未完成，v0.7.0 仍未打 tag、未创建 GitHub Release，未发布到 crates.io 或 PyPI；WorldQuant 101 公式内容继续排除在源码及发行物之外。
+
+## 2026-12-04 GitHub 安装 wheel 发布门禁复核
+
+从 GitHub 工作流日志复核 PR #46、提交 `0ab0abdc5eaad0da5774ceb72a6d7dd0c2162236` 的 `installed-wheel-gate` 失败原因：API 与数值对照均通过，但逐案例严格性能门未通过。该次 Linux 安装 wheel 结果中，TA-Lib 公共重叠集有 145/603 个中位案例较慢，几何平均 speedup 为 1.5141×；公式/核心集有 23 个慢案例，几何平均为 1.3306×；两组均 0 API 错误、0 parity 失败。日志要求每个案例中位性能都达到参考实现，因此整体几何平均大于 1 不能替代逐项通过。该 CI 快照早于本地 ERI/SMI 新候选，不代表当前工作树结果。
+
+ERI 与 SMI 当前候选各自的 40 轮配对结果均为 0 API/parity 错误；当前 WSL 全量单轮诊断仍有 126/603 项慢、几何平均 1.4961×，只作分诊，不能作发布门。发布前仍需在最终源代码和发行 wheel 上重跑 Linux 全套严格门禁、公式/核心门及跨平台检查。失败工作流：[GitHub installed-wheel-gate](https://github.com/coeasy/finkit/actions/runs/46930528023/job/143637571355)。
+
+
+## 2026-12-04 当前 ERI/SMI 候选全量 20 轮复核
+
+当前安装 wheel（ERI AVX2 与 SMI 掩码环队列候选，SHA-256 `81b02f74f4e1d21cdd950da10be94029f956b521e2674313215cfb49b5996fab`）在 Fedora 44 / WSL2 / Linux x86_64 上完成完整 20 轮严格门禁。公开 TA-Lib 同名 API 覆盖 603 个案例、12,060 次观测，有 124 项中位数慢于 TA-Lib（1K/100K/1M：51/29/44），几何平均 1.5028×；核心/代表公式覆盖 160 项、3,200 次观测，有 29 项慢，几何平均 1.3151×。两组均为 0 API 错误、0 parity 失败。最慢公开项为 HA@1M 0.59×、ERI@1M 0.69×、SUPERTREND@1K 0.70×；核心重项为 KAMA20、ATR14 和 SAR。严格逐案例发布门仍失败；该 WSL/Python 3.14 结果是候选完整分诊，不替代最终 Linux CI 安装 wheel 发布门。详见[当前候选 20 轮报告](reports/talib-current-smi-20round-linux-wsl-2026-12-04.md)、[机器汇总](reports/talib-current-smi-20round-linux-wsl-2026-12-04/summary.json)和逐轮结果目录。
+
+## 2026-12-04 CVI 短输入优化
+
+将常用 `CVI(10, 10)` 的 AVX2 分派下限从 16,384 行降为 512 行。基准与候选 wheel 都从含此前 ERI、SMI、SuperTrend 等修改的同一工作树构建，只有 CVI 阈值不同。Linux 40 轮配对中，CVI@1K 中位延迟从 2.895 μs 降至 1.725 μs（约快 40%，40/40 轮更快）；100K 变化不到 0.1%，1M 中位数约慢 0.43%且胜负轮数接近一半，均属噪声范围。三档均快于 TA-Lib，0 API 错误、0 parity 失败。当前工作树阈值边界的六档测试均 20/20 轮更快。局部结果不能代替全量发布门，发布前仍须完整复测。详见[CVI 当前候选测量报告](reports/talib-cvi-current-candidate-threshold-512-linux-2026-12-04.md)、[40 轮数据](reports/talib-cvi-current-candidate-threshold-512-40-2026-12-04/summary.json)和[边界数据](reports/talib-cvi-current-candidate-threshold-boundary-20-2026-12-04/summary.json)。
+
+## 2026-12-04 CVI 阈值更新后的完整 Linux 门禁
+
+在包含当前 ERI、SMI、SuperTrend 和 CVI 阈值改动的安装 wheel 上重跑 20 轮严格门：核心/代表公式 27/160 个慢项（1K/10K/100K/1M：10/5/6/6，几何平均 1.314865×）；公开 TA-Lib 同名接口 125/603 个慢项（1K/100K/1M：51/30/44，几何平均 1.500838×）。两组均 0 API 错误、0 parity 失败。CVI 三档均快于 TA-Lib；整库严格门仍失败，故不发布。详见[本轮门禁报告](reports/talib-cvi-threshold-current-full-gate-20-linux-wsl-2026-12-04.md)与原始逐轮目录。新的优先慢项为 HA@1M、ERI@1M、SUPERTREND@1K/100K/1M、MACDFIX@1M、KC@1K、RVI@1K、WCLPRICE@1K；核心层重点处理 KAMA20、ATR14、SAR。最终 release 仍要求固定 Linux CI 安装 wheel 的完整门禁通过。
+
+### 2026-12-04 HA 标量路径对照
+
+为诊断 HA@1M，比较关闭 1K/100K/1M 三档 AVX2 分块的标量候选与当前 AVX2 路径，Linux 安装 wheel 40 轮交替配对，0 API 错误、0 数值/NaN 掩码差异。标量在 1K/100K/1M 分别慢 41.29%/9.26%/8.92%，仅 0/40、5/40、6/40 轮胜出，因此拒绝候选并恢复 1,000 行 AVX2 启用阈值。HA@1M 仍是严格门慢项，不能仅凭路径切换解决。详见[HA 标量候选报告](reports/talib-ha-scalar-only-rejected-paired-40-2026-12-04.md)及[逐轮数据](reports/talib-ha-scalar-only-paired-40-2026-12-04/summary.json)。
+
+另测了正数/有限值合并 SIMD 掩码：40 轮下 100K 中位数仅快 0.35%（24/40 轮胜），1K 与 1M 分别慢 2.17% 与 0.46%，无 parity/API 失败。收益未超过噪声且长档未改善，已撤回；见[正值掩码候选报告](reports/talib-ha-positive-mask-rejected-paired-40-2026-12-04.md)和[逐轮数据](reports/talib-ha-positive-mask-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 SuperTrend AVX2 收盘价读写对照
+
+将 AVX2 分块里的当前/前一日收盘价由临时向量数组改成递推时从输入切片直接读取。40 轮三档配对均为 0 API/parity 失败；候选中位数较低 0.80%–1.77%，但 1M 仅 24/40 轮更快，且仍只有 TA-Lib 的 0.706×/0.796×/0.764×，故撤回此改动。见[SuperTrend 收盘价读取候选报告](reports/talib-supertrend-close-direct-rejected-paired-40-2026-12-04.md)和[逐轮数据](reports/talib-supertrend-close-direct-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 KAMA20 branchless ER 对照
+
+将 ER 的零波动/上界分支改写为 `abs(change) / max(volatility, abs(change))` 并保留 1.0 上限，分别比较 KAMA20 公式与指标路径的四档 40 轮安装 wheel。8 个案例均为 0 API/parity 失败，但全部回退 2.10%–4.35%，每项候选胜出仅 1–11/40 轮，故撤回；KAMA20 仍是核心慢项。详见[KAMA ER 候选报告](reports/talib-kama-branchless-er-rejected-paired-40-2026-12-04.md)和[逐轮数据](reports/talib-kama-branchless-er-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 HA 开盘列直写候选（未完成性能测量）
+
+尝试让 AVX2 HA 内核将递推得到的开盘值直接写入最终输出缓冲，并从该缓冲读取向量以计算高低价，避免四值临时数组。Linux release 定向回归 `test_heikin_ashi_avx2_partial_chunk_fallback_matches_scalar` 在候选上通过（1/1）；WSL 根文件系统异常后，改用 Windows 11 / Ryzen 7 8700G、TA-Lib 0.8.1 的安装 wheel 进行 40 轮交替配对。候选在 1K/100K/1M 分别慢 28.7%/11.9%/13.8%，胜出仅 1/40、8/40、4/40 轮，0 API 错误、0 parity 失败，故撤回直写优化并保留回退覆盖测试。Windows 结果只用于筛除候选，不替代最终 Linux 门禁。详见[HA 直写候选报告](reports/talib-ha-open-direct-windows-rejected-paired-40-2026-12-04.md)与[逐轮数据](reports/talib-ha-open-direct-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 CDLTASUKIGAP 百万行 AVX2 分块扩展
+
+移除 Tasuki Gap AVX2 分块原有的 500,000 行上限，保留 65,536 行启动阈值、非有限值回退和其余计算逻辑。Windows 安装 wheel 上使用 TA-Lib Python/C 0.8.1 对百万行输入进行 40 轮交替配对：候选中位延迟 1,492.55 μs，基线 2,069.05 μs，降低 30.14%；候选 39/40 轮更快，较 TA-Lib 为 1.505×，API 错误与 parity 失败均为 0。该候选保留；最终仍需在 Linux 安装 wheel 完整门禁中复核。详见[定向配对报告](reports/talib-cdltasukigap-avx2-1m-windows-paired-40-2026-12-04.md)和[原始数据](reports/talib-cdltasukigap-avx2-1m-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 ERI 标量 FMA 候选
+
+将 ERI 的 AVX2 四行分块启动门槛提高到 2,000,000 行，以测试 100K/1M 标量 FMA 的表现。Windows 安装 wheel 40 轮交替配对中，100K 配对收益为 -3.15%（12/40 胜），1M 为 -11.20%（10/40 胜），0 API 错误、0 parity 失败。候选退化，恢复 4,096 行 AVX2 门槛。ERI@1M 仍是 Linux 严格门慢项。详见[候选拒绝报告](reports/talib-eri-scalar-windows-rejected-paired-40-2026-12-04.md)和[原始数据](reports/talib-eri-scalar-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 HMA 兼容绑定替代实现候选
+
+将 Python 兼容绑定临时从 `moving_avg::hma` 切换到现有 `indicators::hma`，默认周期 20。Windows 安装 wheel 的 40 轮配对在 1K/100K/1M 分别退化 32.04%/30.87%/31.69%，每档胜出 0/40，0 API/parity 失败。已撤回路由改动，恢复原调用。HMA 仍需针对其当前计算内核继续优化并以 Linux 安装 wheel 复核。详见[候选拒绝报告](reports/talib-hma-indicator-route-rejected-windows-paired-40-2026-12-04.md)和[原始数据](reports/talib-hma-indicator-route-windows-paired-40-2026-12-04/summary.json)。
+
+另将默认周期 20 的 `moving_avg::hma` 切换为三段 WMA 物化路径进行 40 轮配对。相对融合路径，1K/100K/1M 延迟收益为 -54.03%/-251.53%/-115.81%，胜出 1/40、0/40、0/40，API/parity 错误均为 0；候选已删除。详见[物化路径拒绝报告](reports/talib-hma-materialized-rejected-windows-paired-40-2026-12-04.md)和[原始数据](reports/talib-hma-materialized-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 CDL3OUTSIDE 分支少写候选
+
+将嵌套短路条件改为无短路布尔比较并每行合并写一次输出。Windows 安装 wheel 40 轮配对在 1K/100K/1M 分别慢 19.90%/32.47%/25.23%，胜出 1/40、0/40、0/40，API/parity 失败均为 0。候选已撤回。详见[候选拒绝报告](reports/talib-cdl3outside-branchless-rejected-windows-paired-40-2026-12-04.md)与[逐轮结果](reports/talib-cdl3outside-branchless-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 KC EMA/ATR 种子循环融合候选
+
+将 EMA 种子、EMA 递推与 ATR 种子遍历合并为一趟。Windows 安装 wheel 40 轮配对在 1K/100K/1M 分别回退 1.80%、改善 2.49%/3.96%，更快轮数为 13/40、23/40、23/40；API 错误与 TA-Lib 数值/NaN 掩码差异均为 0。收益幅度和稳定性不足，且 1K 回退，已恢复原循环。Windows 结果只作候选筛选；KC@1K 仍须按 Linux 发布门优化并复测。详见[拒绝报告](reports/talib-kc-seed-loop-fusion-rejected-windows-paired-40-2026-12-04.md)及[逐轮数据](reports/talib-kc-seed-fusion-windows-paired-40-2026-12-04/summary.json)。
+
+### 2026-12-04 当前源码完整回归
+
+从当前工作树重建 Windows abi3 release wheel 后，在隔离安装目录运行完整 Python binding 套件（207 passed、4 skipped）和 `cargo test -p qx-finkit`（通过：3,183 个单元测试、crate 集成测试以及 243 个 doctest；6 个 doctest 忽略）；`cargo fmt --all -- --check` 和 `git diff --check` 通过。因子目录、模型、数据适配器定向测试 64 项通过，包含 GTJA Alpha191 独立 NumPy 金标对照；打包后的库清单不含 WorldQuant 101 公式库。完整记录与 wheel SHA-256 见[当前源码 Windows 验证报告](reports/v0.7.0-current-source-windows-validation-2026-12-04.md)。该报告不替代 Linux TA-Lib 严格性能门：最新可用 Linux 快照仍有公开 API 125/603、核心/公式 27/160 项慢于 TA-Lib；v0.7.0 尚未发布。

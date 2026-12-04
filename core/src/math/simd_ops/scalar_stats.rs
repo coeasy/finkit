@@ -260,40 +260,72 @@ pub(crate) fn linreg_slope_scalar(data: &[f64], period: usize, result: &mut [f64
 
     let mut sum_y: f64 = data[..period].iter().sum();
     let mut sum_xy: f64 = 0.0;
+    // `|period * old| > 100 * sum(|window|)` cannot be true for finite data
+    // when period <= 100 because `sum(|window|) >= |old|`. Skip this drift
+    // guard's maintenance on the common short-period paths (including the
+    // TA-Lib-compatible period 14 call).
+    let track_drift = period > 100;
     let mut sum_abs: f64 = 0.0;
     let mut weight = p1;
     for &val in data[..period].iter() {
         sum_xy += weight * val;
-        sum_abs += val.abs();
+        if track_drift {
+            sum_abs += val.abs();
+        }
         weight -= 1.0;
     }
     result[period - 1] = sum_xy * slope_weight - sum_y * level_weight;
 
     let reseed_interval = period.saturating_mul(32).max(1);
     let mut bars_since_reseed = reseed_interval;
-    for i in period..len {
-        let old_val = data[i - period];
-        let new_val = data[i];
-        let weighted_trailing = p * old_val;
-        sum_xy = sum_xy + sum_y - weighted_trailing;
-        sum_y = sum_y - old_val + new_val;
-        sum_abs = sum_abs - old_val.abs() + new_val.abs();
-        bars_since_reseed -= 1;
-        if bars_since_reseed == 0 || weighted_trailing.abs() > 100.0 * sum_abs {
-            bars_since_reseed = reseed_interval;
-            let first = i + 1 - period;
-            sum_y = 0.0;
-            sum_xy = 0.0;
-            sum_abs = 0.0;
-            let mut weight = p1;
-            for &value in &data[first..=i] {
-                sum_y += value;
-                sum_xy += weight * value;
-                sum_abs += value.abs();
-                weight -= 1.0;
+    if track_drift {
+        for i in period..len {
+            let old_val = data[i - period];
+            let new_val = data[i];
+            let weighted_trailing = p * old_val;
+            sum_xy = sum_xy + sum_y - weighted_trailing;
+            sum_y = sum_y - old_val + new_val;
+            sum_abs = sum_abs - old_val.abs() + new_val.abs();
+            bars_since_reseed -= 1;
+            if bars_since_reseed == 0 || weighted_trailing.abs() > 100.0 * sum_abs {
+                bars_since_reseed = reseed_interval;
+                let first = i + 1 - period;
+                sum_y = 0.0;
+                sum_xy = 0.0;
+                sum_abs = 0.0;
+                let mut weight = p1;
+                for &value in &data[first..=i] {
+                    sum_y += value;
+                    sum_xy += weight * value;
+                    sum_abs += value.abs();
+                    weight -= 1.0;
+                }
             }
+            result[i] = sum_xy * slope_weight - sum_y * level_weight;
         }
-        result[i] = sum_xy * slope_weight - sum_y * level_weight;
+    } else {
+        for i in period..len {
+            let old_val = data[i - period];
+            let new_val = data[i];
+            sum_xy = sum_xy + sum_y - p * old_val;
+            sum_y = sum_y - old_val + new_val;
+            bars_since_reseed -= 1;
+            if bars_since_reseed == 0 {
+                bars_since_reseed = reseed_interval;
+                if i + 1 < len {
+                    let first = i + 1 - period;
+                    sum_y = 0.0;
+                    sum_xy = 0.0;
+                    let mut weight = p1;
+                    for &value in &data[first..=i] {
+                        sum_y += value;
+                        sum_xy += weight * value;
+                        weight -= 1.0;
+                    }
+                }
+            }
+            result[i] = sum_xy * slope_weight - sum_y * level_weight;
+        }
     }
 
     for r in result.iter_mut().take(period - 1) {

@@ -531,6 +531,20 @@ mod tests {
     }
 
     #[test]
+    fn atr_zero_range_block_preserves_positive_zero() {
+        let high = vec![100.0; 22];
+        let low = vec![100.0; 22];
+        let close = vec![100.0; 22];
+        let mut output = vec![f64::NAN; high.len()];
+
+        atr_into(&high, &low, &close, 14, &mut output).unwrap();
+
+        assert!(output[..14].iter().all(|value| value.is_nan()));
+        assert!(output[14..].iter().all(|value| *value == 0.0));
+        assert!(output[14..].iter().all(|value| !value.is_sign_negative()));
+    }
+
+    #[test]
     fn atr_fma_path_matches_scalar_reference_with_nan_and_tail() {
         let len = 101;
         let mut high: Vec<f64> = (0..len)

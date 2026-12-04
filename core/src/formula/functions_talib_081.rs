@@ -499,49 +499,54 @@ pub fn canonical_fractal_low(ctx: &FormulaContext, args: &[Array1<f64>]) -> Form
 /// `HA(OPEN, HIGH, LOW, CLOSE)` — Heikin-Ashi close.
 pub fn canonical_ha(ctx: &FormulaContext, args: &[Array1<f64>]) -> FormulaResult {
     need("HA", args, 4)?;
-    rolling_multi(
-        ctx,
-        args,
-        4,
-        |input| crate::indicators::chart::heikin_ashi(input[0], input[1], input[2], input[3]),
-        |result| result.ha_close,
-    )
+    // The plain HA formula exposes only HA_Close, which is exactly AVGPRICE.
+    // Avoid calculating and allocating the three other Heikin-Ashi columns;
+    // callers needing them have explicit HA_OPEN/HA_HIGH/HA_LOW functions.
+    rolling(ctx, args, 4, |input| {
+        crate::indicators::price_transform::avgprice(input[0], input[1], input[2], input[3])
+    })
 }
 
 /// `HA_OPEN(...)` — Heikin-Ashi open.
 pub fn canonical_ha_open(ctx: &FormulaContext, args: &[Array1<f64>]) -> FormulaResult {
     need("HA_OPEN", args, 4)?;
-    rolling_multi(
-        ctx,
-        args,
-        4,
-        |input| crate::indicators::chart::heikin_ashi(input[0], input[1], input[2], input[3]),
-        |result| result.ha_open,
-    )
+    rolling(ctx, args, 4, |input| {
+        crate::indicators::chart::heikin_ashi_component(
+            input[0],
+            input[1],
+            input[2],
+            input[3],
+            crate::indicators::chart::HeikinAshiComponent::Open,
+        )
+    })
 }
 
 /// `HA_HIGH(...)` — Heikin-Ashi high.
 pub fn canonical_ha_high(ctx: &FormulaContext, args: &[Array1<f64>]) -> FormulaResult {
     need("HA_HIGH", args, 4)?;
-    rolling_multi(
-        ctx,
-        args,
-        4,
-        |input| crate::indicators::chart::heikin_ashi(input[0], input[1], input[2], input[3]),
-        |result| result.ha_high,
-    )
+    rolling(ctx, args, 4, |input| {
+        crate::indicators::chart::heikin_ashi_component(
+            input[0],
+            input[1],
+            input[2],
+            input[3],
+            crate::indicators::chart::HeikinAshiComponent::High,
+        )
+    })
 }
 
 /// `HA_LOW(...)` — Heikin-Ashi low.
 pub fn canonical_ha_low(ctx: &FormulaContext, args: &[Array1<f64>]) -> FormulaResult {
     need("HA_LOW", args, 4)?;
-    rolling_multi(
-        ctx,
-        args,
-        4,
-        |input| crate::indicators::chart::heikin_ashi(input[0], input[1], input[2], input[3]),
-        |result| result.ha_low,
-    )
+    rolling(ctx, args, 4, |input| {
+        crate::indicators::chart::heikin_ashi_component(
+            input[0],
+            input[1],
+            input[2],
+            input[3],
+            crate::indicators::chart::HeikinAshiComponent::Low,
+        )
+    })
 }
 
 /// `HA_CLOSE(...)` — Heikin-Ashi close (explicit form of [`canonical_ha`]).
