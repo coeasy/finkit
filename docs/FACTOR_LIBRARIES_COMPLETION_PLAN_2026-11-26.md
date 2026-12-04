@@ -322,7 +322,7 @@ panel_values = custom.evaluate_panel_all(timestamps, symbols, fields)
 | P5 用户调用面 | 扩展 Rust/Python API；补 CLI 目录、单因子、批量和 CSV 面板入口；按既有 FFI 模式维护 JSON 合同及示例。 | 3–6 天 | 用户不需自建 AST；名字、单序列/面板要求与输入形状可查询；Rust/Python/CLI 行为一致。 | Rust/Python 已枚举当前内置库并提供面板执行；经典模型目录和多个本地/可选数据适配器已接入。WorldQuant 101 不注册为可调用库。CLI 对全部库的枚举、逐家族 Rust/Python 数值合同和干净安装示例仍需收口。 |
 | P6 金标、完整性和性能门 | Alpha158 延用 Qlib numeric golden；Alpha360 增加 Qlib 特征金标；GTJA 使用独立数值样例与语义审计；其他目录另立门禁。 | 3–6 天 | 所有差异逐项记录；分开报告覆盖率和完整数据可计算率；基准不引入未来数据；回归现有入口。 | Alpha360 固定 Qlib 提交的运行时核验通过。GTJA 使用独立参考和字段口径审计；WorldQuant 101 金标已随公式目录从当前候选移除。Linux 严格 TA-Lib 门禁仍是发布条件。其他经典库按数据源契约和固定面板吞吐门禁验收。 |
 | P7 发布和文档 | 更新 Rust/Python/CLI/API 文档、示例、生成 API 文档和变更日志；检查各目标发行包与来源声明。 | 2–4 天 | 计划纳入的目录在发行包可发现；干净安装示例可运行；逐式正确性和 TA-Lib 严格性能门通过。 | v0.7.0 内容、变更日志、中英文安装说明和权利声明已更新；上一完整 head 的 Rust workspace、CLI、Python wheel、多语言与文档工作流通过。Linux 严格性能门失败；最新 RVI 源码候选需重新跑提交级工作流，未打 tag 或发布。OpenAP/JKP/French/AQR 等本地文件 schema 仍需按上游版本逐项验收。 |
-| P8 经典统计/条件因子估计器 | 增加 Connor–Korajczyk 风格 APT 主成分因子提取与 Kelly–Pruitt–Su IPCA；与已观测因子回报上的 OLS 暴露拟合分开。 | 4–7 天 | 收益/特征面板输入、因子数与缺失掩码语义明确；合成已知因子可恢复；固定参考数据及收敛、符号/尺度规范、样本外切分和 T×N×K 性能/内存基准可复现。需线性代数后端评估。 | 未实现；列为 P3 经典目录扩展，不能以通用 OLS 暴露拟合代替。 |
+| P8 经典统计/条件因子估计器 | 已实现 Connor–Korajczyk 风格 APT 主成分估计和 Kelly–Pruitt–Su IPCA；与观测因子回报上的 OLS 暴露拟合分开。 | 已落地首版 | Rust/Python API；APT 完整日期行掩码与小维度 Gram 矩阵；IPCA 逐点掩码、交替最小二乘、单位协方差因子归一化；合成低秩/条件因子恢复及缺失值测试通过。固定论文样本参考值、因子数选择、样本外切分和大规模 T×N×K 性能/内存基准仍待补齐。 |
 
 粗略总量：**24–47 个工程日**，其中面板执行、来源核验、公式歧义审计和许可审查是不确定性最大的项目。P2 Alpha360 可和 P0/P1 并行；P3 是 WQ/GTJA 全面面板执行的前置条件；P5 和 P6 应等 API 与核心数值语义稳定后收口。
 

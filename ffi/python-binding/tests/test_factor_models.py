@@ -6,6 +6,76 @@ import pytest
 import finkit
 
 
+def test_apt_pca_estimates_factors_and_masks_incomplete_dates():
+    t = np.arange(48, dtype=np.float64)
+    asset = np.arange(8, dtype=np.float64)
+    f1 = np.sin(t * 0.19)
+    f2 = np.cos(t * 0.13)
+    b1 = (asset + 1.0) / 8.0
+    b2 = ((asset * 3.0 + 2.0) % 8.0) / 8.0
+    returns = 0.01 * asset[None, :] + f1[:, None] * b1 + f2[:, None] * b2
+    returns[7, 2] = np.nan
+
+    estimate = finkit.fit_apt_pca(returns, n_factors=2)
+
+    assert estimate["factors"].shape == (48, 2)
+    assert estimate["loadings"].shape == (8, 2)
+    assert estimate["observations"] == 47
+    assert np.isnan(estimate["factors"][7]).all()
+    np.testing.assert_allclose(
+        estimate["factors"][[0, 1, 2, 3, 4, 5, 6, *range(8, 48)]]
+        @ estimate["loadings"].T
+        + estimate["asset_means"],
+        returns[[0, 1, 2, 3, 4, 5, 6, *range(8, 48)]],
+        atol=1e-10,
+        rtol=1e-10,
+    )
+
+
+def test_ipca_recovers_characteristic_instrumented_panel():
+    n_periods = 72
+    n_assets = 48
+    t = np.arange(n_periods, dtype=np.float64)[:, None]
+    asset = np.arange(n_assets, dtype=np.float64)[None, :]
+    characteristics = np.stack(
+        [
+            np.ones((n_periods, n_assets)),
+            np.sin(asset * 0.31) + 0.1 * np.cos(t * 0.09),
+            np.cos(asset * 0.23) + 0.05 * np.sin(t * 0.17),
+        ],
+        axis=2,
+    )
+    factors = np.stack(
+        [
+            np.sin(np.arange(n_periods) * 0.25)
+            + 0.4 * np.cos(np.arange(n_periods) * 0.07),
+            np.cos(np.arange(n_periods) * 0.16)
+            + 0.3 * np.sin(np.arange(n_periods) * 0.09),
+        ],
+        axis=1,
+    )
+    gamma = np.array([[0.7, 0.2], [0.3, -0.4], [-0.2, 0.5]])
+    returns = np.einsum(
+        "tnl,lk,tk->tn", characteristics, gamma, factors, optimize=True
+    )
+    returns[10, 2] = np.nan
+
+    estimate = finkit.fit_ipca(
+        np.ascontiguousarray(returns),
+        np.ascontiguousarray(characteristics),
+        n_factors=2,
+        max_iterations=200,
+        tolerance=1e-9,
+    )
+
+    assert estimate["factors"].shape == (n_periods, 2)
+    assert estimate["characteristic_loadings"].shape == (3, 2)
+    assert estimate["observations"] == n_periods * n_assets - 1
+    assert estimate["converged"]
+    assert estimate["residual_sum_squares"] < 1e-12
+    assert np.isnan(estimate["residuals"][10, 2])
+
+
 def _carhart_inputs(size=96):
     index = np.arange(size, dtype=np.float64)
     factors = {

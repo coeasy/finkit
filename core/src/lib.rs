@@ -105,6 +105,9 @@ pub mod factors;
 /// Feature engineering: multi-period features, signal detection, and ML label generation.
 pub mod features;
 #[cfg(feature = "std")]
+/// Latent factor estimators for approximate APT and characteristic-instrumented models.
+pub mod latent_factor_models;
+#[cfg(feature = "std")]
 /// Multi-timeframe pattern resonance: 5m/30m/日线 联动信号.
 pub mod multi_period_resonance;
 #[cfg(feature = "std")]

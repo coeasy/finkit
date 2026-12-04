@@ -31,6 +31,64 @@ only. Callers provide already aligned factor-return series; the A-share sample
 filters, breakpoints, delisting returns, and factor portfolio construction are
 not recomputed by this API.
 
+## Latent factor estimators
+
+fit_apt_pca(returns, n_factors) estimates static asset loadings and latent
+factor scores from a C-contiguous float64 matrix with shape time × assets.
+This is a covariance-equivalent principal-components estimator for approximate
+APT models, following the latent-factor extraction approach of
+[Connor and Korajczyk (1986)](https://doi.org/10.1016/0304-405X(86)90027-9).
+Rows with any non-finite return are omitted as a whole. The returned score row
+is NaN for each omitted date. Loadings are unit length, factor scores are
+centered-return projections, and the largest-magnitude loading in each
+component is positive for deterministic sign selection.
+
+~~~python
+estimate = ta.fit_apt_pca(excess_returns, n_factors=3)
+estimate["factors"]                 # time × factor
+estimate["loadings"]                # asset × factor
+estimate["eigenvalues"]
+estimate["explained_variance_ratio"]
+estimate["observations"]
+~~~
+
+The estimator computes the eigensystem in the smaller of the sample and
+cross-sectional dimensions. It estimates factors from the supplied sample and
+does not provide a rolling or out-of-sample transform API.
+
+For characteristic-instrumented latent loadings, use
+fit_ipca(returns, characteristics, n_factors). The returns input has shape
+time × assets and the characteristics input has shape time × assets ×
+characteristics. The model is r_it ≈ z_it' Γ f_t + ε_it, following
+[Kelly, Pruitt, and Su (2019)](https://doi.org/10.1016/j.jfineco.2019.05.001).
+Each finite return-characteristic pair is used; pairs with any non-finite
+value are omitted. Dates with fewer valid pairs than n_factors are also
+omitted. The model has no implicit intercept, so pass a constant characteristic
+if required. Alternating least squares normalizes factor covariance to identity
+and reports its final residual sum of squares, iteration count, and convergence
+status. Loading columns use a deterministic sign convention based on the
+largest-magnitude characteristic coefficient. The current normal-equation
+solver accepts at most 512 characteristic-by-factor coefficients. The optional
+ridge setting defaults to zero and changes the least-squares objective when
+enabled.
+
+~~~python
+ipca = ta.fit_ipca(
+    excess_returns,          # time × assets
+    characteristic_panel,    # time × assets × characteristics
+    n_factors=3,
+)
+ipca["factors"]
+ipca["characteristic_loadings"]
+ipca["fitted_returns"]
+ipca["residuals"]
+ipca["converged"]
+~~~
+
+Use point-in-time characteristics and returns with a shared date/security
+ordering. The estimator performs in-sample fitting only and does not choose
+factor count or enforce an out-of-sample split.
+
 ## Fit exposures
 
 For a canonical model, use `factor_model(name)`. For a caller-defined academic or
