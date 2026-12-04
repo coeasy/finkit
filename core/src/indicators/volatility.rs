@@ -146,19 +146,20 @@ pub fn atr_into(
     Ok(())
 }
 
-/// Compute formula-profile ATR while checking the all-finite contract during
-/// the seed and recurrence passes. The generic formula executor returns an
-/// all-NaN result when any OHLC input is non-finite. Scanning all three input
-/// columns before calling `atr_into` duplicated the kernel's input traffic, so
-/// this path detects exceptional values as each row is already loaded and
-/// replaces the output only on the exceptional path.
+/// Compute formula-profile ATR while checking inputs during the seed and
+/// recurrence passes. Scanning all three input columns before calling
+/// `atr_into` duplicated the kernel's input traffic, so this path detects
+/// exceptional values as each row is already loaded and
+/// falls back to the general executor if it encounters an exceptional value.
+/// That preserves the executor's established NaN and warm-up behavior while
+/// keeping finite inputs on a single-pass path.
 pub(crate) fn atr_formula_into(
     high: &[f64],
     low: &[f64],
     close: &[f64],
     period: usize,
     output: &mut [f64],
-) -> Result<()> {
+) -> Result<bool> {
     validate_ohlc(high, low, close)?;
     validate_input(high.len(), period + 1)?;
     validate_output(high.len(), output.len())?;
@@ -167,8 +168,7 @@ pub(crate) fn atr_formula_into(
     let mut tr_seed = 0.0;
     for index in 0..=period {
         if !high[index].is_finite() || !low[index].is_finite() || !close[index].is_finite() {
-            output.fill(f64::NAN);
-            return Ok(());
+            return Ok(false);
         }
         if index > 0 {
             tr_seed += true_range_at(high, low, close, index);
@@ -194,10 +194,7 @@ pub(crate) fn atr_formula_into(
                 decay,
             )
         };
-        if !valid {
-            output.fill(f64::NAN);
-        }
-        return Ok(());
+        return Ok(valid);
     }
 
     #[cfg(all(feature = "std", target_arch = "x86_64"))]
@@ -206,8 +203,7 @@ pub(crate) fn atr_formula_into(
     let use_fma = false;
     for index in period + 1..high.len() {
         if !high[index].is_finite() || !low[index].is_finite() || !close[index].is_finite() {
-            output.fill(f64::NAN);
-            return Ok(());
+            return Ok(false);
         }
         let true_range = true_range_at(high, low, close, index);
         previous_atr = if use_fma {
@@ -217,7 +213,7 @@ pub(crate) fn atr_formula_into(
         };
         output[index] = previous_atr;
     }
-    Ok(())
+    Ok(true)
 }
 
 /// Compute four independent true ranges in parallel while retaining the

@@ -574,3 +574,6 @@ ERI 与 SMI 当前候选各自的 40 轮配对结果均为 0 API/parity 错误�
 ### 2026-12-04 当前源码完整回归
 
 从当前工作树重建 Windows abi3 release wheel 后，在隔离安装目录运行完整 Python binding 套件（207 passed、4 skipped）和 `cargo test -p qx-finkit`（通过：3,183 个单元测试、crate 集成测试以及 243 个 doctest；6 个 doctest 忽略）；`cargo fmt --all -- --check` 和 `git diff --check` 通过。因子目录、模型、数据适配器定向测试 64 项通过，包含 GTJA Alpha191 独立 NumPy 金标对照；打包后的库清单不含 WorldQuant 101 公式库。完整记录与 wheel SHA-256 见[当前源码 Windows 验证报告](reports/v0.7.0-current-source-windows-validation-2026-12-04.md)。该报告不替代 Linux TA-Lib 严格性能门：最新可用 Linux 快照仍有公开 API 125/603、核心/公式 27/160 项慢于 TA-Lib；v0.7.0 尚未发布。
+### 2026-12-04 CVI 短输入优化独立复测
+
+将常用 `CVI(10, 10)` 的 AVX2 分派下限从 16,384 行降为 512 行。同一提交、同一 release 配置的基准 wheel 与候选 wheel 交替对比 40 轮，CVI@1K 中位延迟从 2.832 μs 降至 1.712 μs（约快 39.5%，40/40 轮更快）；100K 与 1M 分别变化约 -0.02% 与 +0.15%，属于噪声范围。CVI@1K/100K/1M 候选相对 TA-Lib 分别为 1.176×/1.395×/1.160×。另在 512、513、1,024、4,096、8,192、16,383 行做 20 轮阈值边界测量，六档均 20/20 轮更快。两组均为 0 API 错误、0 parity 失败。此优化只覆盖 CVI 与该 Linux AVX2 环境，必须继续运行全量严格门禁后才能评估发布。详见[测量报告](reports/talib-cvi-avx2-threshold-512-linux-2026-12-04.md)、[40 轮机器数据](reports/talib-cvi-avx2-threshold-512-exact-linux-2026-12-04/summary.json)和[边界数据](reports/talib-cvi-avx2-threshold-boundary-linux-2026-12-04/summary.json)。

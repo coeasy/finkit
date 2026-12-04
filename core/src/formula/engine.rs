@@ -673,7 +673,10 @@ fn try_atr_fast_path(ctx: &FormulaContext, args: &[AstNode], output: &mut [f64])
     if low.len() != output.len() || close.len() != output.len() {
         return false;
     }
-    crate::indicators::volatility::atr_formula_into(high, low, close, period, output).is_ok()
+    matches!(
+        crate::indicators::volatility::atr_formula_into(high, low, close, period, output),
+        Ok(true)
+    )
 }
 
 /// The plan-side ATR shortcut scans all three inputs to preserve the
